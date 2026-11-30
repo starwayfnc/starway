@@ -6,6 +6,7 @@
   <title>New Loan Entry</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css">
   <style>
     :root {
       --bg-page: #15191e;
@@ -46,47 +47,6 @@
       width: 100%;
       max-width: var(--page-max-width);
       border: 1px solid var(--border-subtle);
-    }
-
-    .home-btn-container {
-      margin-bottom: 16px;
-      text-align: left;
-    }
-
-    .home-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-decoration: none;
-    }
-
-    .home-btn:hover {
-      background-color: var(--bg-elevated);
-      color: var(--accent-hover);
-      border-color: var(--accent);
-    }
-
-    .home-btn:active {
-      transform: translateY(1px);
-    }
-
-    h2 {
-      margin-top: 0;
-      color: var(--accent);
-      text-align: center;
-      margin-bottom: 20px;
-      font-size: 20px;
-      font-weight: 700;
     }
 
     .form-group {
@@ -312,11 +272,32 @@
 <body>
 
 <div class="card">
-  <div class="home-btn-container">
-    <a class="home-btn" href="index.html">&#127968; Home Dashboard</a>
-  </div>
+  <div class="welcome-banner" id="welcomeBanner"></div>
 
-  <h2>&#128202; New Loan Entry</h2>
+  <div class="page-header-row">
+    <div class="header-left">
+      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <h2>New Loan Entry</h2>
+
+    <div class="header-right">
+      <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+          <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
 
   <form id="loanForm">
     <div class="form-group">
@@ -395,6 +376,40 @@
   let customersData = [];
   let guarantorsData = [];
   let baseAmount = 0;
+
+  function renderWelcomeUser() {
+    const el = document.getElementById('welcomeBanner');
+    if (!el) return;
+
+    let displayName = "";
+    try {
+      const session = typeof window.getStarwayUser === "function"
+        ? window.getStarwayUser()
+        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+      if (session) {
+        displayName = (session.name || session.user || "").trim();
+      }
+    } catch (e) {
+      console.warn("Could not read Starway session:", e);
+    }
+
+    el.textContent = displayName ? `Welcome ${displayName}` : "";
+  }
+
+  function handleLogout() {
+    try {
+      if (typeof window.starwayLogout === "function") {
+        window.starwayLogout();
+        return;
+      }
+    } catch (e) {
+      console.warn("Logout helper error:", e);
+    }
+
+    sessionStorage.removeItem("starway_auth_session");
+    location.reload();
+  }
 
   function toLocalIsoDate(dateObj) {
     const offset = dateObj.getTimezoneOffset() * 60000;
@@ -555,6 +570,8 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
+    renderWelcomeUser();
+
     const cachedCustomers = localStorage.getItem('nle_cached_customers');
     if (cachedCustomers) {
       try {

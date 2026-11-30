@@ -6,6 +6,7 @@
   <title>Payment Collection Entry</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css">
   <style>
     :root {
       --bg-page: #15191e;
@@ -48,57 +49,33 @@
       border: 1px solid var(--border-subtle);
     }
 
-    .home-btn-container {
+    .two-col-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
       margin-bottom: 16px;
-      text-align: left;
     }
 
-    .home-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-decoration: none;
-    }
-
-    .home-btn:hover {
-      background-color: var(--bg-elevated);
-      color: var(--accent-hover);
-      border-color: var(--accent);
-    }
-
-    .home-btn:active {
-      transform: translateY(1px);
-    }
-
-    h2 {
-      margin-top: 0;
-      color: var(--accent);
-      text-align: center;
-      margin-bottom: 20px;
-      font-size: 20px;
-      font-weight: 700;
+    .two-col-row .form-group {
+      margin-bottom: 0;
     }
 
     .info-box {
       background-color: var(--bg-page);
       color: var(--accent);
       border: 1px solid var(--border-subtle);
-      padding: 10px;
+      padding: 10px 12px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
       text-align: center;
-      margin-top: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .form-group {
@@ -343,13 +320,45 @@
       padding-top: 12px;
     }
 
+    .today-receipts-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
     .today-receipts-title {
       font-size: 12px;
       font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      margin-bottom: 8px;
+    }
+
+    .refresh-receipts-btn {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .refresh-receipts-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+    }
+
+    .empty-receipts-msg {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 8px;
+      background: var(--bg-page);
+      border: 1px dashed var(--border-subtle);
+      border-radius: 8px;
     }
 
     .mini-receipt-list {
@@ -383,6 +392,13 @@
       color: var(--text-muted);
     }
 
+    .mini-receipt-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .mini-wa-btn {
       background: var(--wa-green);
       color: #091e12;
@@ -392,12 +408,32 @@
       border-radius: 8px;
       text-decoration: none;
       white-space: nowrap;
-      flex-shrink: 0;
     }
 
     .mini-wa-btn.sent {
       background: #1e3a29;
       color: #86efac;
+    }
+
+    .mini-dismiss-btn {
+      background: none;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .mini-dismiss-btn:hover {
+      border-color: var(--danger);
+      color: #fb7185;
     }
 
     @media (max-width: 460px) {
@@ -409,11 +445,32 @@
 <body>
 
 <div class="card">
-  <div class="home-btn-container">
-    <a class="home-btn" href="index.html">&#127968; Home Dashboard</a>
-  </div>
+  <div class="welcome-banner" id="welcomeBanner"></div>
 
-  <h2>&#128179; Payment Collection</h2>
+  <div class="page-header-row">
+    <div class="header-left">
+      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <h2>Payment Collection</h2>
+
+    <div class="header-right">
+      <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+          <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
 
   <form id="collectionForm">
     <div class="form-group">
@@ -426,6 +483,17 @@
     <div class="form-group">
       <label for="customerName">Customer Name</label>
       <input type="text" id="customerName" readonly placeholder="Auto-filled">
+    </div>
+
+    <div class="two-col-row">
+      <div class="form-group">
+        <label for="customerNickname">Nickname</label>
+        <input type="text" id="customerNickname" readonly placeholder="Auto-filled">
+      </div>
+      <div class="form-group">
+        <label for="guarantorName">Guarantor</label>
+        <input type="text" id="guarantorName" readonly placeholder="Auto-filled">
+      </div>
     </div>
 
     <div class="form-group">
@@ -455,21 +523,29 @@
       </div>
     </div>
 
-    <div class="form-group">
-      <label for="paymentMode">Payment Mode (Remarks)</label>
-      <select id="paymentMode" required>
-        <option value="UPI">UPI</option>
-        <option value="Cash">Cash</option>
-      </select>
+    <div class="two-col-row">
+      <div class="form-group">
+        <label for="paymentMode">Payment Mode</label>
+        <select id="paymentMode" required>
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Sheet Row</label>
+        <div class="info-box" id="rowIndicator">
+          Checking row...
+        </div>
+      </div>
     </div>
+
+    <div id="status"></div>
 
     <div class="button-group">
       <button type="button" class="clear-form-btn" onclick="clearForm()">Clear All</button>
       <button type="submit" id="submitBtn">Submit Collection</button>
     </div>
   </form>
-
-  <div id="status"></div>
 
   <div id="waReceiptCard" class="wa-receipt-card">
     <div class="wa-receipt-header">
@@ -480,13 +556,14 @@
     <a id="waSendBtn" class="wa-send-btn" href="#" target="_blank" rel="noopener">Send WA Receipt</a>
   </div>
 
-  <div class="info-box" id="rowIndicator">
-    Checking next available row...
-  </div>
-
-  <div id="todayReceiptsSection" class="today-receipts" style="display:none;">
-    <div class="today-receipts-title">Today's Receipts (Tap to Send)</div>
-    <div id="miniReceiptList" class="mini-receipt-list"></div>
+  <div id="todayReceiptsSection" class="today-receipts">
+    <div class="today-receipts-header">
+      <span class="today-receipts-title">Today's Saved Receipts (Sheet Synced)</span>
+      <button type="button" id="syncReceiptsBtn" class="refresh-receipts-btn" onclick="manualSyncReceipts()">Sync</button>
+    </div>
+    <div id="miniReceiptList" class="mini-receipt-list">
+      <div class="empty-receipts-msg">Loading saved receipts from sheet...</div>
+    </div>
   </div>
 </div>
 
@@ -497,6 +574,41 @@
   let targetRow = null;
   let rawDateValue = "";
   let baseInstalment = 0;
+  let liveSheetReceipts = [];
+
+  function renderWelcomeUser() {
+    const el = document.getElementById('welcomeBanner');
+    if (!el) return;
+
+    let displayName = "";
+    try {
+      const session = typeof window.getStarwayUser === "function"
+        ? window.getStarwayUser()
+        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+      if (session) {
+        displayName = (session.name || session.user || "").trim();
+      }
+    } catch (e) {
+      console.warn("Could not read Starway session:", e);
+    }
+
+    el.textContent = displayName ? `Welcome ${displayName}` : "";
+  }
+
+  function handleLogout() {
+    try {
+      if (typeof window.starwayLogout === "function") {
+        window.starwayLogout();
+        return;
+      }
+    } catch (e) {
+      console.warn("Logout helper error:", e);
+    }
+
+    sessionStorage.removeItem("starway_auth_session");
+    location.reload();
+  }
 
   function formatCurrency(num) {
     if (num === "" || num === null || isNaN(num)) return "";
@@ -554,6 +666,8 @@
 
   function clearForm() {
     document.getElementById('collectionForm').reset();
+    document.getElementById('customerNickname').value = "";
+    document.getElementById('guarantorName').value = "";
     baseInstalment = 0;
     const resetIso = getTodayLocalIso();
     rawDateValue = resetIso;
@@ -569,17 +683,18 @@
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
 
-  function buildCollectionReceiptMessage(loan, paidNow, mode) {
-    const name = loan.borrowerName || "";
-    const loanAmt = parseFloat(loan.loanAmt) || 0;
-    const prevCollected = parseFloat(loan.totalCollected) || 0;
-    const instAmt = parseFloat(loan.instalmentAmt || loan.pendingAmt) || 0;
+  function buildSheetReceiptMessage(item) {
+    const name = item.name || "";
+    const loanAmt = parseFloat(item.loanAmt) || 0;
+    const newCollected = parseFloat(item.totalCollected) || 0;
+    const instAmt = parseFloat(item.instalmentAmt) || 0;
+    const paidNow = parseFloat(item.paidNow) || 0;
+    const mode = item.mode || "";
 
-    const newCollected = prevCollected + paidNow;
     const newRemaining = Math.max(0, loanAmt - newCollected);
     const calcInstNum = instAmt > 0 ? Math.round((newCollected / instAmt) * 100) / 100 : 1;
     const instDisplay = calcInstNum % 1 === 0 ? String(calcInstNum) : calcInstNum.toFixed(2);
-    const isClosed = newRemaining <= 0 || calcInstNum >= 10;
+    const isClosed = (loanAmt > 0 && newRemaining <= 0) || calcInstNum >= 10;
 
     const rawRemWeeks = Math.max(0, Math.round((10 - calcInstNum) * 100) / 100);
     const remWeeksDisplay = formatCleanNumber(rawRemWeeks);
@@ -600,7 +715,7 @@
         `Dear ${name},\n` +
         `Payment received: ₹${paidStr} via ${mode}.\n` +
         `Payment ${instDisplay} of 10 completed.\n` +
-        `Remaining: ${remWeeksDisplay} ${weekWord} (₹${remStr})`;
+        `Remaining: ${remWeeksDisplay} ${weekWord} left (₹${remStr})`;
     }
 
     return {
@@ -613,57 +728,71 @@
     };
   }
 
-  function getTodaySavedReceipts() {
-    const key = "npe_receipts_" + getTodayLocalIso();
+  function getSentReceiptIds() {
+    const key = "npe_sent_ids_" + getTodayLocalIso();
     try {
-      return JSON.parse(localStorage.getItem(key) || "[]");
+      return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
     } catch (e) {
-      return [];
+      return new Set();
     }
   }
 
-  function saveTodayReceipt(entry) {
-    const key = "npe_receipts_" + getTodayLocalIso();
-    const list = getTodaySavedReceipts();
-    list.unshift(entry);
-    localStorage.setItem(key, JSON.stringify(list));
-    renderTodayReceipts();
+  function getDismissedReceiptIds() {
+    const key = "npe_dismissed_ids_" + getTodayLocalIso();
+    try {
+      return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+    } catch (e) {
+      return new Set();
+    }
   }
 
   function markReceiptSent(receiptId) {
-    const key = "npe_receipts_" + getTodayLocalIso();
-    const list = getTodaySavedReceipts();
-    list.forEach(item => {
-      if (item.id === receiptId) item.sent = true;
-    });
-    localStorage.setItem(key, JSON.stringify(list));
+    const key = "npe_sent_ids_" + getTodayLocalIso();
+    const sentSet = getSentReceiptIds();
+    sentSet.add(receiptId);
+    localStorage.setItem(key, JSON.stringify(Array.from(sentSet)));
     renderTodayReceipts();
   }
 
-  function renderTodayReceipts() {
-    const list = getTodaySavedReceipts();
-    const section = document.getElementById('todayReceiptsSection');
-    const container = document.getElementById('miniReceiptList');
+  function dismissReceiptItem(receiptId) {
+    const key = "npe_dismissed_ids_" + getTodayLocalIso();
+    const dismissedSet = getDismissedReceiptIds();
+    dismissedSet.add(receiptId);
+    localStorage.setItem(key, JSON.stringify(Array.from(dismissedSet)));
+    renderTodayReceipts();
+  }
 
-    if (!list.length) {
-      section.style.display = "none";
+  function renderTodayReceipts(statusMsg) {
+    const container = document.getElementById('miniReceiptList');
+    const sentSet = getSentReceiptIds();
+    const dismissedSet = getDismissedReceiptIds();
+
+    const visibleItems = liveSheetReceipts.filter(item => !dismissedSet.has(item.id));
+
+    if (!visibleItems.length) {
+      container.innerHTML = `<div class="empty-receipts-msg">${statusMsg || "No saved receipts in Google Sheet for today yet."}</div>`;
       return;
     }
 
-    section.style.display = "block";
-    container.innerHTML = list.map(item => {
-      const waUrl = buildWaUrl(item.mobile, item.message);
+    container.innerHTML = visibleItems.map(item => {
+      const msgData = buildSheetReceiptMessage(item);
+      const waUrl = buildWaUrl(item.mobile, msgData.message);
       const hasPhone = Boolean(String(item.mobile || "").replace(/\D/g, ""));
+      const isSent = sentSet.has(item.id);
+
       return `
         <div class="mini-receipt-item">
           <div class="mini-receipt-info">
-            <div class="mini-receipt-name">${item.name} (${item.loanId})</div>
-            <div class="mini-receipt-meta">₹${item.paidStr} • ${item.mode} • ${item.isClosed ? 'Closed' : item.instDisplay + '/10 • ' + item.remWeeksDisplay + ' ' + item.weekWord + ' left'}</div>
+            <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div>
+            <div class="mini-receipt-meta">₹${msgData.paidStr} • ${item.mode} • ${msgData.isClosed ? 'Closed' : msgData.instDisplay + '/10 • ' + msgData.remWeeksDisplay + ' ' + msgData.weekWord + ' left'}</div>
           </div>
-          ${hasPhone
-            ? `<a class="mini-wa-btn ${item.sent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}')">${item.sent ? 'Sent ✓' : 'Send WA'}</a>`
-            : `<span class="mini-receipt-meta">No Phone</span>`
-          }
+          <div class="mini-receipt-actions">
+            ${hasPhone
+              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
+              : `<span class="mini-receipt-meta">No Phone</span>`
+            }
+            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${item.id}')">&times;</button>
+          </div>
         </div>
       `;
     }).join('');
@@ -674,19 +803,20 @@
     const preview = document.getElementById('waReceiptPreview');
     const btn = document.getElementById('waSendBtn');
     const closedBadge = document.getElementById('waClosedBadge');
+    const msgData = buildSheetReceiptMessage(receiptObj);
 
-    preview.textContent = receiptObj.message;
-    closedBadge.style.display = receiptObj.isClosed ? 'inline-block' : 'none';
+    preview.textContent = msgData.message;
+    closedBadge.style.display = msgData.isClosed ? 'inline-block' : 'none';
 
     const hasPhone = Boolean(String(receiptObj.mobile || "").replace(/\D/g, ""));
     if (hasPhone) {
-      btn.href = buildWaUrl(receiptObj.mobile, receiptObj.message);
+      btn.href = buildWaUrl(receiptObj.mobile, msgData.message);
       btn.className = "wa-send-btn";
       btn.textContent = `Send WA Receipt to ${receiptObj.name}`;
       btn.onclick = function() {
         btn.classList.add('sent');
         btn.textContent = `Sent to ${receiptObj.name} ✓`;
-        markReceiptSent(receiptObj.id);
+        if (receiptObj.id) markReceiptSent(receiptObj.id);
       };
     } else {
       btn.href = "#";
@@ -696,6 +826,43 @@
     }
 
     card.classList.add('visible');
+  }
+
+  function syncTodayReceiptsFromSheet(highlightLoanId) {
+    const todayStr = getTodayLocalIso();
+    return fetch(`${SCRIPT_URL}?action=today_receipts&date=${encodeURIComponent(todayStr)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.ok && Array.isArray(data.items)) {
+          liveSheetReceipts = data.items;
+          renderTodayReceipts();
+
+          if (highlightLoanId) {
+            const matched = liveSheetReceipts.find(r => r.loanId === highlightLoanId);
+            if (matched) {
+              showInstantReceiptCard(matched);
+            }
+          }
+          return true;
+        }
+        renderTodayReceipts("Deploy new Apps Script version to enable live sheet sync.");
+        return false;
+      })
+      .catch(err => {
+        console.warn("Could not sync today's receipts from sheet:", err);
+        renderTodayReceipts("Could not reach sheet — tap Sync to retry.");
+        return false;
+      });
+  }
+
+  function manualSyncReceipts() {
+    const btn = document.getElementById('syncReceiptsBtn');
+    btn.innerText = "Syncing...";
+    btn.disabled = true;
+    syncTodayReceiptsFromSheet().finally(() => {
+      btn.innerText = "Sync";
+      btn.disabled = false;
+    });
   }
 
   function populateLoanDropdown(loans) {
@@ -721,7 +888,7 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    renderTodayReceipts();
+    renderWelcomeUser();
 
     const cachedLoans = localStorage.getItem('npe_cached_loans');
     if (cachedLoans) {
@@ -736,7 +903,7 @@
       .then(res => res.json())
       .then(response => {
         targetRow = response.nextRow;
-        document.getElementById('rowIndicator').innerHTML = `&#128190; Data will be saved to Row: ${targetRow}`;
+        document.getElementById('rowIndicator').innerHTML = `&#128190; Target Row: ${targetRow}`;
 
         if (response.loans) {
           localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
@@ -745,10 +912,12 @@
       })
       .catch(err => {
         console.error(err);
-        document.getElementById('rowIndicator').innerHTML = '&#9888;&#65039; Failed to connect to sheet.';
+        document.getElementById('rowIndicator').innerHTML = '&#9888;&#65039; Sheet Error';
         document.getElementById('rowIndicator').style.backgroundColor = '#450a0a';
         document.getElementById('rowIndicator').style.color = '#fca5a5';
       });
+
+    syncTodayReceiptsFromSheet();
   });
 
   document.getElementById('loanSelect').addEventListener('change', function () {
@@ -756,6 +925,8 @@
     if (selectedIndex !== "") {
       const selectedLoan = loansData[selectedIndex];
       document.getElementById('customerName').value = selectedLoan.borrowerName || "";
+      document.getElementById('customerNickname').value = selectedLoan.nickName || "";
+      document.getElementById('guarantorName').value = selectedLoan.guarantorName || "";
 
       const rawLoanAmt = parseFloat(selectedLoan.loanAmt || selectedLoan.loanAmount || 0);
       document.getElementById('loanAmount').value = formatCurrency(rawLoanAmt);
@@ -764,6 +935,8 @@
       document.getElementById('instalmentAmount').value = baseInstalment;
     } else {
       document.getElementById('customerName').value = "";
+      document.getElementById('customerNickname').value = "";
+      document.getElementById('guarantorName').value = "";
       document.getElementById('loanAmount').value = "";
       document.getElementById('instalmentAmount').value = "";
       baseInstalment = 0;
@@ -802,42 +975,48 @@
       body: JSON.stringify(payload)
     })
     .then(() => {
-      const receiptData = buildCollectionReceiptMessage(selectedLoan, rawInstalmentVal, chosenMode);
-      const receiptEntry = {
-        id: selectedLoan.loanId + "_" + Date.now(),
+      const updatedTotal = (parseFloat(selectedLoan.totalCollected) || 0) + rawInstalmentVal;
+      loansData[selectedIndex].totalCollected = updatedTotal;
+
+      showInstantReceiptCard({
+        id: savedRow ? `row_${savedRow}_${selectedLoan.loanId}_${rawInstalmentVal}` : "",
         loanId: selectedLoan.loanId,
         name: selectedLoan.borrowerName,
         mobile: selectedLoan.mobileNum || "",
-        paidStr: receiptData.paidStr,
+        paidNow: rawInstalmentVal,
         mode: chosenMode,
-        instDisplay: receiptData.instDisplay,
-        remWeeksDisplay: receiptData.remWeeksDisplay,
-        weekWord: receiptData.weekWord,
-        isClosed: receiptData.isClosed,
-        message: receiptData.message,
-        sent: false
-      };
-
-      loansData[selectedIndex].totalCollected = (parseFloat(loansData[selectedIndex].totalCollected) || 0) + rawInstalmentVal;
-
-      saveTodayReceipt(receiptEntry);
-      showInstantReceiptCard(receiptEntry);
+        loanAmt: selectedLoan.loanAmt,
+        instalmentAmt: selectedLoan.instalmentAmt || selectedLoan.pendingAmt,
+        totalCollected: updatedTotal
+      });
 
       status.className = "success";
-      status.innerText = "Successfully recorded collection!";
+      status.innerText = "Collection saved — syncing receipt list...";
       clearForm();
 
       if (targetRow !== null) {
         targetRow++;
-        document.getElementById('rowIndicator').innerHTML = `&#128190; Successfully saved to Row: ${savedRow} | Next Row: ${targetRow}`;
+        document.getElementById('rowIndicator').innerHTML = `&#128190; Saved: ${savedRow} | Next: ${targetRow}`;
       }
+
+      setTimeout(() => {
+        syncTodayReceiptsFromSheet(selectedLoan.loanId).then(() => {
+          const confirmed = liveSheetReceipts.some(r => r.loanId === selectedLoan.loanId);
+          if (confirmed) {
+            status.className = "success";
+            status.innerText = "Recorded & synced with Google Sheet!";
+          } else {
+            setTimeout(() => syncTodayReceiptsFromSheet(selectedLoan.loanId), 2300);
+          }
+        });
+      }, 1200);
     })
     .catch(err => {
       console.error(err);
       status.className = "error";
       status.innerText = "Failed to submit entry.";
       if (targetRow !== null) {
-        document.getElementById('rowIndicator').innerHTML = `&#128190; Data will be saved to Row: ${targetRow}`;
+        document.getElementById('rowIndicator').innerHTML = `&#128190; Target Row: ${targetRow}`;
       }
     })
     .finally(() => {
