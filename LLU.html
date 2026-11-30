@@ -6,6 +6,7 @@
   <title>Loan &amp; Customer Lookup</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon" />
   <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css" />
   <style>
     :root {
       --bg-page: #15191e;
@@ -55,40 +56,17 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
 
-    .top-nav {
+    .top-meta-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      min-height: 24px;
     }
 
-    .btn-home {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .btn-home:hover {
-      background-color: var(--bg-elevated);
-      color: var(--accent-hover);
-      border-color: var(--accent);
-    }
-
-    .btn-home:active {
-      transform: translateY(1px);
+    .top-meta-row .welcome-banner {
+      margin-bottom: 0;
     }
 
     .today-badge {
@@ -97,21 +75,15 @@
       color: var(--text-muted);
       background-color: var(--bg-page);
       border: 1px solid var(--border-subtle);
-      padding: 6px 10px;
+      padding: 5px 10px;
       border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .today-badge span {
       color: var(--accent);
       font-weight: 700;
-    }
-
-    h1 {
-      margin: 0 0 12px 0;
-      text-align: center;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--accent);
     }
 
     .search-row {
@@ -634,12 +606,35 @@
 <body>
   <div class="container">
     <div class="panel">
-      <div class="top-nav">
-        <a class="btn-home" href="index.html">&#127968; Home Dashboard</a>
+      <div class="top-meta-row">
+        <div class="welcome-banner" id="welcomeBanner"></div>
         <div class="today-badge">Today: <span id="todayDateDisplay">-</span></div>
       </div>
 
-      <h1>&#128269; Loan &amp; Customer Lookup</h1>
+      <div class="page-header-row">
+        <div class="header-left">
+          <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+              <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <h1>Loan &amp; Customer Lookup</h1>
+
+        <div class="header-right">
+          <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+              <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
 
       <div class="search-row">
         <input id="searchInput" type="text" placeholder="Loan No. (24) or Name (Madhu)" autofocus />
@@ -667,6 +662,40 @@
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const lookupCache = new Map();
+
+    function renderWelcomeUser() {
+      const el = document.getElementById('welcomeBanner');
+      if (!el) return;
+
+      let displayName = "";
+      try {
+        const session = typeof window.getStarwayUser === "function"
+          ? window.getStarwayUser()
+          : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+        if (session) {
+          displayName = (session.name || session.user || "").trim();
+        }
+      } catch (e) {
+        console.warn("Could not read Starway session:", e);
+      }
+
+      el.textContent = displayName ? `Welcome ${displayName}` : "";
+    }
+
+    function handleLogout() {
+      try {
+        if (typeof window.starwayLogout === "function") {
+          window.starwayLogout();
+          return;
+        }
+      } catch (e) {
+        console.warn("Logout helper error:", e);
+      }
+
+      sessionStorage.removeItem("starway_auth_session");
+      location.reload();
+    }
 
     function parseSearchQuery(rawInput) {
       const cleaned = String(rawInput || "").trim();
@@ -1290,10 +1319,10 @@
 
           <div class="customer-top-row">
             <div class="customer-title-block">
-              <h2 class="customer-name">
+              <div class="customer-name">
                 <span>&#128100; ${esc(c.borrowerName || "-")}</span>
                 ${c.custId ? `<span class="cust-id-inline">${esc(c.custId)}</span>` : ""}
-              </h2>
+              </div>
               ${c.nickName ? `<span class="customer-nick">(${esc(c.nickName)})</span>` : ""}
             </div>
 
@@ -1425,7 +1454,7 @@
         html += `
           <div class="card ${extraCardClasses}">
             <div class="card-top">
-              <h2 class="card-title">&#128179; #${loanSequenceNum} ${esc(loan.loanId || "-")}</h2>
+              <div class="card-title">&#128179; #${loanSequenceNum} ${esc(loan.loanId || "-")}</div>
               <div class="badges">
                 <span class="tag tag-seq">${loanSequenceNum}/${chronologicalLoans.length}</span>
                 <span class="tag ${statusTagClass}">${esc(loan.status || (isLoanClosed ? "CLOSED" : "ACTIVE"))}</span>
@@ -1507,6 +1536,7 @@
       document.getElementById("output").innerHTML = html;
     }
 
+    renderWelcomeUser();
     document.getElementById("todayDateDisplay").textContent = fmtDateWithDay(new Date());
 
     const searchInputEl = document.getElementById("searchInput");
