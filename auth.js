@@ -1,8 +1,10 @@
-// auth.js - Shared Login & Request Interceptor for Starway
+// auth.js - Shared Login, Role Guard & Request Interceptor for Starway
 (function () {
   const AUTH_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
   const SESSION_KEY = "starway_auth_session";
   const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
+
+  let pendingRedirectUrl = null;
 
   function getSession() {
     try {
@@ -19,14 +21,204 @@
     }
   }
 
-  // Expose session helper & logout globally
+  function getRole() {
+    const s = getSession();
+    return s && s.role ? String(s.role).trim().toLowerCase() : "";
+  }
+
+  function isAdmin() {
+    return getRole() === "admin";
+  }
+
+  function isStaffOrAdmin() {
+    const r = getRole();
+    return r === "admin" || r === "staff";
+  }
+
+  function isIndexPage() {
+    const path = (window.location.pathname || "").toLowerCase();
+    return path === "/" || path.endsWith("/index.html") || path === "index.html";
+  }
+
+  function getCurrentPageName() {
+    const path = (window.location.pathname || "").toLowerCase();
+    const parts = path.split("/");
+    return parts[parts.length - 1] || "index.html";
+  }
+
+  function canAccessPage(pageName, session) {
+    if (!session) return false;
+    const role = String(session.role || "").trim().toLowerCase();
+    const p = String(pageName || "").toLowerCase();
+
+    if (p === "pdl.html" || p === "llu.html") {
+      return role === "admin" || role === "partner" || role === "staff";
+    }
+    if (p === "npe.html") {
+      return role === "admin" || role === "staff";
+    }
+    return role === "admin";
+  }
+
+  function ensureOverlayExists() {
+    let overlay = document.getElementById("starway-login-overlay");
+    if (overlay) return overlay;
+
+    overlay = document.createElement("div");
+    overlay.id = "starway-login-overlay";
+    overlay.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "background:#15191e",
+      "z-index:99999",
+      "display:none",
+      "align-items:center",
+      "justify-content:center",
+      "padding:16px",
+      "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+    ].join(";");
+
+    overlay.innerHTML = `
+      <div style="background:#1e232a; border:1px solid #2b323b; border-radius:16px; padding:28px 24px; width:100%; max-width:360px; box-shadow:0 12px 32px rgba(0,0,0,0.65); color:#ffffff; box-sizing:border-box; position:relative;">
+        <button id="swCloseLoginBtn" type="button" aria-label="Close login"
+          style="position:absolute; top:14px; right:14px; background:transparent; border:1px solid #2b323b; color:#94a3b8; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:16px; line-height:1;">
+          &times;
+        </button>
+        <h2 style="margin:0 0 6px 0; color:#00bcd4; text-align:center; font-size:22px; font-weight:700; letter-spacing:0.8px;">STARWAY LOGIN</h2>
+        <p style="margin:0 0 22px 0; color:#94a3b8; text-align:center; font-size:13px;">Authorized Personnel Only</p>
+
+        <form id="swLoginForm">
+          <div style="margin-bottom:14px;">
+            <label for="swUser" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;">Username</label>
+            <input id="swUser" type="text" required autocomplete="username" placeholder="Enter username"
+              style="width:100%; padding:11px 12px; border-radius:8px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:14px; box-sizing:border-box; outline:none;">
+          </div>
+
+          <div style="margin-bottom:20px;">
+            <label for="swPin" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;">Security PIN</label>
+            <input id="swPin" type="password" inputmode="numeric" required autocomplete="current-password" placeholder="••••"
+              style="width:100%; padding:11px 12px; border-radius:8px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:16px; letter-spacing:3px; box-sizing:border-box; outline:none;">
+          </div>
+
+          <button id="swLoginBtn" type="submit"
+            style="width:100%; padding:12px; background:#00bcd4; color:#0f172a; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer;">
+            Unlock System
+          </button>
+
+          <div id="swLoginErr" style="margin-top:12px; text-align:center; font-size:13px; color:#f87171; font-weight:600; min-height:18px;"></div>
+        </form>
+      </div>
+    `;
+
+    (document.body || document.documentElement).appendChild(overlay);
+
+    document.getElementById("swCloseLoginBtn").addEventListener("click", function () {
+      pendingRedirectUrl = null;
+      overlay.style.display = "none";
+      if (isIndexPage()) {
+        document.documentElement.style.overflow = "";
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+
+    document.getElementById("swLoginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById("swLoginBtn");
+      const err = document.getElementById("swLoginErr");
+      const user = document.getElementById("swUser").value.trim();
+      const pin = document.getElementById("swPin").value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+      err.textContent = "";
+
+      try {
+        const loginUrl = `${AUTH_SCRIPT_URL}?action=login&user=${encodeURIComponent(user)}&pin=${encodeURIComponent(pin)}`;
+        const res = await originalFetch(loginUrl);
+        const data = await res.json();
+
+        if (data && data.ok) {
+          const newSession = {
+            user: user,
+            pin: pin,
+            name: data.user.name,
+            role: data.user.role,
+            ts: Date.now()
+          };
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(newSession));
+
+          const target = pendingRedirectUrl;
+          pendingRedirectUrl = null;
+
+          if (target) {
+            const targetFile = target.split("?")[0];
+            if (canAccessPage(targetFile, newSession)) {
+              window.location.href = target;
+              return;
+            }
+          }
+          location.reload();
+        } else {
+          err.textContent = (data && data.error) ? data.error : "Invalid Username or PIN.";
+        }
+      } catch (ex) {
+        err.textContent = "Network error. Check connection and try again.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Unlock System";
+      }
+    });
+
+    return overlay;
+  }
+
+  function openLoginModal(targetUrl) {
+    pendingRedirectUrl = targetUrl || null;
+    const overlay = ensureOverlayExists();
+    document.documentElement.style.overflow = "hidden";
+    overlay.style.display = "flex";
+    const userInput = document.getElementById("swUser");
+    if (userInput) {
+      document.getElementById("swLoginErr").textContent = "";
+      setTimeout(() => userInput.focus(), 20);
+    }
+  }
+
+  function showRestrictedNotice(message) {
+    const notice = document.createElement("div");
+    notice.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "background:#15191e",
+      "z-index:99999",
+      "display:flex",
+      "align-items:center",
+      "justify-content:center",
+      "padding:16px",
+      "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+    ].join(";");
+
+    notice.innerHTML = `
+      <div style="background:#1e232a; border:1px solid #2b323b; border-radius:16px; padding:28px 24px; width:100%; max-width:360px; text-align:center; color:#ffffff; box-sizing:border-box;">
+        <h2 style="margin:0 0 10px 0; color:#f43f5e; font-size:20px;">Access Restricted</h2>
+        <p style="margin:0 0 20px 0; color:#94a3b8; font-size:13.5px;">${message}</p>
+        <a href="index.html" style="display:inline-block; padding:11px 18px; background:#00bcd4; color:#0b1320; border-radius:8px; font-weight:700; text-decoration:none;">Back to Menu</a>
+      </div>
+    `;
+    (document.body || document.documentElement).appendChild(notice);
+  }
+
   window.getStarwayUser = getSession;
+  window.getStarwayRole = getRole;
+  window.isStarwayAdmin = isAdmin;
+  window.isStarwayStaffOrAdmin = isStaffOrAdmin;
+  window.openStarwayLogin = openLoginModal;
   window.starwayLogout = function () {
     sessionStorage.removeItem(SESSION_KEY);
     location.reload();
   };
 
-  // Automatically inject user & pin into every Apps Script fetch() call
   const originalFetch = window.fetch;
   window.fetch = function (resource, init) {
     init = init || {};
@@ -51,91 +243,18 @@
     return originalFetch.call(this, resource, init);
   };
 
-  // Lock the page behind the login overlay if no active session exists
-  if (!getSession()) {
-    document.documentElement.style.overflow = "hidden";
-
-    window.addEventListener("DOMContentLoaded", function () {
-      const overlay = document.createElement("div");
-      overlay.id = "starway-login-overlay";
-      overlay.style.cssText = [
-        "position:fixed",
-        "inset:0",
-        "background:#15191e",
-        "z-index:99999",
-        "display:flex",
-        "align-items:center",
-        "justify-content:center",
-        "padding:16px",
-        "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
-      ].join(";");
-
-      overlay.innerHTML = `
-        <div style="background:#1e232a; border:1px solid #2b323b; border-radius:16px; padding:28px 24px; width:100%; max-width:360px; box-shadow:0 12px 32px rgba(0,0,0,0.65); color:#ffffff; box-sizing:border-box;">
-          <h2 style="margin:0 0 6px 0; color:#00bcd4; text-align:center; font-size:22px; font-weight:700; letter-spacing:0.8px;">STARWAY LOGIN</h2>
-          <p style="margin:0 0 22px 0; color:#94a3b8; text-align:center; font-size:13px;">Authorized Personnel Only</p>
-
-          <form id="swLoginForm">
-            <div style="margin-bottom:14px;">
-              <label for="swUser" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;">Username</label>
-              <input id="swUser" type="text" required autocomplete="username" placeholder="Enter username"
-                style="width:100%; padding:11px 12px; border-radius:8px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:14px; box-sizing:border-box; outline:none;">
-            </div>
-
-            <div style="margin-bottom:20px;">
-              <label for="swPin" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;">Security PIN</label>
-              <input id="swPin" type="password" inputmode="numeric" required autocomplete="current-password" placeholder="••••"
-                style="width:100%; padding:11px 12px; border-radius:8px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:16px; letter-spacing:3px; box-sizing:border-box; outline:none;">
-            </div>
-
-            <button id="swLoginBtn" type="submit"
-              style="width:100%; padding:12px; background:#00bcd4; color:#0f172a; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer;">
-              Unlock System
-            </button>
-
-            <div id="swLoginErr" style="margin-top:12px; text-align:center; font-size:13px; color:#f87171; font-weight:600; min-height:18px;"></div>
-          </form>
-        </div>
-      `;
-
-      document.body.appendChild(overlay);
-      document.getElementById("swUser").focus();
-
-      document.getElementById("swLoginForm").addEventListener("submit", async function (e) {
-        e.preventDefault();
-        const btn = document.getElementById("swLoginBtn");
-        const err = document.getElementById("swLoginErr");
-        const user = document.getElementById("swUser").value.trim();
-        const pin = document.getElementById("swPin").value.trim();
-
-        btn.disabled = true;
-        btn.textContent = "Verifying...";
-        err.textContent = "";
-
-        try {
-          const loginUrl = `${AUTH_SCRIPT_URL}?action=login&user=${encodeURIComponent(user)}&pin=${encodeURIComponent(pin)}`;
-          const res = await originalFetch(loginUrl);
-          const data = await res.json();
-
-          if (data && data.ok) {
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-              user: user,
-              pin: pin,
-              name: data.user.name,
-              role: data.user.role,
-              ts: Date.now()
-            }));
-            location.reload(); // Reloads page cleanly so initial data fetches run with valid credentials
-          } else {
-            err.textContent = (data && data.error) ? data.error : "Invalid Username or PIN.";
-          }
-        } catch (ex) {
-          err.textContent = "Network error. Check connection and try again.";
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Unlock System";
-        }
+  if (!isIndexPage()) {
+    const session = getSession();
+    if (!session) {
+      document.documentElement.style.overflow = "hidden";
+      window.addEventListener("DOMContentLoaded", function () {
+        openLoginModal(window.location.href);
       });
-    });
+    } else if (!canAccessPage(getCurrentPageName(), session)) {
+      document.documentElement.style.overflow = "hidden";
+      window.addEventListener("DOMContentLoaded", function () {
+        showRestrictedNotice("Your account role does not have permission to open this page.");
+      });
+    }
   }
 })();

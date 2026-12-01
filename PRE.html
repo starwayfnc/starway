@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Edit Person Role &amp; Status</title>
+  <title>Edit Person Role, Status &amp; Phone</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <script src="auth.js"></script>
   <link rel="stylesheet" href="header.css">
@@ -50,6 +50,15 @@
     .form-group {
       margin-bottom: 15px;
       position: relative;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
     }
 
     label {
@@ -225,6 +234,7 @@
     @media (max-width: 460px) {
       body { padding: 16px 12px; }
       .card { padding: 18px; }
+      .form-row { flex-direction: column; gap: 0; }
     }
   </style>
 </head>
@@ -245,7 +255,7 @@
       </button>
     </div>
 
-    <h2>Edit Role &amp; Status</h2>
+    <h2>Edit Role &amp; Details</h2>
 
     <div class="header-right">
       <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
@@ -274,6 +284,18 @@
         <option value="Customer">Customer</option>
         <option value="Guarantor">Guarantor</option>
       </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="editPhone">Phone Number</label>
+        <input type="tel" id="editPhone" maxlength="10" placeholder="e.g., 9876543210">
+      </div>
+
+      <div class="form-group">
+        <label for="editWa">WA Number (Optional)</label>
+        <input type="tel" id="editWa" maxlength="10" placeholder="If different">
+      </div>
     </div>
 
     <div class="form-group">
@@ -351,7 +373,6 @@
       }
     });
 
-    // Prioritize starts-with; only append contains if starts-with has few matches
     return startsWith.length >= 3 ? startsWith : startsWith.concat(contains);
   }
 
@@ -394,14 +415,18 @@
 
     const isBlack = String(person.status || "").trim().toUpperCase().includes("BLACK");
     const normalizedStatus = isBlack ? "Black Listed" : "Active";
+    const cleanPhone = String(person.phoneNum || "").replace(/\D/g, "").slice(-10);
+    const cleanWa = String(person.waNumber || "").replace(/\D/g, "").slice(-10);
 
     document.getElementById("editRole").value = normalizedRole;
+    document.getElementById("editPhone").value = cleanPhone;
+    document.getElementById("editWa").value = cleanWa;
     document.getElementById("editStatus").value = normalizedStatus;
     toggleBlacklistNote();
 
     const summary = document.getElementById("personSummary");
     summary.innerHTML = `
-      <div><strong>ID:</strong> ${person.personId} &nbsp;|&nbsp; <strong>Phone:</strong> ${person.phoneNum || "-"}</div>
+      <div><strong>ID:</strong> ${person.personId} &nbsp;|&nbsp; <strong>Phone:</strong> ${cleanPhone || "-"}</div>
       <div style="margin-top:4px;"><strong>Current:</strong> ${person.role || "Both"} &bull; ${person.status || "Active"}</div>
     `;
     summary.classList.add("visible");
@@ -420,6 +445,8 @@
     document.getElementById("personSummary").classList.remove("visible");
     document.getElementById("personSummary").innerHTML = "";
     document.getElementById("editRole").value = "Both";
+    document.getElementById("editPhone").value = "";
+    document.getElementById("editWa").value = "";
     document.getElementById("editStatus").value = "Active";
     toggleBlacklistNote();
     document.getElementById("status").innerText = "";
@@ -433,6 +460,14 @@
     selectedPerson = null;
     document.getElementById("personSummary").classList.remove("visible");
     renderDropdown(rankMatches(this.value));
+  });
+
+  document.getElementById("editPhone").addEventListener("input", function () {
+    this.value = this.value.replace(/\D/g, "").slice(0, 10);
+  });
+
+  document.getElementById("editWa").addEventListener("input", function () {
+    this.value = this.value.replace(/\D/g, "").slice(0, 10);
   });
 
   document.getElementById("editStatus").addEventListener("change", toggleBlacklistNote);
@@ -454,6 +489,20 @@
       return;
     }
 
+    const phoneVal = document.getElementById("editPhone").value.trim();
+    if (phoneVal && !/^[6-9]\d{9}$/.test(phoneVal)) {
+      statusEl.className = "error";
+      statusEl.innerText = "Please enter a valid 10-digit Indian phone number.";
+      return;
+    }
+
+    const waVal = document.getElementById("editWa").value.trim();
+    if (waVal && !/^[6-9]\d{9}$/.test(waVal)) {
+      statusEl.className = "error";
+      statusEl.innerText = "Please enter a valid 10-digit WhatsApp number.";
+      return;
+    }
+
     const newRole = document.getElementById("editRole").value;
     const newStatus = document.getElementById("editStatus").value;
     const btn = document.getElementById("saveBtn");
@@ -469,12 +518,16 @@
         type: "update_person",
         personId: selectedPerson.personId,
         role: newRole,
-        status: newStatus
+        status: newStatus,
+        phoneNum: phoneVal,
+        waNumber: waVal
       })
     })
     .then(() => {
       selectedPerson.role = newRole;
       selectedPerson.status = newStatus;
+      if (phoneVal) selectedPerson.phoneNum = phoneVal;
+      selectedPerson.waNumber = waVal;
       localStorage.setItem(CACHE_KEY, JSON.stringify(allPeople));
       localStorage.removeItem("nle_cached_customers_v2");
       localStorage.removeItem("nle_cached_guarantors_v2");

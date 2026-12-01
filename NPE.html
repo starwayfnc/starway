@@ -6,7 +6,6 @@
   <title>Payment Collection Entry</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <script src="auth.js"></script>
-  <link rel="stylesheet" href="header.css">
   <style>
     :root {
       --bg-page: #15191e;
@@ -47,6 +46,90 @@
       width: 100%;
       max-width: var(--page-max-width);
       border: 1px solid var(--border-subtle);
+    }
+
+    .page-header-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      min-height: 36px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sw-home-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .sw-home-btn:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 6px rgba(0, 188, 212, 0.45));
+    }
+
+    .sw-logout-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .sw-logout-btn:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
+    }
+
+    .sw-logout-btn:active {
+      transform: scale(0.97);
+    }
+
+    .logged-user-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72px;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--accent);
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
     .two-col-row {
@@ -439,18 +522,18 @@
     @media (max-width: 460px) {
       body { padding: 16px 12px; }
       .card { padding: 18px; }
+      h2 { font-size: 16px; }
+      .logged-user-name { max-width: 56px; font-size: 11px; }
     }
   </style>
 </head>
 <body>
 
 <div class="card">
-  <div class="welcome-banner" id="welcomeBanner"></div>
-
   <div class="page-header-row">
     <div class="header-left">
       <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
-        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
           <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
           <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -469,6 +552,7 @@
           <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
         </svg>
       </button>
+      <span class="logged-user-name" id="loggedUserName" title=""></span>
     </div>
   </div>
 
@@ -576,38 +660,59 @@
   let baseInstalment = 0;
   let liveSheetReceipts = [];
 
-  function renderWelcomeUser() {
-    const el = document.getElementById('welcomeBanner');
+  function renderLoggedInUser() {
+    const el = document.getElementById('loggedUserName');
     if (!el) return;
 
     let displayName = "";
     try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-
-      if (session) {
-        displayName = (session.name || session.user || "").trim();
+      if (typeof getCurrentUser === "function") {
+        const u = getCurrentUser();
+        if (u) displayName = u.name || u.username || "";
+      }
+      if (!displayName) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.toLowerCase().includes("user")) {
+            const raw = localStorage.getItem(k);
+            try {
+              const parsed = JSON.parse(raw);
+              if (parsed && (parsed.name || parsed.username)) {
+                displayName = parsed.name || parsed.username;
+                break;
+              }
+            } catch (_) {
+              if (raw && raw.length < 30 && !raw.startsWith("{")) {
+                displayName = raw;
+                break;
+              }
+            }
+          }
+        }
       }
     } catch (e) {
-      console.warn("Could not read Starway session:", e);
+      console.warn("Could not read logged-in user:", e);
     }
 
-    el.textContent = displayName ? `Welcome ${displayName}` : "";
+    el.textContent = displayName || "";
+    el.title = displayName ? `Logged in as ${displayName}` : "";
   }
 
-  function handleLogout() {
+ function handleLogout() {
     try {
-      if (typeof window.starwayLogout === "function") {
-        window.starwayLogout();
+      if (typeof logoutUser === "function") {
+        logoutUser();
         return;
       }
-    } catch (e) {
-      console.warn("Logout helper error:", e);
-    }
+      if (typeof clearAuth === "function") {
+        clearAuth();
+      }
+    } catch (_) {}
 
-    sessionStorage.removeItem("starway_auth_session");
-    location.reload();
+    sessionStorage.clear();
+    localStorage.removeItem("starway_user");
+    localStorage.removeItem("sw_auth_user");
+    window.location.reload();
   }
 
   function formatCurrency(num) {
@@ -888,7 +993,7 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    renderWelcomeUser();
+    renderLoggedInUser();
 
     const cachedLoans = localStorage.getItem('npe_cached_loans');
     if (cachedLoans) {

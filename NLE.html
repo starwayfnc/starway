@@ -71,6 +71,10 @@
       color: var(--text-main);
     }
 
+    .customer-search-input {
+      margin-bottom: 8px;
+    }
+
     input::placeholder {
       color: #64748b;
     }
@@ -301,7 +305,8 @@
 
   <form id="loanForm">
     <div class="form-group">
-      <label for="customerSelect">Select Customer</label>
+      <label for="customerSearch">Select Customer</label>
+      <input type="text" id="customerSearch" class="customer-search-input" autocomplete="off" placeholder="Search customer name or ID (e.g., P or SW_P001)">
       <select id="customerSelect" required>
         <option value="">-- Loading Customers... --</option>
       </select>
@@ -444,18 +449,26 @@
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
 
+  function formatWaPreviewHtml(rawMessage) {
+    const escaped = String(rawMessage || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return escaped.replace(/\*([^*]+)\*/g, "<strong>$1</strong>");
+  }
+
   function buildLoanApprovalMessage(customerName, loanAmt, firstColIso, paymentMode) {
     const amtNum = parseFloat(loanAmt) || 0;
     const instNum = amtNum / 10;
     const { dueStr, fullDay } = formatDueDateParts(firstColIso);
 
     return (
-      `Dear ${customerName},\n\n` +
+      `Dear ${customerName},\n` +
       `Loan approved and money sent via ${paymentMode}.\n` +
-      `Loan Amount: INR ${formatCleanNumber(amtNum)}\n` +
-      `First Due Date: ${dueStr}\n` +
-      `Collection Amount: ${formatCleanNumber(instNum)}\n` +
-      `Collection Day: Every ${fullDay}\n\n` +
+      `Loan Amount: INR *${formatCleanNumber(amtNum)}*\n` +
+      `First Due Date: *${dueStr}*\n` +
+      `Collection Amount: *${formatCleanNumber(instNum)}*\n` +
+      `Collection Day: Every *${fullDay}*\n` +
       `Thank you for choosing Starway!`
     );
   }
@@ -465,7 +478,7 @@
     const preview = document.getElementById('waReceiptPreview');
     const btn = document.getElementById('waSendBtn');
 
-    preview.textContent = message;
+    preview.innerHTML = formatWaPreviewHtml(message);
 
     const mobile = customer ? (customer.mobileNum || "") : "";
     const hasPhone = Boolean(String(mobile).replace(/\D/g, ""));
@@ -524,29 +537,61 @@
 
   function resetForm() {
     document.getElementById('loanForm').reset();
+    document.getElementById('customerSearch').value = "";
+    populateCustomerDropdown(customersData, "");
     setInitialDates();
     baseAmount = 0;
     document.getElementById('status').innerText = "";
   }
 
-  function populateCustomerDropdown(customers) {
+  function getFilteredCustomers(query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) {
+      return customersData.map((c, idx) => ({ item: c, origIdx: idx }));
+    }
+
+    const startsWith = [];
+    const contains = [];
+
+    customersData.forEach((c, idx) => {
+      const name = (c.name || "").toLowerCase();
+      const pid = (c.personId || c.custId || "").toLowerCase();
+      if (name.startsWith(q) || pid.startsWith(q)) {
+        startsWith.push({ item: c, origIdx: idx });
+      } else if (name.includes(q) || pid.includes(q)) {
+        contains.push({ item: c, origIdx: idx });
+      }
+    });
+
+    return startsWith.length >= 2 ? startsWith : startsWith.concat(contains);
+  }
+
+  function populateCustomerDropdown(customers, searchQuery) {
     customersData = customers || [];
     const cSelect = document.getElementById('customerSelect');
-    const currentCustId = cSelect.value !== "" && customersData[cSelect.value]
-      ? customersData[cSelect.value].custId
+    const q = searchQuery !== undefined ? searchQuery : (document.getElementById('customerSearch').value || "");
+    const currentIdxVal = cSelect.value;
+    const currentPid = currentIdxVal !== "" && customersData[currentIdxVal]
+      ? (customersData[currentIdxVal].personId || customersData[currentIdxVal].custId || "")
       : "";
 
-    cSelect.innerHTML = '<option value="">-- Select Customer --</option>';
+    const filtered = getFilteredCustomers(q);
+    cSelect.innerHTML = `<option value="">${filtered.length ? "-- Select Customer --" : "-- No matching customer --"}</option>`;
 
-    customersData.forEach((c, index) => {
+    filtered.forEach(({ item: c, origIdx }) => {
+      const pid = (c.personId || c.custId || "").trim();
       const opt = document.createElement('option');
-      opt.value = index;
-      opt.textContent = `${c.name} (${c.custId})`;
-      if (c.custId === currentCustId) {
+      opt.value = origIdx;
+      opt.textContent = pid ? `${c.name} (${pid})` : c.name;
+      if (pid && pid === currentPid) {
         opt.selected = true;
       }
       cSelect.appendChild(opt);
     });
+
+    if (q.trim() && filtered.length === 1 && cSelect.value === "") {
+      cSelect.value = filtered[0].origIdx;
+    }
   }
 
   function populateGuarantorDropdown(guarantors) {
@@ -562,8 +607,7 @@
       const gPersonId = (g.personId || g.id || "").trim();
       const opt = document.createElement('option');
       opt.value = index;
-      const suffix = g.nickName ? `${g.nickName} • ${gPersonId}` : gPersonId;
-      opt.textContent = suffix ? `${g.name} (${suffix})` : g.name;
+      opt.textContent = gPersonId ? `${g.name} (${gPersonId})` : g.name;
       if (gPersonId && gPersonId === currentGId) {
         opt.selected = true;
       }
@@ -571,19 +615,23 @@
     });
   }
 
+  document.getElementById('customerSearch').addEventListener('input', function () {
+    populateCustomerDropdown(customersData, this.value);
+  });
+
   window.addEventListener('DOMContentLoaded', () => {
     renderWelcomeUser();
 
-    const cachedCustomers = localStorage.getItem('nle_cached_customers');
+    const cachedCustomers = localStorage.getItem('nle_cached_customers_v2');
     if (cachedCustomers) {
       try {
-        populateCustomerDropdown(JSON.parse(cachedCustomers));
+        populateCustomerDropdown(JSON.parse(cachedCustomers), "");
       } catch (e) {
         console.warn("Customer cache parse error", e);
       }
     }
 
-    const cachedGuarantors = localStorage.getItem('nle_cached_guarantors');
+    const cachedGuarantors = localStorage.getItem('nle_cached_guarantors_v2');
     if (cachedGuarantors) {
       try {
         populateGuarantorDropdown(JSON.parse(cachedGuarantors));
@@ -596,11 +644,11 @@
       .then(res => res.json())
       .then(response => {
         if (response.customers) {
-          localStorage.setItem('nle_cached_customers', JSON.stringify(response.customers));
+          localStorage.setItem('nle_cached_customers_v2', JSON.stringify(response.customers));
           populateCustomerDropdown(response.customers);
         }
         if (response.guarantors) {
-          localStorage.setItem('nle_cached_guarantors', JSON.stringify(response.guarantors));
+          localStorage.setItem('nle_cached_guarantors_v2', JSON.stringify(response.guarantors));
           populateGuarantorDropdown(response.guarantors);
         }
         if (response.loans) {
@@ -685,8 +733,10 @@
       status.className = "success";
       status.innerText = "Loan successfully registered!";
       localStorage.removeItem('npe_cached_loans');
-      localStorage.removeItem('nle_cached_customers');
+      localStorage.removeItem('nle_cached_customers_v2');
       document.getElementById('loanForm').reset();
+      document.getElementById('customerSearch').value = "";
+      populateCustomerDropdown(customersData, "");
       setInitialDates();
     })
     .catch(err => {
