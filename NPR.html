@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Person Registration</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css">
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px 16px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      max-width: var(--page-max-width);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .section-divider {
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+      margin: 20px 0 16px 0;
+    }
+
+    .section-title {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    input[readonly] {
+      background-color: #12151a;
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button[type="submit"], button[type="button"].clear-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button[type="submit"] {
+      background-color: var(--accent);
+      color: #0b1320;
+    }
+
+    button[type="submit"]:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button[type="button"].clear-btn {
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
+
+    button[type="button"].clear-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 15px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .success { color: #4ade80; }
+    .error { color: var(--danger); }
+
+    @media (max-width: 460px) {
+      body { padding: 16px 12px; }
+      .card { padding: 18px; }
+      .form-row { flex-direction: column; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="welcome-banner" id="welcomeBanner"></div>
+
+  <div class="page-header-row">
+    <div class="header-left">
+      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <h2>New Person</h2>
+
+    <div class="header-right">
+      <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+          <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <form id="personForm">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="joinDate">Join Date</label>
+        <input type="date" id="joinDate" required>
+      </div>
+
+      <div class="form-group">
+        <label for="personRole">Role in People</label>
+        <select id="personRole" required>
+          <option value="Both">Both (Customer &amp; Guarantor)</option>
+          <option value="Customer">Customer</option>
+          <option value="Guarantor">Guarantor</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="fullName">Full Name as per Aadhaar</label>
+      <input type="text" id="fullName" required placeholder="Enter exact full name">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="phoneNum">Phone Number</label>
+        <input type="tel" id="phoneNum" required maxlength="10" placeholder="e.g., 9876543210">
+      </div>
+
+      <div class="form-group">
+        <label for="waNumber">WA Number (Optional)</label>
+        <input type="tel" id="waNumber" maxlength="10" placeholder="If different">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="aadhaar">Aadhaar Number (12 digits)</label>
+        <input type="text" id="aadhaar" required maxlength="14" placeholder="XXXX XXXX XXXX">
+      </div>
+
+      <div class="form-group">
+        <label for="nickName">Nick Name / Identity</label>
+        <input type="text" id="nickName" placeholder="Optional alias or shop">
+      </div>
+    </div>
+
+    <hr class="section-divider">
+    <div class="section-title">Address Details</div>
+
+    <div class="form-group">
+      <label for="careOf">Care Of (C/O, W/O, S/O)</label>
+      <input type="text" id="careOf" placeholder="e.g., S/O Rajan or W/O Suresh">
+    </div>
+
+    <div class="form-group">
+      <label for="houseName">House Name</label>
+      <input type="text" id="houseName" required placeholder="Enter House Name">
+    </div>
+
+    <div class="form-group">
+      <label for="streetName">Street Name / Place</label>
+      <input type="text" id="streetName" required placeholder="e.g., Thanniyam, Karuvankulam">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="postOffice">Post Office</label>
+        <input type="text" id="postOffice" required placeholder="e.g., Peringottukara">
+      </div>
+
+      <div class="form-group">
+        <label for="pinCode">Pin Code</label>
+        <input type="tel" id="pinCode" required maxlength="6" placeholder="e.g., 680565">
+      </div>
+    </div>
+
+    <div id="introducerSection">
+      <hr class="section-divider">
+      <div class="section-title">Introduced By</div>
+
+      <div class="form-group">
+        <label for="guarantorSelect">Introduced By Person</label>
+        <select id="guarantorSelect">
+          <option value="">-- Loading People... --</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="guarantorPhone">Introducer Phone</label>
+        <input type="tel" id="guarantorPhone" readonly placeholder="Auto-filled for reference">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="clear-btn" onclick="resetPersonForm()">Clear</button>
+      <button type="submit" id="submitBtn">Save Person</button>
+    </div>
+  </form>
+
+  <div id="status"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+  const CACHE_PEOPLE_KEY = "npr_cached_people_v1";
+
+  let peopleOptions = [];
+
+  function renderWelcomeUser() {
+    const el = document.getElementById('welcomeBanner');
+    if (!el) return;
+
+    let displayName = "";
+    try {
+      const session = typeof window.getStarwayUser === "function"
+        ? window.getStarwayUser()
+        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+      if (session) {
+        displayName = (session.name || session.user || "").trim();
+      }
+    } catch (e) {
+      console.warn("Could not read Starway session:", e);
+    }
+
+    el.textContent = displayName ? `Welcome ${displayName}` : "";
+  }
+
+  function handleLogout() {
+    try {
+      if (typeof window.starwayLogout === "function") {
+        window.starwayLogout();
+        return;
+      }
+    } catch (e) {
+      console.warn("Logout helper error:", e);
+    }
+
+    sessionStorage.removeItem("starway_auth_session");
+    location.reload();
+  }
+
+  function getTodayLocalIso() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    return new Date(now - offset).toISOString().split('T')[0];
+  }
+
+  function resetPersonForm() {
+    document.getElementById('personForm').reset();
+    document.getElementById('joinDate').value = getTodayLocalIso();
+    document.getElementById('personRole').value = "Both";
+    document.getElementById('guarantorPhone').value = "";
+    document.getElementById('status').innerText = "";
+  }
+
+  function populateIntroducerDropdown(list) {
+    peopleOptions = list || [];
+    const sel = document.getElementById('guarantorSelect');
+    const prevId = sel.value !== "" && peopleOptions[sel.value]
+      ? (peopleOptions[sel.value].personId || "")
+      : "";
+
+    sel.innerHTML = '<option value="">-- Select Person (Optional) --</option>';
+    peopleOptions.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      const pid = p.personId ? ` • ${p.personId}` : "";
+      opt.textContent = p.nickName ? `${p.name} (${p.nickName}${pid})` : `${p.name}${pid ? ` (${p.personId})` : ""}`;
+      if (prevId && p.personId === prevId) {
+        opt.selected = true;
+      }
+      sel.appendChild(opt);
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderWelcomeUser();
+    document.getElementById('joinDate').value = getTodayLocalIso();
+
+    const cached = localStorage.getItem(CACHE_PEOPLE_KEY);
+    if (cached) {
+      try {
+        populateIntroducerDropdown(JSON.parse(cached));
+      } catch (e) {}
+    }
+
+    fetch(SCRIPT_URL)
+      .then(res => res.json())
+      .then(response => {
+        const list = response.guarantors || response.people || [];
+        if (list.length) {
+          localStorage.setItem(CACHE_PEOPLE_KEY, JSON.stringify(list));
+          populateIntroducerDropdown(list);
+        }
+      })
+      .catch(err => {
+        console.warn("Could not load introducer list", err);
+      });
+  });
+
+  document.getElementById('guarantorSelect').addEventListener('change', function () {
+    const idx = this.value;
+    const person = idx !== "" ? peopleOptions[idx] : null;
+    document.getElementById('guarantorPhone').value = person ? (person.phone || person.mobileNum || "") : "";
+  });
+
+  document.getElementById('aadhaar').addEventListener('input', function () {
+    const val = this.value.replace(/\D/g, '').substring(0, 12);
+    const parts = [];
+    for (let i = 0; i < val.length; i += 4) {
+      parts.push(val.substring(i, i + 4));
+    }
+    this.value = parts.join(' ');
+  });
+
+  document.getElementById('pinCode').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').substring(0, 6);
+  });
+
+  document.getElementById('personForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const status = document.getElementById('status');
+    status.innerText = "";
+
+    const phoneVal = document.getElementById('phoneNum').value.trim();
+    if (!/^[6-9]\d{9}$/.test(phoneVal)) {
+      status.className = "error";
+      status.innerText = "Please enter a valid 10-digit Indian phone number.";
+      return;
+    }
+
+    const aadhaarVal = document.getElementById('aadhaar').value.replace(/\s/g, '');
+    if (!/^\d{12}$/.test(aadhaarVal)) {
+      status.className = "error";
+      status.innerText = "Aadhaar number must be exactly 12 digits.";
+      return;
+    }
+
+    const pinVal = document.getElementById('pinCode').value.trim();
+    if (!/^\d{6}$/.test(pinVal)) {
+      status.className = "error";
+      status.innerText = "Please enter a valid 6-digit Pin Code.";
+      return;
+    }
+
+    const selectedRole = document.getElementById('personRole').value;
+    const gIdx = document.getElementById('guarantorSelect').value;
+    const selectedIntroducer = gIdx !== "" ? peopleOptions[gIdx] : null;
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerText = "Saving...";
+
+    const payload = {
+      type: "person",
+      role: selectedRole,
+      joinDate: document.getElementById('joinDate').value,
+      fullName: document.getElementById('fullName').value.trim(),
+      borrowerName: document.getElementById('fullName').value.trim(),
+      guarantorName: document.getElementById('fullName').value.trim(),
+      phoneNum: phoneVal,
+      waNumber: document.getElementById('waNumber').value.trim(),
+      aadhaar: document.getElementById('aadhaar').value,
+      nickName: document.getElementById('nickName').value.trim(),
+      careOf: document.getElementById('careOf').value.trim(),
+      houseName: document.getElementById('houseName').value.trim(),
+      streetName: document.getElementById('streetName').value.trim(),
+      postOffice: document.getElementById('postOffice').value.trim(),
+      pinCode: pinVal,
+      introducedBy: selectedIntroducer ? selectedIntroducer.name : "",
+      introducedById: selectedIntroducer ? (selectedIntroducer.personId || "") : ""
+    };
+
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(() => {
+      status.className = "success";
+      status.innerText = `Saved to People as ${selectedRole}!`;
+      localStorage.removeItem(CACHE_PEOPLE_KEY);
+      localStorage.removeItem('nle_cached_customers_v2');
+      localStorage.removeItem('nle_cached_guarantors_v2');
+      resetPersonForm();
+      status.className = "success";
+      status.innerText = `Saved to People as ${selectedRole}!`;
+    })
+    .catch(err => {
+      console.error(err);
+      status.className = "error";
+      status.innerText = "Failed to save person.";
+    })
+    .finally(() => {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "Save Person";
+    });
+  });
+</script>
+
+</body>
+</html>

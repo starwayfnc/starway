@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Person Role &amp; Status</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css">
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px 16px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      max-width: var(--page-max-width);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+    }
+
+    .search-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background-color: var(--bg-page);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      z-index: 50;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .search-dropdown.open {
+      display: block;
+    }
+
+    .dropdown-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+
+    .dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .dropdown-item:hover {
+      background-color: var(--bg-elevated);
+    }
+
+    .item-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .item-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background-color: var(--bg-card);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .summary-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 15px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    .summary-box.visible {
+      display: block;
+    }
+
+    .summary-box strong {
+      color: var(--text-main);
+    }
+
+    .blacklist-note {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background-color: #26141a;
+      border: 1px solid var(--danger);
+      color: #fda4af;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .blacklist-note.visible {
+      display: block;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button[type="submit"], button[type="button"].clear-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button[type="submit"] {
+      background-color: var(--accent);
+      color: #0b1320;
+    }
+
+    button[type="submit"]:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button[type="button"].clear-btn {
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
+
+    button[type="button"].clear-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 15px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .success { color: #4ade80; }
+    .error { color: var(--danger); }
+
+    @media (max-width: 460px) {
+      body { padding: 16px 12px; }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="welcome-banner" id="welcomeBanner"></div>
+
+  <div class="page-header-row">
+    <div class="header-left">
+      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <h2>Edit Role &amp; Status</h2>
+
+    <div class="header-right">
+      <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+          <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <form id="roleForm">
+    <div class="form-group">
+      <label for="personSearch">Search Person (Starts-With First)</label>
+      <input type="text" id="personSearch" autocomplete="off" placeholder="Type name (e.g., P) or ID (SW_P001)">
+      <div id="searchDropdown" class="search-dropdown"></div>
+    </div>
+
+    <div id="personSummary" class="summary-box"></div>
+
+    <div class="form-group">
+      <label for="editRole">Role</label>
+      <select id="editRole" required>
+        <option value="Both">Both (Customer &amp; Guarantor)</option>
+        <option value="Customer">Customer</option>
+        <option value="Guarantor">Guarantor</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="editStatus">Status</label>
+      <select id="editStatus" required>
+        <option value="Active">Active</option>
+        <option value="Black Listed">Black Listed</option>
+      </select>
+      <div id="blacklistNote" class="blacklist-note">
+        Black Listed blocks this person from taking new loans or acting as a guarantor.
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="clear-btn" onclick="clearSelection()">Clear</button>
+      <button type="submit" id="saveBtn">Update Person</button>
+    </div>
+  </form>
+
+  <div id="status"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+  const CACHE_KEY = "pre_cached_people_v1";
+
+  let allPeople = [];
+  let selectedPerson = null;
+
+  function renderWelcomeUser() {
+    const el = document.getElementById('welcomeBanner');
+    if (!el) return;
+
+    let displayName = "";
+    try {
+      const session = typeof window.getStarwayUser === "function"
+        ? window.getStarwayUser()
+        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+      if (session) {
+        displayName = (session.name || session.user || "").trim();
+      }
+    } catch (e) {}
+
+    el.textContent = displayName ? `Welcome ${displayName}` : "";
+  }
+
+  function handleLogout() {
+    try {
+      if (typeof window.starwayLogout === "function") {
+        window.starwayLogout();
+        return;
+      }
+    } catch (e) {}
+    sessionStorage.removeItem("starway_auth_session");
+    location.reload();
+  }
+
+  function rankMatches(query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) return allPeople.slice(0, 25);
+
+    const startsWith = [];
+    const contains = [];
+
+    allPeople.forEach(p => {
+      const name = (p.name || "").toLowerCase();
+      const nick = (p.nickName || "").toLowerCase();
+      const pid = (p.personId || "").toLowerCase();
+
+      if (name.startsWith(q) || nick.startsWith(q) || pid.startsWith(q)) {
+        startsWith.push(p);
+      } else if (name.includes(q) || nick.includes(q) || pid.includes(q)) {
+        contains.push(p);
+      }
+    });
+
+    // Prioritize starts-with; only append contains if starts-with has few matches
+    return startsWith.length >= 3 ? startsWith : startsWith.concat(contains);
+  }
+
+  function renderDropdown(matches) {
+    const dd = document.getElementById("searchDropdown");
+    if (!matches.length) {
+      dd.innerHTML = `<div class="dropdown-item"><span class="item-sub">No matching person found.</span></div>`;
+      dd.classList.add("open");
+      return;
+    }
+
+    dd.innerHTML = matches.slice(0, 30).map((p, idx) => {
+      const nickPart = p.nickName ? ` (${p.nickName})` : "";
+      return `
+        <div class="dropdown-item" data-idx="${idx}" onclick="pickPerson('${encodeURIComponent(p.personId)}')">
+          <div>
+            <div><strong>${p.name}</strong><span style="color:var(--accent);">${nickPart}</span></div>
+            <div class="item-sub">${p.personId} • ${p.phoneNum || "No phone"}</div>
+          </div>
+          <span class="item-pill">${p.role || "Both"} • ${p.status || "Active"}</span>
+        </div>
+      `;
+    }).join("");
+
+    dd.classList.add("open");
+  }
+
+  function pickPerson(encodedId) {
+    const pid = decodeURIComponent(encodedId);
+    const person = allPeople.find(p => p.personId === pid);
+    if (!person) return;
+
+    selectedPerson = person;
+    document.getElementById("personSearch").value = `${person.name} (${person.personId})`;
+    document.getElementById("searchDropdown").classList.remove("open");
+
+    const normalizedRole = ["Customer", "Guarantor", "Both"].find(
+      r => r.toLowerCase() === String(person.role || "").trim().toLowerCase()
+    ) || "Both";
+
+    const isBlack = String(person.status || "").trim().toUpperCase().includes("BLACK");
+    const normalizedStatus = isBlack ? "Black Listed" : "Active";
+
+    document.getElementById("editRole").value = normalizedRole;
+    document.getElementById("editStatus").value = normalizedStatus;
+    toggleBlacklistNote();
+
+    const summary = document.getElementById("personSummary");
+    summary.innerHTML = `
+      <div><strong>ID:</strong> ${person.personId} &nbsp;|&nbsp; <strong>Phone:</strong> ${person.phoneNum || "-"}</div>
+      <div style="margin-top:4px;"><strong>Current:</strong> ${person.role || "Both"} &bull; ${person.status || "Active"}</div>
+    `;
+    summary.classList.add("visible");
+    document.getElementById("status").innerText = "";
+  }
+
+  function toggleBlacklistNote() {
+    const note = document.getElementById("blacklistNote");
+    const val = document.getElementById("editStatus").value;
+    note.classList.toggle("visible", val === "Black Listed");
+  }
+
+  function clearSelection() {
+    selectedPerson = null;
+    document.getElementById("personSearch").value = "";
+    document.getElementById("personSummary").classList.remove("visible");
+    document.getElementById("personSummary").innerHTML = "";
+    document.getElementById("editRole").value = "Both";
+    document.getElementById("editStatus").value = "Active";
+    toggleBlacklistNote();
+    document.getElementById("status").innerText = "";
+  }
+
+  document.getElementById("personSearch").addEventListener("focus", function () {
+    renderDropdown(rankMatches(this.value));
+  });
+
+  document.getElementById("personSearch").addEventListener("input", function () {
+    selectedPerson = null;
+    document.getElementById("personSummary").classList.remove("visible");
+    renderDropdown(rankMatches(this.value));
+  });
+
+  document.getElementById("editStatus").addEventListener("change", toggleBlacklistNote);
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".form-group")) {
+      document.getElementById("searchDropdown").classList.remove("open");
+    }
+  });
+
+  document.getElementById("roleForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    const statusEl = document.getElementById("status");
+    statusEl.innerText = "";
+
+    if (!selectedPerson || !selectedPerson.personId) {
+      statusEl.className = "error";
+      statusEl.innerText = "Please select a person from the dropdown list first.";
+      return;
+    }
+
+    const newRole = document.getElementById("editRole").value;
+    const newStatus = document.getElementById("editStatus").value;
+    const btn = document.getElementById("saveBtn");
+
+    btn.disabled = true;
+    btn.innerText = "Updating...";
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "update_person",
+        personId: selectedPerson.personId,
+        role: newRole,
+        status: newStatus
+      })
+    })
+    .then(() => {
+      selectedPerson.role = newRole;
+      selectedPerson.status = newStatus;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(allPeople));
+      localStorage.removeItem("nle_cached_customers_v2");
+      localStorage.removeItem("nle_cached_guarantors_v2");
+
+      statusEl.className = "success";
+      statusEl.innerText = `Updated ${selectedPerson.name} (${selectedPerson.personId}) -> ${newRole}, ${newStatus}`;
+      pickPerson(encodeURIComponent(selectedPerson.personId));
+    })
+    .catch(err => {
+      console.error(err);
+      statusEl.className = "error";
+      statusEl.innerText = "Failed to update person.";
+    })
+    .finally(() => {
+      btn.disabled = false;
+      btn.innerText = "Update Person";
+    });
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    renderWelcomeUser();
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      try {
+        allPeople = JSON.parse(cached) || [];
+      } catch (e) {}
+    }
+
+    fetch(`${SCRIPT_URL}?action=people_list`)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.ok && Array.isArray(data.people)) {
+          allPeople = data.people;
+          localStorage.setItem(CACHE_KEY, JSON.stringify(allPeople));
+        }
+      })
+      .catch(err => console.warn("Could not load people list", err));
+  });
+</script>
+
+</body>
+</html>

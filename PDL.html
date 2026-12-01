@@ -6,6 +6,7 @@
   <title>Payment Due List</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css">
   <style>
     :root {
       --bg-page: #15191e;
@@ -16,14 +17,36 @@
       --accent-hover: #38bdf8;
       --text-main: #ffffff;
       --text-muted: #94a3b8;
-      --table-header-bg: #192028;
-      --banner-bg: #15191e;
+      --wa-green: #25d366;
+      --wa-green-hover: #4ade80;
       --danger: #f43f5e;
+      --table-header-bg: #192028;
       --page-max-width: 480px;
     }
 
     * {
       box-sizing: border-box;
+      scrollbar-color: var(--border-subtle) var(--bg-page);
+      scrollbar-width: thin;
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: var(--bg-page);
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
     }
 
     body {
@@ -48,51 +71,118 @@
       border: 1px solid var(--border-subtle);
     }
 
-    .home-btn-container {
-      margin-bottom: 16px;
-    }
-
-    .home-btn {
+    .sw-refresh-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sw-refresh-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .sw-refresh-btn:active {
+      transform: translateY(0);
+    }
+
+    .sw-refresh-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .legends-chips {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-top: 10px;
+      margin-bottom: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-subtle) var(--bg-page);
+    }
+
+    .legends-chips::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .legends-chips::-webkit-scrollbar-track {
+      background: var(--bg-page);
+      border-radius: 999px;
+    }
+
+    .legends-chips::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 999px;
+    }
+
+    .legends-chips::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       background-color: var(--bg-page);
       color: var(--text-main);
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      font-size: 13.5px;
+      border-radius: 20px;
+      padding: 5px 9px;
+      font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
-      transition: all 0.2s ease;
-      text-decoration: none;
+      transition: all 0.15s ease;
     }
 
-    .home-btn:hover {
+    .legend-chip:hover {
       background-color: var(--bg-elevated);
-      color: var(--accent-hover);
       border-color: var(--accent);
     }
 
-    .home-btn:active {
-      transform: translateY(1px);
+    .legend-chip.active {
+      background-color: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
     }
 
-    .header-title {
-      color: var(--accent);
-      font-size: 20px;
-      font-weight: 700;
-      margin-bottom: 20px;
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .due-section {
+      margin-top: 14px;
+    }
+
+    .due-section:first-child {
+      margin-top: 2px;
     }
 
     .section-banner {
-      background-color: var(--banner-bg);
+      background-color: var(--bg-page);
       color: var(--text-main);
       padding: 9px 12px;
       font-weight: 700;
@@ -100,9 +190,39 @@
       letter-spacing: 0.5px;
       border: 1px solid var(--border-subtle);
       border-left: 4px solid var(--accent);
-      margin-top: 20px;
       margin-bottom: 8px;
       border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-banner.OVERDUE {
+      background-color: #26161a;
+      border-color: var(--danger);
+      border-left-width: 4px;
+      color: #fb7185;
+    }
+
+    .section-banner.YESTERDAY {
+      background-color: #3d2410;
+      border-color: #fb923c;
+      border-left-width: 4px;
+      color: #ffedd5;
+    }
+
+    .section-banner.TODAY {
+      background-color: #102a33;
+      border-color: var(--accent);
+      border-left-width: 4px;
+      color: #cffafe;
+    }
+
+    .section-banner.TOMORROW {
+      background-color: #524014;
+      border-color: #eab308;
+      border-left-width: 4px;
+      color: #fef9c3;
     }
 
     .table-container {
@@ -111,6 +231,11 @@
       border: 1px solid var(--border-subtle);
       border-radius: 10px;
     }
+
+    .table-container.OVERDUE { border-color: rgba(244, 63, 94, 0.5); }
+    .table-container.YESTERDAY { border-color: rgba(251, 146, 60, 0.5); }
+    .table-container.TODAY { border-color: rgba(0, 188, 212, 0.5); }
+    .table-container.TOMORROW { border-color: rgba(234, 179, 8, 0.5); }
 
     table {
       width: 100%;
@@ -128,6 +253,11 @@
       font-weight: 700;
       border-bottom: 1px solid var(--border-subtle);
     }
+
+    .table-container.OVERDUE th { color: #fb7185; }
+    .table-container.YESTERDAY th { color: #fb923c; }
+    .table-container.TODAY th { color: var(--accent); }
+    .table-container.TOMORROW th { color: #eab308; }
 
     td {
       padding: 10px;
@@ -155,22 +285,61 @@
     }
 
     @media (max-width: 460px) {
-      body { padding: 16px 12px; }
-      .container { padding: 18px; }
+      body { padding: 12px 10px; }
+      .container { padding: 16px 14px; }
+      .legend-chip {
+        padding: 5px 7px;
+        font-size: 10.5px;
+        gap: 4px;
+      }
     }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <div class="home-btn-container">
-    <a class="home-btn" href="index.html">
-      &#127968; Home Dashboard
-    </a>
+  <div class="welcome-banner" id="welcomeBanner"></div>
+
+  <div class="page-header-row">
+    <div class="header-left">
+      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <h2>Payment Due List</h2>
+
+    <div class="header-right">
+      <button type="button" class="sw-refresh-btn" onclick="loadPaymentDues(true)" title="Refresh" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+      </button>
+    </div>
   </div>
 
-  <div class="header-title">
-    &#128179; Payment Due List
+  <div class="legends-chips" role="group" aria-label="Filter due sections">
+    <button type="button" class="legend-chip active" data-filter="ALL" onclick="setFilter('ALL', this)">
+      All (<span id="pdl-cnt-ALL">0</span>)
+    </button>
+    <button type="button" class="legend-chip" data-filter="OVERDUE" onclick="setFilter('OVERDUE', this)">
+      <i class="dot" style="background:#f43f5e;"></i> Overdue (<span id="pdl-cnt-OVERDUE">0</span>)
+    </button>
+    <button type="button" class="legend-chip" data-filter="YESTERDAY" onclick="setFilter('YESTERDAY', this)">
+      <i class="dot" style="background:#fb923c;"></i> Yesterday (<span id="pdl-cnt-YESTERDAY">0</span>)
+    </button>
+    <button type="button" class="legend-chip" data-filter="TODAY" onclick="setFilter('TODAY', this)">
+      <i class="dot" style="background:#00bcd4;"></i> Today (<span id="pdl-cnt-TODAY">0</span>)
+    </button>
+    <button type="button" class="legend-chip" data-filter="TOMORROW" onclick="setFilter('TOMORROW', this)">
+      <i class="dot" style="background:#eab308;"></i> Tomorrow (<span id="pdl-cnt-TOMORROW">0</span>)
+    </button>
   </div>
 
   <div id="due-content">
@@ -181,7 +350,105 @@
 <script>
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec';
 
-  async function loadPaymentDues() {
+  const SECTION_PRIORITY = {
+    OVERDUE: 1,
+    YESTERDAY: 2,
+    TODAY: 3,
+    TOMORROW: 4,
+    OTHER: 5
+  };
+
+  let parsedSections = [];
+  let activeFilter = 'ALL';
+
+  function renderWelcomeUser() {
+    const el = document.getElementById('welcomeBanner');
+    if (!el) return;
+
+    let displayName = "";
+    try {
+      const session = typeof window.getStarwayUser === "function"
+        ? window.getStarwayUser()
+        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+      if (session) {
+        displayName = (session.name || session.user || "").trim();
+      }
+    } catch (e) {
+      console.warn("Could not read Starway session:", e);
+    }
+
+    el.textContent = displayName ? `Welcome ${displayName}` : "";
+  }
+
+  function detectSectionType(title) {
+    const t = String(title || '').toLowerCase();
+    if (t.includes('overdue')) return 'OVERDUE';
+    if (t.includes('due yesterday') || t.includes('dues yesterday') || t.startsWith('yesterday')) return 'YESTERDAY';
+    if (t.includes('today')) return 'TODAY';
+    if (t.includes('tomorrow')) return 'TOMORROW';
+    return 'OTHER';
+  }
+
+  function normalizeHeaderLabel(label) {
+    const raw = String(label || '').trim();
+    const low = raw.toLowerCase();
+    if (low === 'next collection date' || low === 'next due date' || low === 'next due') {
+      return 'Nxt Col. Date';
+    }
+    if (low === 'loan amount') {
+      return 'Loan Amt';
+    }
+    if (low === 'pending amount') {
+      return 'Pending Amt';
+    }
+    return raw;
+  }
+
+  function countSectionDataRows(sec) {
+    return (sec.dataRows || []).filter(row => {
+      const hasCols = Boolean(row[1] || row[2] || row[3] || row[4]);
+      const firstCell = row[0] ? String(row[0]).trim().toLowerCase() : '';
+      return hasCols && !firstCell.includes('no ');
+    }).length;
+  }
+
+  function updateLegendCounts() {
+    const counts = {
+      ALL: 0,
+      OVERDUE: 0,
+      YESTERDAY: 0,
+      TODAY: 0,
+      TOMORROW: 0
+    };
+
+    parsedSections.forEach(sec => {
+      const n = countSectionDataRows(sec);
+      counts.ALL += n;
+      if (counts[sec.type] !== undefined) {
+        counts[sec.type] += n;
+      }
+    });
+
+    Object.keys(counts).forEach(key => {
+      const el = document.getElementById('pdl-cnt-' + key);
+      if (el) el.textContent = counts[key];
+    });
+  }
+
+  function setFilter(filterKey, btn) {
+    activeFilter = filterKey;
+    document.querySelectorAll('.legend-chip').forEach(chip => chip.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderSections();
+  }
+
+  async function loadPaymentDues(showSpinner) {
+    const container = document.getElementById('due-content');
+    if (showSpinner) {
+      container.innerHTML = `<div class="loading">Refreshing payment dues...</div>`;
+    }
+
     try {
       const fetchUrl = APPS_SCRIPT_URL + '?action=duelist';
       const response = await fetch(fetchUrl);
@@ -189,91 +456,125 @@
       parseAndRenderData(rows);
     } catch (error) {
       console.error(error);
-      document.getElementById('due-content').innerHTML = `
+      container.innerHTML = `
         <div style="color: var(--danger); text-align: center; padding: 20px;">
           Failed to load live data. Please check connection.
         </div>`;
     }
   }
 
-  function parseAndRenderData(rows) {
+  function renderSections() {
     const container = document.getElementById('due-content');
-    container.innerHTML = '';
+    const visibleSections = parsedSections.filter(sec => {
+      if (activeFilter === 'ALL') return true;
+      return sec.type === activeFilter;
+    });
 
-    if (!rows || rows.length === 0) {
-      container.innerHTML = `<div class="loading">No data found.</div>`;
+    if (!visibleSections.length) {
+      container.innerHTML = `<div class="loading">No entries for this filter.</div>`;
       return;
     }
 
-    let html = '';
-    let currentTableOpen = false;
-
-    rows.forEach(row => {
-      const firstCell = row[0] ? String(row[0]).trim() : '';
-
-      if (!row[1] && !row[2] && !row[3] && !row[4] && firstCell && !firstCell.toLowerCase().includes('no ')) {
-        if (currentTableOpen) {
-          html += `</tbody></table></div>`;
-          currentTableOpen = false;
-        }
-        html += `<div class="section-banner">${firstCell}</div>`;
-        return;
-      }
-
-      if (firstCell.toLowerCase() === 'borrower name') {
-        if (currentTableOpen) {
-          html += `</tbody></table></div>`;
-        }
-        html += `
-          <div class="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th>${row[0] || ''}</th>
-                  <th>${row[1] || ''}</th>
-                  <th class="text-right">${row[2] || ''}</th>
-                  <th class="text-right">${row[3] || ''}</th>
-                  <th>${row[4] || ''}</th>
-                </tr>
-              </thead>
-              <tbody>
-        `;
-        currentTableOpen = true;
-        return;
-      }
-
-      if (currentTableOpen) {
+    const html = visibleSections.map(sec => {
+      const headers = sec.headers || ['Borrower Name', 'Loan ID', 'Loan Amt', 'Pending Amt', 'Nxt Col. Date'];
+      const bodyHtml = sec.dataRows.map(row => {
+        const firstCell = row[0] ? String(row[0]).trim() : '';
         if (!row[1] && !row[2] && !row[3] && !row[4]) {
-          html += `
+          return `
             <tr>
               <td colspan="5" style="text-align: center; color: var(--text-muted); font-style: italic; padding: 15px;">
                 ${firstCell}
               </td>
             </tr>
           `;
-        } else {
-          html += `
-            <tr>
-              <td>${row[0] || ''}</td>
-              <td>${row[1] || ''}</td>
-              <td class="text-right">${row[2] || ''}</td>
-              <td class="text-right">${row[3] || ''}</td>
-              <td>${row[4] || ''}</td>
-            </tr>
-          `;
         }
-      }
-    });
+        return `
+          <tr>
+            <td>${row[0] || ''}</td>
+            <td>${row[1] || ''}</td>
+            <td class="text-right">${row[2] || ''}</td>
+            <td class="text-right">${row[3] || ''}</td>
+            <td>${row[4] || ''}</td>
+          </tr>
+        `;
+      }).join('');
 
-    if (currentTableOpen) {
-      html += `</tbody></table></div>`;
-    }
+      return `
+        <div class="due-section">
+          <div class="section-banner ${sec.type}">${sec.title}</div>
+          <div class="table-container ${sec.type}">
+            <table>
+              <thead>
+                <tr>
+                  <th>${headers[0]}</th>
+                  <th>${headers[1]}</th>
+                  <th class="text-right">${headers[2]}</th>
+                  <th class="text-right">${headers[3]}</th>
+                  <th>${headers[4]}</th>
+                </tr>
+              </thead>
+              <tbody>${bodyHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join('');
 
     container.innerHTML = html;
   }
 
-  loadPaymentDues();
-  setInterval(loadPaymentDues, 300000);
+  function parseAndRenderData(rows) {
+    const container = document.getElementById('due-content');
+    container.innerHTML = '';
+    parsedSections = [];
+
+    if (!rows || rows.length === 0) {
+      updateLegendCounts();
+      container.innerHTML = `<div class="loading">No data found.</div>`;
+      return;
+    }
+
+    let currentSection = null;
+
+    rows.forEach((row, index) => {
+      const firstCell = row[0] ? String(row[0]).trim() : '';
+
+      if (!row[1] && !row[2] && !row[3] && !row[4] && firstCell && !firstCell.toLowerCase().includes('no ')) {
+        currentSection = {
+          title: firstCell,
+          type: detectSectionType(firstCell),
+          order: index,
+          headers: null,
+          dataRows: []
+        };
+        parsedSections.push(currentSection);
+        return;
+      }
+
+      if (!currentSection) return;
+
+      if (firstCell.toLowerCase() === 'borrower name') {
+        currentSection.headers = [0, 1, 2, 3, 4].map(i => normalizeHeaderLabel(row[i]));
+        return;
+      }
+
+      currentSection.dataRows.push(row);
+    });
+
+    parsedSections.sort((a, b) => {
+      const pDiff = (SECTION_PRIORITY[a.type] || 99) - (SECTION_PRIORITY[b.type] || 99);
+      return pDiff !== 0 ? pDiff : a.order - b.order;
+    });
+
+    updateLegendCounts();
+    renderSections();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderWelcomeUser();
+    loadPaymentDues(false);
+    setInterval(() => loadPaymentDues(false), 300000);
+  });
 </script>
 
 </body>

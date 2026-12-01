@@ -552,17 +552,19 @@
   function populateGuarantorDropdown(guarantors) {
     guarantorsData = guarantors || [];
     const gSelect = document.getElementById('guarantorSelect');
-    const currentGName = gSelect.value !== "" && guarantorsData[gSelect.value]
-      ? guarantorsData[gSelect.value].name
+    const currentGId = gSelect.value !== "" && guarantorsData[gSelect.value]
+      ? (guarantorsData[gSelect.value].personId || guarantorsData[gSelect.value].id || "")
       : "";
 
     gSelect.innerHTML = '<option value="">-- Select Guarantor --</option>';
 
     guarantorsData.forEach((g, index) => {
+      const gPersonId = (g.personId || g.id || "").trim();
       const opt = document.createElement('option');
       opt.value = index;
-      opt.textContent = g.nickName ? `${g.name} (${g.nickName})` : g.name;
-      if (g.name === currentGName) {
+      const suffix = g.nickName ? `${g.nickName} • ${gPersonId}` : gPersonId;
+      opt.textContent = suffix ? `${g.name} (${suffix})` : g.name;
+      if (gPersonId && gPersonId === currentGId) {
         opt.selected = true;
       }
       gSelect.appendChild(opt);
@@ -581,7 +583,7 @@
       }
     }
 
-    const cachedGuarantors = localStorage.getItem('nce_cached_guarantors');
+    const cachedGuarantors = localStorage.getItem('nle_cached_guarantors');
     if (cachedGuarantors) {
       try {
         populateGuarantorDropdown(JSON.parse(cachedGuarantors));
@@ -598,7 +600,7 @@
           populateCustomerDropdown(response.customers);
         }
         if (response.guarantors) {
-          localStorage.setItem('nce_cached_guarantors', JSON.stringify(response.guarantors));
+          localStorage.setItem('nle_cached_guarantors', JSON.stringify(response.guarantors));
           populateGuarantorDropdown(response.guarantors);
         }
         if (response.loans) {
@@ -627,6 +629,23 @@
     const selectedGIdx = document.getElementById('guarantorSelect').value;
     const selectedGuarantor = guarantorsData[selectedGIdx];
 
+    const customerPersonId = (selectedCustomer.personId || selectedCustomer.custId || "").trim();
+    const guarantorPersonId = selectedGuarantor
+      ? (selectedGuarantor.personId || selectedGuarantor.id || "").trim()
+      : "";
+
+    if (!guarantorPersonId) {
+      status.className = "error";
+      status.innerText = "Guarantor Person ID missing. Please reload the page and try again.";
+      return;
+    }
+
+    if (customerPersonId && customerPersonId.toUpperCase() === guarantorPersonId.toUpperCase()) {
+      status.className = "error";
+      status.innerText = "Customer and Guarantor cannot be the same person.";
+      return;
+    }
+
     const loanDateVal = document.getElementById('loanDate').value;
     const firstColDateVal = document.getElementById('firstColDate').value;
     const loanAmtVal = document.getElementById('loanAmount').value;
@@ -640,7 +659,8 @@
       type: "loan",
       loanDate: loanDateVal,
       firstColDate: firstColDateVal,
-      custId: selectedCustomer.custId,
+      custId: customerPersonId,
+      guarantorId: guarantorPersonId,
       guarantorName: selectedGuarantor.name,
       loanAmt: loanAmtVal,
       paymentMode: paymentModeVal,

@@ -87,6 +87,24 @@
             margin-bottom: 0;
         }
 
+        .sw-login-btn {
+            margin-left: auto;
+            padding: 7px 14px;
+            border-radius: 9px;
+            border: 1px solid var(--accent);
+            background-color: var(--bg-page);
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sw-login-btn:hover {
+            background-color: var(--accent);
+            color: #0b1320;
+        }
+
         .button-grid {
             display: flex;
             flex-direction: column;
@@ -99,6 +117,10 @@
             grid-template-columns: 1fr 1fr;
             gap: 10px;
             width: 100%;
+        }
+
+        .bottom-row.single-item {
+            grid-template-columns: 1fr;
         }
 
         .menu-btn {
@@ -114,6 +136,10 @@
             align-items: center;
             gap: 16px;
             text-align: left;
+        }
+
+        .menu-btn.hidden-by-role {
+            display: none;
         }
 
         .bottom-row .menu-btn {
@@ -200,7 +226,8 @@
 
         <div class="session-bar">
             <div class="welcome-banner" id="welcomeBanner"></div>
-            <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+            <button type="button" class="sw-login-btn" id="loginBtn" onclick="window.openStarwayLogin()">Login</button>
+            <button type="button" class="sw-logout-btn" id="logoutBtn" onclick="handleLogout()" title="Logout" aria-label="Logout" style="display:none;">
                 <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
                     <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
@@ -210,7 +237,7 @@
         </div>
 
         <div class="button-grid">
-            <button type="button" class="menu-btn" onclick="window.location.href='NPE.html'">
+            <button type="button" class="menu-btn" data-role="admin,staff" onclick="navigateProtected('NPE.html')">
                 <svg class="btn-icon" viewBox="0 0 24 24">
                     <rect x="3" y="5" width="18" height="14" rx="2"></rect>
                     <line x1="3" y1="10" x2="21" y2="10"></line>
@@ -218,7 +245,7 @@
                 <span class="btn-title">PAYMENT ENTRY</span>
             </button>
 
-            <button type="button" class="menu-btn" onclick="window.location.href='NLE.html'">
+            <button type="button" class="menu-btn" data-role="admin" onclick="navigateProtected('NLE.html')">
                 <svg class="btn-icon" viewBox="0 0 24 24">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
@@ -228,22 +255,23 @@
                 <span class="btn-title">NEW LOAN ENTRY</span>
             </button>
 
-            <button type="button" class="menu-btn" onclick="window.location.href='NCE.html'">
+            <button type="button" class="menu-btn" data-role="admin" onclick="navigateProtected('NPR.html')">
                 <svg class="btn-icon" viewBox="0 0 24 24">
                     <circle cx="12" cy="8" r="4"></circle>
                     <path d="M5 20a7 7 0 0 1 14 0"></path>
                 </svg>
-                <span class="btn-title">NEW CUSTOMER</span>
+                <span class="btn-title">NEW PERSON</span>
             </button>
 
-            <button type="button" class="menu-btn" onclick="window.location.href='NGE.html'">
+            <button type="button" class="menu-btn" data-role="admin" onclick="navigateProtected('PRE.html')">
                 <svg class="btn-icon" viewBox="0 0 24 24">
                     <path d="M12 3l8 3.5v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6.5L12 3z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
                 </svg>
-                <span class="btn-title">NEW GUARANTOR ENTRY</span>
+                <span class="btn-title">EDIT ROLE &amp; STATUS</span>
             </button>
 
-            <button type="button" class="menu-btn" onclick="window.location.href='PDL.html'">
+            <button type="button" class="menu-btn" data-role="admin,partner,staff" onclick="navigateProtected('PDL.html')">
                 <svg class="btn-icon" viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="9"></circle>
                     <polyline points="12 7 12 12 15.5 14"></polyline>
@@ -251,7 +279,7 @@
                 <span class="btn-title">PAYMENT DUES</span>
             </button>
 
-            <button type="button" class="menu-btn" onclick="window.location.href='LLU.html'">
+            <button type="button" class="menu-btn" data-role="admin,partner,staff" onclick="navigateProtected('LLU.html')">
                 <svg class="btn-icon" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="7"></circle>
                     <line x1="20" y1="20" x2="16" y2="16"></line>
@@ -259,8 +287,8 @@
                 <span class="btn-title">LOAN &amp; CUSTOMER LOOKUP</span>
             </button>
 
-            <div class="bottom-row">
-                <button type="button" class="menu-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206', '_blank', 'noopener,noreferrer')">
+            <div class="bottom-row" id="bottomRow">
+                <button type="button" class="menu-btn" data-role="admin" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
                     <svg class="btn-icon" viewBox="0 0 24 24">
                         <rect x="4" y="4" width="16" height="16" rx="2"></rect>
                         <line x1="4" y1="12" x2="20" y2="12"></line>
@@ -269,7 +297,7 @@
                     <span class="btn-title">STARWAY DATABASE</span>
                 </button>
 
-                <button type="button" class="menu-btn wa-menu-btn" onclick="window.location.href='WAM.html'">
+                <button type="button" class="menu-btn wa-menu-btn" data-role="admin" onclick="navigateProtected('WAM.html')">
                     <svg class="btn-icon" viewBox="0 0 24 24">
                         <path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z"></path>
                         <path d="M9.5 9.5c.4 1.6 1.8 3 3.4 3.4l1-.8c.2-.2.5-.2.8 0l1.1.7c.3.2.4.6.2.9-.5.7-1.3 1.1-2.2 1-2.4-.3-4.9-2.8-5.2-5.2-.1-.9.3-1.7 1-2.2.3-.2.7-.1.9.2l.7 1.1c.2.3.2.6 0 .8l-.8.8"></path>
@@ -281,24 +309,82 @@
     </div>
 
     <script>
-        function renderWelcomeUser() {
-            const el = document.getElementById("welcomeBanner");
-            if (!el) return;
-
-            let displayName = "";
+        function getActiveSession() {
             try {
-                const session = typeof window.getStarwayUser === "function"
+                return typeof window.getStarwayUser === "function"
                     ? window.getStarwayUser()
                     : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-
-                if (session) {
-                    displayName = (session.name || session.user || "").trim();
-                }
             } catch (e) {
-                console.warn("Could not read Starway session:", e);
+                return null;
             }
+        }
 
-            el.textContent = displayName ? `Welcome ${displayName}` : "";
+        function renderSessionBar() {
+            const welcomeEl = document.getElementById("welcomeBanner");
+            const loginBtn = document.getElementById("loginBtn");
+            const logoutBtn = document.getElementById("logoutBtn");
+            const session = getActiveSession();
+
+            if (session) {
+                const displayName = (session.name || session.user || "").trim();
+                if (welcomeEl) welcomeEl.textContent = displayName ? `Welcome ${displayName}` : "";
+                if (loginBtn) loginBtn.style.display = "none";
+                if (logoutBtn) logoutBtn.style.display = "";
+            } else {
+                if (welcomeEl) welcomeEl.textContent = "";
+                if (loginBtn) loginBtn.style.display = "";
+                if (logoutBtn) logoutBtn.style.display = "none";
+            }
+        }
+
+        function applyRoleMenuVisibility() {
+            const session = getActiveSession();
+            const role = session && session.role
+                ? String(session.role).trim().toLowerCase()
+                : "guest";
+
+            document.querySelectorAll(".menu-btn[data-role]").forEach(btn => {
+                const allowed = (btn.getAttribute("data-role") || "")
+                    .split(",")
+                    .map(r => r.trim().toLowerCase())
+                    .filter(Boolean);
+
+                const showBtn = role === "guest"
+                    ? allowed.includes("partner")
+                    : allowed.includes(role);
+
+                btn.classList.toggle("hidden-by-role", !showBtn);
+            });
+
+            const bottomRow = document.getElementById("bottomRow");
+            if (bottomRow) {
+                const visibleBottomCount = bottomRow.querySelectorAll(".menu-btn:not(.hidden-by-role)").length;
+                bottomRow.style.display = visibleBottomCount === 0 ? "none" : "";
+                bottomRow.classList.toggle("single-item", visibleBottomCount === 1);
+            }
+        }
+
+        function navigateProtected(url) {
+            const session = getActiveSession();
+            if (!session) {
+                if (typeof window.openStarwayLogin === "function") {
+                    window.openStarwayLogin(url);
+                }
+                return;
+            }
+            window.location.href = url;
+        }
+
+        function openProtectedExternal(url) {
+            const session = getActiveSession();
+            if (!session) {
+                if (typeof window.openStarwayLogin === "function") {
+                    window.openStarwayLogin();
+                }
+                return;
+            }
+            if (!window.isStarwayAdmin || !window.isStarwayAdmin()) return;
+            window.open(url, "_blank", "noopener,noreferrer");
         }
 
         function handleLogout() {
@@ -310,12 +396,14 @@
             } catch (e) {
                 console.warn("Logout helper error:", e);
             }
-
             sessionStorage.removeItem("starway_auth_session");
             location.reload();
         }
 
-        window.addEventListener("DOMContentLoaded", renderWelcomeUser);
+        window.addEventListener("DOMContentLoaded", () => {
+            renderSessionBar();
+            applyRoleMenuVisibility();
+        });
     </script>
 </body>
 </html>
