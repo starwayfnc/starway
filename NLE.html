@@ -71,7 +71,7 @@
       color: var(--text-main);
     }
 
-    .customer-search-input {
+    .search-filter-input {
       margin-bottom: 8px;
     }
 
@@ -305,8 +305,7 @@
 
   <form id="loanForm">
     <div class="form-group">
-      <label for="customerSearch">Select Customer</label>
-      <input type="text" id="customerSearch" class="customer-search-input" autocomplete="off" placeholder="Search customer name or ID (e.g., P or SW_P001)">
+      <label for="customerSelect">Select Customer</label>
       <select id="customerSelect" required>
         <option value="">-- Loading Customers... --</option>
       </select>
@@ -314,6 +313,7 @@
 
     <div class="form-group">
       <label for="guarantorSelect">Select Guarantor</label>
+      <input type="text" id="guarantorSearch" class="search-filter-input" autocomplete="off" placeholder="Search guarantor name or ID (e.g., P or SW_P001)">
       <select id="guarantorSelect" required>
         <option value="">-- Loading Guarantors... --</option>
       </select>
@@ -537,86 +537,87 @@
 
   function resetForm() {
     document.getElementById('loanForm').reset();
-    document.getElementById('customerSearch').value = "";
-    populateCustomerDropdown(customersData, "");
+    document.getElementById('guarantorSearch').value = "";
+    populateGuarantorDropdown(guarantorsData, "");
     setInitialDates();
     baseAmount = 0;
     document.getElementById('status').innerText = "";
   }
 
-  function getFilteredCustomers(query) {
-    const q = String(query || "").trim().toLowerCase();
-    if (!q) {
-      return customersData.map((c, idx) => ({ item: c, origIdx: idx }));
-    }
-
-    const startsWith = [];
-    const contains = [];
-
-    customersData.forEach((c, idx) => {
-      const name = (c.name || "").toLowerCase();
-      const pid = (c.personId || c.custId || "").toLowerCase();
-      if (name.startsWith(q) || pid.startsWith(q)) {
-        startsWith.push({ item: c, origIdx: idx });
-      } else if (name.includes(q) || pid.includes(q)) {
-        contains.push({ item: c, origIdx: idx });
-      }
-    });
-
-    return startsWith.length >= 2 ? startsWith : startsWith.concat(contains);
-  }
-
-  function populateCustomerDropdown(customers, searchQuery) {
+  function populateCustomerDropdown(customers) {
     customersData = customers || [];
     const cSelect = document.getElementById('customerSelect');
-    const q = searchQuery !== undefined ? searchQuery : (document.getElementById('customerSearch').value || "");
     const currentIdxVal = cSelect.value;
     const currentPid = currentIdxVal !== "" && customersData[currentIdxVal]
       ? (customersData[currentIdxVal].personId || customersData[currentIdxVal].custId || "")
       : "";
 
-    const filtered = getFilteredCustomers(q);
-    cSelect.innerHTML = `<option value="">${filtered.length ? "-- Select Customer --" : "-- No matching customer --"}</option>`;
+    cSelect.innerHTML = '<option value="">-- Select Customer --</option>';
 
-    filtered.forEach(({ item: c, origIdx }) => {
+    customersData.forEach((c, index) => {
       const pid = (c.personId || c.custId || "").trim();
       const opt = document.createElement('option');
-      opt.value = origIdx;
+      opt.value = index;
       opt.textContent = pid ? `${c.name} (${pid})` : c.name;
       if (pid && pid === currentPid) {
         opt.selected = true;
       }
       cSelect.appendChild(opt);
     });
-
-    if (q.trim() && filtered.length === 1 && cSelect.value === "") {
-      cSelect.value = filtered[0].origIdx;
-    }
   }
 
-  function populateGuarantorDropdown(guarantors) {
+  function getFilteredGuarantors(query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) {
+      return guarantorsData.map((g, idx) => ({ item: g, origIdx: idx }));
+    }
+
+    const startsWith = [];
+    const contains = [];
+
+    guarantorsData.forEach((g, idx) => {
+      const name = (g.name || "").toLowerCase();
+      const pid = (g.personId || g.id || "").toLowerCase();
+      if (name.startsWith(q) || pid.startsWith(q)) {
+        startsWith.push({ item: g, origIdx: idx });
+      } else if (name.includes(q) || pid.includes(q)) {
+        contains.push({ item: g, origIdx: idx });
+      }
+    });
+
+    return startsWith.length >= 2 ? startsWith : startsWith.concat(contains);
+  }
+
+  function populateGuarantorDropdown(guarantors, searchQuery) {
     guarantorsData = guarantors || [];
     const gSelect = document.getElementById('guarantorSelect');
-    const currentGId = gSelect.value !== "" && guarantorsData[gSelect.value]
-      ? (guarantorsData[gSelect.value].personId || guarantorsData[gSelect.value].id || "")
+    const q = searchQuery !== undefined ? searchQuery : (document.getElementById('guarantorSearch').value || "");
+    const currentIdxVal = gSelect.value;
+    const currentGId = currentIdxVal !== "" && guarantorsData[currentIdxVal]
+      ? (guarantorsData[currentIdxVal].personId || guarantorsData[currentIdxVal].id || "")
       : "";
 
-    gSelect.innerHTML = '<option value="">-- Select Guarantor --</option>';
+    const filtered = getFilteredGuarantors(q);
+    gSelect.innerHTML = `<option value="">${filtered.length ? "-- Select Guarantor --" : "-- No matching guarantor --"}</option>`;
 
-    guarantorsData.forEach((g, index) => {
+    filtered.forEach(({ item: g, origIdx }) => {
       const gPersonId = (g.personId || g.id || "").trim();
       const opt = document.createElement('option');
-      opt.value = index;
+      opt.value = origIdx;
       opt.textContent = gPersonId ? `${g.name} (${gPersonId})` : g.name;
       if (gPersonId && gPersonId === currentGId) {
         opt.selected = true;
       }
       gSelect.appendChild(opt);
     });
+
+    if (q.trim() && filtered.length === 1 && gSelect.value === "") {
+      gSelect.value = filtered[0].origIdx;
+    }
   }
 
-  document.getElementById('customerSearch').addEventListener('input', function () {
-    populateCustomerDropdown(customersData, this.value);
+  document.getElementById('guarantorSearch').addEventListener('input', function () {
+    populateGuarantorDropdown(guarantorsData, this.value);
   });
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -625,7 +626,7 @@
     const cachedCustomers = localStorage.getItem('nle_cached_customers_v2');
     if (cachedCustomers) {
       try {
-        populateCustomerDropdown(JSON.parse(cachedCustomers), "");
+        populateCustomerDropdown(JSON.parse(cachedCustomers));
       } catch (e) {
         console.warn("Customer cache parse error", e);
       }
@@ -634,7 +635,7 @@
     const cachedGuarantors = localStorage.getItem('nle_cached_guarantors_v2');
     if (cachedGuarantors) {
       try {
-        populateGuarantorDropdown(JSON.parse(cachedGuarantors));
+        populateGuarantorDropdown(JSON.parse(cachedGuarantors), "");
       } catch (e) {
         console.warn("Guarantor cache parse error", e);
       }
@@ -735,8 +736,8 @@
       localStorage.removeItem('npe_cached_loans');
       localStorage.removeItem('nle_cached_customers_v2');
       document.getElementById('loanForm').reset();
-      document.getElementById('customerSearch').value = "";
-      populateCustomerDropdown(customersData, "");
+      document.getElementById('guarantorSearch').value = "";
+      populateGuarantorDropdown(guarantorsData, "");
       setInitialDates();
     })
     .catch(err => {
