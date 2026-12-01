@@ -112,11 +112,10 @@
       padding: 10px 12px;
       cursor: pointer;
       border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 13.5px;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .dropdown-item:last-child {
@@ -127,39 +126,16 @@
       background-color: var(--bg-elevated);
     }
 
-    .item-sub {
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    .item-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background-color: var(--bg-card);
+    .item-nick {
       color: var(--accent);
-      border: 1px solid var(--border-subtle);
-      white-space: nowrap;
+      margin-left: 6px;
+      font-size: 13px;
     }
 
-    .summary-box {
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 15px;
-      font-size: 12.5px;
+    .item-empty {
       color: var(--text-muted);
-      display: none;
-    }
-
-    .summary-box.visible {
-      display: block;
-    }
-
-    .summary-box strong {
-      color: var(--text-main);
+      font-size: 13px;
+      cursor: default;
     }
 
     .blacklist-note {
@@ -270,12 +246,10 @@
 
   <form id="roleForm">
     <div class="form-group">
-      <label for="personSearch">Search Person (Starts-With First)</label>
+      <label for="personSearch">Search Person</label>
       <input type="text" id="personSearch" autocomplete="off" placeholder="Type name (e.g., P) or ID (SW_P001)">
       <div id="searchDropdown" class="search-dropdown"></div>
     </div>
-
-    <div id="personSummary" class="summary-box"></div>
 
     <div class="form-group">
       <label for="editRole">Role</label>
@@ -379,20 +353,16 @@
   function renderDropdown(matches) {
     const dd = document.getElementById("searchDropdown");
     if (!matches.length) {
-      dd.innerHTML = `<div class="dropdown-item"><span class="item-sub">No matching person found.</span></div>`;
+      dd.innerHTML = `<div class="dropdown-item item-empty">No matching person found.</div>`;
       dd.classList.add("open");
       return;
     }
 
-    dd.innerHTML = matches.slice(0, 30).map((p, idx) => {
-      const nickPart = p.nickName ? ` (${p.nickName})` : "";
+    dd.innerHTML = matches.slice(0, 30).map(p => {
+      const nickPart = p.nickName ? `<span class="item-nick">(${p.nickName})</span>` : "";
       return `
-        <div class="dropdown-item" data-idx="${idx}" onclick="pickPerson('${encodeURIComponent(p.personId)}')">
-          <div>
-            <div><strong>${p.name}</strong><span style="color:var(--accent);">${nickPart}</span></div>
-            <div class="item-sub">${p.personId} • ${p.phoneNum || "No phone"}</div>
-          </div>
-          <span class="item-pill">${p.role || "Both"} • ${p.status || "Active"}</span>
+        <div class="dropdown-item" onclick="pickPerson('${encodeURIComponent(p.personId)}')">
+          <strong>${p.name}</strong>${nickPart}
         </div>
       `;
     }).join("");
@@ -406,7 +376,9 @@
     if (!person) return;
 
     selectedPerson = person;
-    document.getElementById("personSearch").value = `${person.name} (${person.personId})`;
+    document.getElementById("personSearch").value = person.nickName
+      ? `${person.name} (${person.nickName})`
+      : person.name;
     document.getElementById("searchDropdown").classList.remove("open");
 
     const normalizedRole = ["Customer", "Guarantor", "Both"].find(
@@ -423,13 +395,6 @@
     document.getElementById("editWa").value = cleanWa;
     document.getElementById("editStatus").value = normalizedStatus;
     toggleBlacklistNote();
-
-    const summary = document.getElementById("personSummary");
-    summary.innerHTML = `
-      <div><strong>ID:</strong> ${person.personId} &nbsp;|&nbsp; <strong>Phone:</strong> ${cleanPhone || "-"}</div>
-      <div style="margin-top:4px;"><strong>Current:</strong> ${person.role || "Both"} &bull; ${person.status || "Active"}</div>
-    `;
-    summary.classList.add("visible");
     document.getElementById("status").innerText = "";
   }
 
@@ -439,17 +404,18 @@
     note.classList.toggle("visible", val === "Black Listed");
   }
 
-  function clearSelection() {
+  function clearSelection(keepStatusMessage) {
     selectedPerson = null;
     document.getElementById("personSearch").value = "";
-    document.getElementById("personSummary").classList.remove("visible");
-    document.getElementById("personSummary").innerHTML = "";
+    document.getElementById("searchDropdown").classList.remove("open");
     document.getElementById("editRole").value = "Both";
     document.getElementById("editPhone").value = "";
     document.getElementById("editWa").value = "";
     document.getElementById("editStatus").value = "Active";
     toggleBlacklistNote();
-    document.getElementById("status").innerText = "";
+    if (!keepStatusMessage) {
+      document.getElementById("status").innerText = "";
+    }
   }
 
   document.getElementById("personSearch").addEventListener("focus", function () {
@@ -458,7 +424,6 @@
 
   document.getElementById("personSearch").addEventListener("input", function () {
     selectedPerson = null;
-    document.getElementById("personSummary").classList.remove("visible");
     renderDropdown(rankMatches(this.value));
   });
 
@@ -505,6 +470,8 @@
 
     const newRole = document.getElementById("editRole").value;
     const newStatus = document.getElementById("editStatus").value;
+    const updatedName = selectedPerson.name;
+    const updatedId = selectedPerson.personId;
     const btn = document.getElementById("saveBtn");
 
     btn.disabled = true;
@@ -516,7 +483,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         type: "update_person",
-        personId: selectedPerson.personId,
+        personId: updatedId,
         role: newRole,
         status: newStatus,
         phoneNum: phoneVal,
@@ -532,9 +499,9 @@
       localStorage.removeItem("nle_cached_customers_v2");
       localStorage.removeItem("nle_cached_guarantors_v2");
 
+      clearSelection(true);
       statusEl.className = "success";
-      statusEl.innerText = `Updated ${selectedPerson.name} (${selectedPerson.personId}) -> ${newRole}, ${newStatus}`;
-      pickPerson(encodeURIComponent(selectedPerson.personId));
+      statusEl.innerText = `Updated ${updatedName} -> ${newRole}, ${newStatus}`;
     })
     .catch(err => {
       console.error(err);

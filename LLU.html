@@ -46,7 +46,6 @@
       max-width: var(--page-max-width);
     }
 
-    /* Search & Header Panel */
     .panel {
       background-color: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -71,19 +70,14 @@
 
     .today-badge {
       font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-weight: 700;
+      color: var(--accent);
       background-color: var(--bg-page);
       border: 1px solid var(--border-subtle);
       padding: 5px 10px;
       border-radius: 8px;
       white-space: nowrap;
       flex-shrink: 0;
-    }
-
-    .today-badge span {
-      color: var(--accent);
-      font-weight: 700;
     }
 
     .search-row {
@@ -155,7 +149,6 @@
     .warn { color: #fbbf24; }
     .muted { color: var(--text-muted); }
 
-    /* Cards */
     .card {
       background-color: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -169,7 +162,6 @@
       border-color: var(--accent);
     }
 
-    /* Customer Card */
     .customer-card {
       background-color: #192231;
       border-color: #2e4361;
@@ -300,7 +292,6 @@
       align-items: center;
     }
 
-    /* KPI Grids */
     .kpi-strip {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -351,7 +342,6 @@
       text-align: left;
     }
 
-    /* Active vs Closed Loan Cards */
     .card.loan-active {
       background-color: #14201b;
       border-color: #244736;
@@ -412,7 +402,6 @@
     .tag-red { color: #fca5a5; border-color: #7f2727; }
     .tag-black { background-color: #dc2626; color: #ffffff; border: none; }
 
-    /* Non-duplicated metadata rows */
     .meta-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -433,7 +422,6 @@
       word-break: break-word;
     }
 
-    /* Multi-match list */
     .match-list {
       display: flex;
       flex-direction: column;
@@ -476,7 +464,6 @@
       margin-top: 2px;
     }
 
-    /* Collections History */
     .collections-header {
       display: flex;
       justify-content: space-between;
@@ -608,7 +595,7 @@
     <div class="panel">
       <div class="top-meta-row">
         <div class="welcome-banner" id="welcomeBanner"></div>
-        <div class="today-badge">Today: <span id="todayDateDisplay">-</span></div>
+        <div class="today-badge" id="todayDateDisplay">-</div>
       </div>
 
       <div class="page-header-row">
@@ -637,12 +624,12 @@
       </div>
 
       <div class="search-row">
-        <input id="searchInput" type="text" placeholder="Loan No. (24) or Name (Madhu)" autofocus />
+        <input id="searchInput" type="text" placeholder="Loan No. (24), Name or Nickname (Madhu)" autofocus />
         <button type="button" onclick="smartLookup()">Search</button>
         <button class="btn-secondary" type="button" onclick="resetSearch()">Clear</button>
       </div>
 
-      <div id="status" class="status">Enter loan no. or customer name.</div>
+      <div id="status" class="status">Enter loan no., customer name, or nickname.</div>
     </div>
 
     <div id="output"></div>
@@ -662,6 +649,7 @@
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const lookupCache = new Map();
+    let cachedPeopleList = null;
 
     function renderWelcomeUser() {
       const el = document.getElementById('welcomeBanner');
@@ -786,7 +774,7 @@
       const inputEl = document.getElementById("searchInput");
       inputEl.value = "";
       document.getElementById("output").innerHTML = "";
-      document.getElementById("status").innerHTML = "Enter loan no. or customer name.";
+      document.getElementById("status").innerHTML = "Enter loan no., customer name, or nickname.";
       try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
       inputEl.focus();
     }
@@ -1183,7 +1171,60 @@
       };
     }
 
-    function applyLookupData(data, queryText) {
+    async function getPeopleForNicknameSearch() {
+      if (Array.isArray(cachedPeopleList)) return cachedPeopleList;
+      try {
+        const res = await fetch(`${WEB_APP_URL}?action=people_list`);
+        const json = await res.json();
+        if (json && json.ok && Array.isArray(json.people)) {
+          cachedPeopleList = json.people;
+          return cachedPeopleList;
+        }
+      } catch (err) {
+        console.warn("Nickname fallback people_list fetch failed:", err);
+      }
+      return [];
+    }
+
+    async function tryNicknameFallback(queryText) {
+      const q = String(queryText || "").trim().toLowerCase();
+      if (!q) return false;
+
+      const people = await getPeopleForNicknameSearch();
+      if (!people.length) return false;
+
+      const startsWith = [];
+      const contains = [];
+
+      people.forEach(p => {
+        const nick = String(p.nickName || "").trim().toLowerCase();
+        if (!nick || !p.personId) return;
+        const matchObj = {
+          custId: p.personId,
+          borrowerName: p.name,
+          phoneNum: p.phoneNum || "",
+          status: p.status || "",
+          nickName: p.nickName,
+          guarantorName: p.defaultGuarantor || "-"
+        };
+        if (nick.startsWith(q)) startsWith.push(matchObj);
+        else if (nick.includes(q)) contains.push(matchObj);
+      });
+
+      const matches = startsWith.length ? startsWith : contains;
+      if (!matches.length) return false;
+
+      if (matches.length === 1) {
+        fetchLookup(`custId=${encodeURIComponent(matches[0].custId)}`, `Loading ${matches[0].borrowerName}...`, queryText, false);
+        return true;
+      }
+
+      document.getElementById("status").innerHTML = `<span class="info">${matches.length} nickname matches found &mdash; select one:</span>`;
+      renderCustomerMatches(matches);
+      return true;
+    }
+
+    function applyLookupData(data, queryText, allowNicknameFallback) {
       const statusEl = document.getElementById("status");
       const outEl = document.getElementById("output");
 
@@ -1192,6 +1233,17 @@
         return;
       }
       if (!data.found) {
+        if (allowNicknameFallback && data.searchType === "customerName") {
+          statusEl.innerHTML = `<span class="info">Checking nicknames for "${esc(queryText)}"...</span>`;
+          tryNicknameFallback(queryText).then(foundNick => {
+            if (!foundNick) {
+              statusEl.innerHTML = `<span class="warn">No matching records found.</span>`;
+              outEl.innerHTML = "";
+              try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
+            }
+          });
+          return;
+        }
         statusEl.innerHTML = `<span class="warn">No matching records found.</span>`;
         outEl.innerHTML = "";
         try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
@@ -1212,12 +1264,12 @@
       } catch (e) {}
     }
 
-    async function fetchLookup(queryParams, statusMessage, queryText) {
+    async function fetchLookup(queryParams, statusMessage, queryText, allowNicknameFallback) {
       const statusEl = document.getElementById("status");
       const outEl = document.getElementById("output");
 
       if (lookupCache.has(queryParams)) {
-        applyLookupData(lookupCache.get(queryParams), queryText);
+        applyLookupData(lookupCache.get(queryParams), queryText, allowNicknameFallback);
         return;
       }
 
@@ -1228,7 +1280,7 @@
         const res = await fetch(`${WEB_APP_URL}?action=lookup&${queryParams}`);
         const data = await res.json();
         if (data && data.ok) lookupCache.set(queryParams, data);
-        applyLookupData(data, queryText);
+        applyLookupData(data, queryText, allowNicknameFallback);
       } catch (err) {
         statusEl.innerHTML = '<span class="err">Connection error.</span>';
       }
@@ -1239,21 +1291,21 @@
       const parsed = parseSearchQuery(inputEl.value);
 
       if (!parsed) {
-        document.getElementById("status").innerHTML = '<span class="err">Enter loan no. or customer name.</span>';
+        document.getElementById("status").innerHTML = '<span class="err">Enter loan no., customer name, or nickname.</span>';
         inputEl.focus();
         return;
       }
 
       if (parsed.type === "loan") {
         inputEl.value = parsed.value;
-        fetchLookup(`loanId=${encodeURIComponent(parsed.value)}`, `Loading ${parsed.value}...`, parsed.value);
+        fetchLookup(`loanId=${encodeURIComponent(parsed.value)}`, `Loading ${parsed.value}...`, parsed.value, false);
       } else {
-        fetchLookup(`custName=${encodeURIComponent(parsed.value)}`, `Searching "${parsed.value}"...`, parsed.value);
+        fetchLookup(`custName=${encodeURIComponent(parsed.value)}`, `Searching "${parsed.value}"...`, parsed.value, true);
       }
     }
 
     function selectCustomerById(custId) {
-      fetchLookup(`custId=${encodeURIComponent(custId)}`, `Loading ${custId}...`, custId);
+      fetchLookup(`custId=${encodeURIComponent(custId)}`, `Loading ${custId}...`, custId, false);
     }
 
     function renderCustomerMatches(matches) {
@@ -1553,7 +1605,7 @@
         const cachedSession = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || "null");
         if (cachedSession && cachedSession.data && cachedSession.data.ok) {
           if (cachedSession.q) searchInputEl.value = cachedSession.q;
-          applyLookupData(cachedSession.data, cachedSession.q);
+          applyLookupData(cachedSession.data, cachedSession.q, false);
         }
       } catch (e) {}
     }
