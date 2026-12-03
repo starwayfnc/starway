@@ -698,7 +698,7 @@
     el.title = displayName ? `Logged in as ${displayName}` : "";
   }
 
- function handleLogout() {
+  function handleLogout() {
     try {
       if (typeof logoutUser === "function") {
         logoutUser();
@@ -801,9 +801,9 @@
     const instDisplay = calcInstNum % 1 === 0 ? String(calcInstNum) : calcInstNum.toFixed(2);
     const isClosed = (loanAmt > 0 && newRemaining <= 0) || calcInstNum >= 10;
 
-    const rawRemWeeks = Math.max(0, Math.round((10 - calcInstNum) * 100) / 100);
-    const remWeeksDisplay = formatCleanNumber(rawRemWeeks);
-    const weekWord = rawRemWeeks === 1 ? "week" : "weeks";
+    const rawRemPayments = Math.max(0, Math.round((10 - calcInstNum) * 100) / 100);
+    const remPaymentsDisplay = formatCleanNumber(rawRemPayments);
+    const paymentWord = rawRemPayments === 1 ? "payment" : "payments";
 
     const paidStr = formatCleanNumber(paidNow);
     const remStr = formatCleanNumber(newRemaining);
@@ -812,15 +812,15 @@
     if (isClosed) {
       message =
         `Dear ${name},\n` +
-        `Payment received: ₹${paidStr} via ${mode}.\n` +
+        `Payment received: *₹${paidStr}* via *${mode}*\n` +
         `*Loan Closed*\n` +
         `Thank you for choosing Starway!`;
     } else {
       message =
         `Dear ${name},\n` +
-        `Payment received: ₹${paidStr} via ${mode}.\n` +
-        `Payment ${instDisplay} of 10 completed.\n` +
-        `Remaining: ${remWeeksDisplay} ${weekWord} left (₹${remStr})`;
+        `Payment received: *₹${paidStr}* via *${mode}*\n` +
+        `Completed: *${instDisplay} of 10* payments\n` +
+        `Remaining: *${remPaymentsDisplay} ${paymentWord} (₹${remStr})*`;
     }
 
     return {
@@ -828,8 +828,8 @@
       isClosed,
       paidStr,
       instDisplay,
-      remWeeksDisplay,
-      weekWord
+      remPaymentsDisplay,
+      paymentWord
     };
   }
 
@@ -889,7 +889,7 @@
         <div class="mini-receipt-item">
           <div class="mini-receipt-info">
             <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div>
-            <div class="mini-receipt-meta">₹${msgData.paidStr} • ${item.mode} • ${msgData.isClosed ? 'Closed' : msgData.instDisplay + '/10 • ' + msgData.remWeeksDisplay + ' ' + msgData.weekWord + ' left'}</div>
+            <div class="mini-receipt-meta">₹${msgData.paidStr} • ${item.mode} • ${msgData.isClosed ? 'Closed' : msgData.instDisplay + '/10 • ' + msgData.remPaymentsDisplay + ' ' + msgData.paymentWord + ' left'}</div>
           </div>
           <div class="mini-receipt-actions">
             ${hasPhone
