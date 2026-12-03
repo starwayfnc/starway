@@ -588,14 +588,22 @@
         const waUrl = buildWaUrl(item.mobile, item.message);
 
         let badgeHtml = "";
+        const overdueTag = item.daysOverdue > 0
+          ? ` <span class="status-pill pill-OVERDUE">${item.daysOverdue}d Overdue</span>`
+          : "";
+
         if (item.category === "TODAY") {
-          badgeHtml = '<span class="status-pill pill-TODAY">Due Today</span>';
+          badgeHtml = `<span class="status-pill pill-TODAY">Due Today</span>${overdueTag}`;
         } else if (item.category === "TOMORROW") {
-          badgeHtml = '<span class="status-pill pill-TOMORROW">Tomorrow</span>';
+          badgeHtml = `<span class="status-pill pill-TOMORROW">Tomorrow</span>${overdueTag}`;
         } else if (item.category === "OVERDUE") {
           const dLabel = item.daysOverdue === 1 ? "1 Day Overdue" : `${item.daysOverdue} Days Overdue`;
           badgeHtml = `<span class="status-pill pill-OVERDUE">${dLabel}</span>`;
         }
+
+        const subDateLabel = (item.daysOverdue > 0 && item.category !== "OVERDUE" && item.origDueDate)
+          ? `Next: ${item.nextDate} (Missed: ${item.origDueDate})`
+          : `Next: ${item.nextDate}`;
 
         return `
           <div class="wa-row ${item.category}">
@@ -606,7 +614,7 @@
                 ${badgeHtml}
               </div>
               <div class="row-sub">
-                ₹${item.displayAmt} (${item.partStr}) • Next: ${item.nextDate}
+                ₹${item.displayAmt} (${item.partStr}) • ${subDateLabel}
               </div>
               <div id="prev-${item.loanId}" class="msg-preview-drawer">${item.message}</div>
             </div>
