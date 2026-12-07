@@ -43,7 +43,7 @@
             background-color: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: 16px;
-            padding: 24px;
+            padding: 22px;
             width: 100%;
             max-width: var(--page-max-width);
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -55,11 +55,11 @@
             justify-content: center;
             align-items: center;
             gap: 12px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
 
         .brand-logo {
-            width: 40px;
+            width: 38px;
             height: auto;
             display: block;
             flex-shrink: 0;
@@ -105,112 +105,190 @@
             color: #0b1320;
         }
 
-        .button-grid {
-            display: flex;
-            flex-direction: column;
+        .phonepe-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
             width: 100%;
         }
 
-        .bottom-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            width: 100%;
-        }
-
-        .bottom-row.single-item {
-            grid-template-columns: 1fr;
-        }
-
-        .menu-btn {
+        .menu-tile {
             background-color: var(--bg-page);
             color: var(--text-main);
             border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 15px 18px;
+            border-radius: 14px;
+            padding: 16px 8px 14px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            width: 100%;
+            transition: all 0.18s ease;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 16px;
-            text-align: left;
+            justify-content: center;
+            gap: 10px;
+            text-align: center;
+            min-height: 112px;
         }
 
-        .menu-btn.hidden-by-role {
+        .menu-tile.hidden-by-role {
             display: none;
         }
 
-        .bottom-row .menu-btn {
-            padding: 15px 12px;
-            gap: 10px;
-        }
-
-        .bottom-row .btn-icon {
-            width: 20px;
-            height: 20px;
-        }
-
-        .bottom-row .btn-title {
-            font-size: 12.5px;
-            line-height: 1.25;
-            letter-spacing: 0.4px;
+        .icon-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background-color: rgba(0, 188, 212, 0.12);
+            border: 1px solid rgba(0, 188, 212, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
         }
 
         .btn-icon {
-            width: 22px;
-            height: 22px;
+            width: 26px;
+            height: 26px;
             stroke: var(--accent);
-            stroke-width: 1.5;
+            stroke-width: 1.8;
             stroke-linecap: round;
             stroke-linejoin: round;
             fill: none;
-            flex-shrink: 0;
-            transition: stroke 0.2s ease;
+            transition: stroke 0.18s ease;
         }
 
         .btn-title {
-            font-size: 14.5px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.28;
+            letter-spacing: 0.3px;
             color: var(--text-main);
-            transition: color 0.2s ease;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            max-width: 100%;
+            transition: color 0.18s ease;
         }
 
-        .menu-btn:hover {
+        .menu-tile:hover {
             background-color: var(--bg-elevated);
             border-color: var(--accent);
-            transform: translateY(-1px);
+            transform: translateY(-2px);
         }
 
-        .menu-btn:hover .btn-icon {
+        .menu-tile:hover .icon-badge {
+            background-color: rgba(0, 188, 212, 0.2);
+            border-color: var(--accent-hover);
+            transform: scale(1.04);
+        }
+
+        .menu-tile:hover .btn-icon {
             stroke: var(--accent-hover);
         }
 
-        .menu-btn:hover .btn-title {
+        .menu-tile:hover .btn-title {
             color: var(--accent-hover);
         }
 
-        .wa-menu-btn .btn-icon {
+        .wa-tile .icon-badge {
+            background-color: rgba(37, 211, 102, 0.12);
+            border-color: rgba(37, 211, 102, 0.32);
+        }
+
+        .wa-tile .btn-icon {
             stroke: var(--wa-green);
         }
 
-        .wa-menu-btn:hover {
+        .wa-tile:hover {
             border-color: var(--wa-green);
         }
 
-        .wa-menu-btn:hover .btn-icon {
+        .wa-tile:hover .icon-badge {
+            background-color: rgba(37, 211, 102, 0.2);
+            border-color: var(--wa-green-hover);
+        }
+
+        .wa-tile:hover .btn-icon {
             stroke: var(--wa-green-hover);
         }
 
-        .wa-menu-btn:hover .btn-title {
+        .wa-tile:hover .btn-title {
             color: var(--wa-green-hover);
         }
 
-        .menu-btn:active {
+        .db-strip {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .db-link-btn {
+            width: 100%;
+            background-color: var(--bg-page);
+            color: var(--text-muted);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            transition: all 0.18s ease;
+        }
+
+        .db-link-btn.hidden-by-role {
+            display: none;
+        }
+
+        .db-link-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+            stroke-width: 1.8;
+            fill: none;
+            flex-shrink: 0;
+        }
+
+        .db-link-btn:hover {
+            background-color: var(--bg-elevated);
+            border-color: var(--accent);
+            color: var(--text-main);
+        }
+
+        .menu-tile:active,
+        .db-link-btn:active {
             background-color: #12151a;
             transform: translateY(0);
+        }
+
+        @media (max-width: 400px) {
+            .card {
+                padding: 18px 14px;
+            }
+            .phonepe-grid {
+                gap: 9px;
+            }
+            .menu-tile {
+                padding: 14px 6px 12px;
+                min-height: 104px;
+            }
+            .icon-badge {
+                width: 42px;
+                height: 42px;
+                border-radius: 12px;
+            }
+            .btn-icon {
+                width: 22px;
+                height: 22px;
+            }
+            .btn-title {
+                font-size: 10.5px;
+            }
         }
     </style>
 </head>
@@ -236,95 +314,153 @@
             </button>
         </div>
 
-        <div class="button-grid">
-            <button type="button" class="menu-btn" data-role="admin,staff" onclick="navigateProtected('NPE.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-                <span class="btn-title">PAYMENT ENTRY</span>
-            </button>
-
-            <button type="button" class="menu-btn" data-role="admin,staff" onclick="navigateProtected('NFE.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <path d="M9 8h6M9 11h6M12 11l-3 5h5"></path>
-                </svg>
-                <span class="btn-title">FINE COLLECTION</span>
-            </button>
-
-            <button type="button" class="menu-btn" data-role="admin" onclick="navigateProtected('NLE.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="12" y1="11" x2="12" y2="17"></line>
-                    <line x1="9" y1="14" x2="15" y2="14"></line>
-                </svg>
-                <span class="btn-title">NEW LOAN ENTRY</span>
-            </button>
-
-            <button type="button" class="menu-btn" data-role="admin" onclick="navigateProtected('NPR.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <circle cx="12" cy="8" r="4"></circle>
-                    <path d="M5 20a7 7 0 0 1 14 0"></path>
-                </svg>
-                <span class="btn-title">NEW PERSON</span>
-            </button>
-
-            <button type="button" class="menu-btn" data-role="admin" onclick="navigateProtected('PRE.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <path d="M12 3l8 3.5v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6.5L12 3z"></path>
-                    <path d="M9 12l2 2 4-4"></path>
-                </svg>
-                <span class="btn-title">EDIT ROLE &amp; STATUS</span>
-            </button>
-
-            <button type="button" class="menu-btn" data-role="admin,partner,staff" onclick="navigateProtected('PDL.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <polyline points="12 7 12 12 15.5 14"></polyline>
-                </svg>
-                <span class="btn-title">PAYMENT DUES</span>
-            </button>
-
-            <button type="button" class="menu-btn" data-role="admin,partner,staff" onclick="navigateProtected('LLU.html')">
-                <svg class="btn-icon" viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="7"></circle>
-                    <line x1="20" y1="20" x2="16" y2="16"></line>
-                </svg>
-                <span class="btn-title">LOAN &amp; CUSTOMER LOOKUP</span>
-            </button>
-
-            <div class="bottom-row" id="bottomRow">
-                <button type="button" class="menu-btn" data-role="admin" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
+        <div class="phonepe-grid">
+            <button type="button" class="menu-tile" data-role="admin,staff" onclick="navigateProtected('NPE.html')">
+                <span class="icon-badge">
                     <svg class="btn-icon" viewBox="0 0 24 24">
-                        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                        <line x1="4" y1="12" x2="20" y2="12"></line>
-                        <line x1="12" y1="4" x2="12" y2="20"></line>
+                        <rect x="2.5" y="5" width="19" height="14" rx="2.5"></rect>
+                        <line x1="2.5" y1="10" x2="21.5" y2="10"></line>
+                        <line x1="6.5" y1="15" x2="10.5" y2="15"></line>
                     </svg>
-                    <span class="btn-title">STARWAY DATABASE</span>
-                </button>
+                </span>
+                <span class="btn-title">PAYMENT<br>ENTRY</span>
+            </button>
 
-                <button type="button" class="menu-btn wa-menu-btn" data-role="admin" onclick="navigateProtected('WAM.html')">
+            <button type="button" class="menu-tile" data-role="admin" onclick="navigateProtected('NLE.html')">
+                <span class="icon-badge">
+                    <svg class="btn-icon" viewBox="0 0 24 24">
+                        <path d="M14 2.5H6.5A2.5 2.5 0 0 0 4 5v14a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 19V8.5z"></path>
+                        <polyline points="14 2.5 14 8.5 20 8.5"></polyline>
+                        <line x1="12" y1="11.5" x2="12" y2="17.5"></line>
+                        <line x1="9" y1="14.5" x2="15" y2="14.5"></line>
+                    </svg>
+                </span>
+                <span class="btn-title">NEW LOAN<br>ENTRY</span>
+            </button>
+
+            <button type="button" class="menu-tile" data-role="admin" onclick="navigateProtected('NPR.html')">
+                <span class="icon-badge">
+                    <svg class="btn-icon" viewBox="0 0 24 24">
+                        <circle cx="10.5" cy="8" r="3.8"></circle>
+                        <path d="M3.5 19.5a7 7 0 0 1 13.5 0"></path>
+                        <line x1="18.5" y1="8.5" x2="18.5" y2="13.5"></line>
+                        <line x1="16" y1="11" x2="21" y2="11"></line>
+                    </svg>
+                </span>
+                <span class="btn-title">NEW<br>PERSON</span>
+            </button>
+
+            <button type="button" class="menu-tile" data-role="admin" onclick="navigateProtected('PRE.html')">
+                <span class="icon-badge">
+                    <svg class="btn-icon" viewBox="0 0 24 24">
+                        <path d="M12 3l8 3.5v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6.5L12 3z"></path>
+                        <path d="M9 12l2 2 4-4"></path>
+                    </svg>
+                </span>
+                <span class="btn-title">EDIT ROLE<br>&amp; STATUS</span>
+            </button>
+
+            <button type="button" class="menu-tile" data-role="admin,partner,staff" onclick="navigateProtected('PDL.html')">
+                <span class="icon-badge">
+                    <svg class="btn-icon" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12.5" r="8.5"></circle>
+                        <polyline points="12 8 12 12.5 15.2 14.5"></polyline>
+                        <line x1="12" y1="2.5" x2="12" y2="4"></line>
+                    </svg>
+                </span>
+                <span class="btn-title">PAYMENT<br>DUES</span>
+            </button>
+
+            <button type="button" class="menu-tile" data-role="admin,partner,staff" onclick="navigateProtected('LLU.html')">
+                <span class="icon-badge">
+                    <svg class="btn-icon" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="6.8"></circle>
+                        <line x1="20" y1="20" x2="16" y2="16"></line>
+                    </svg>
+                </span>
+                <span class="btn-title">LOAN &amp; CUST<br>LOOKUP</span>
+            </button>
+
+            <button type="button" class="menu-tile wa-tile" data-role="admin" onclick="navigateProtected('WAM.html')">
+                <span class="icon-badge">
                     <svg class="btn-icon" viewBox="0 0 24 24">
                         <path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z"></path>
                         <path d="M9.5 9.5c.4 1.6 1.8 3 3.4 3.4l1-.8c.2-.2.5-.2.8 0l1.1.7c.3.2.4.6.2.9-.5.7-1.3 1.1-2.2 1-2.4-.3-4.9-2.8-5.2-5.2-.1-.9.3-1.7 1-2.2.3-.2.7-.1.9.2l.7 1.1c.2.3.2.6 0 .8l-.8.8"></path>
                     </svg>
-                    <span class="btn-title">WHATSAPP MESSAGE</span>
-                </button>
-            </div>
+                </span>
+                <span class="btn-title">WHATSAPP<br>MESSAGE</span>
+            </button>
+        </div>
+
+        <div class="db-strip" id="dbStrip">
+            <button type="button" class="db-link-btn" data-role="admin" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
+                <svg viewBox="0 0 24 24">
+                    <rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect>
+                    <line x1="3.5" y1="12" x2="20.5" y2="12"></line>
+                    <line x1="12" y1="4" x2="12" y2="20"></line>
+                </svg>
+                <span>STARWAY DATABASE</span>
+            </button>
         </div>
     </div>
 
     <script>
-        function getActiveSession() {
+        const SESSION_DURATION_MS = 8 * 60 * 60 * 1000; // At least 8 hours
+        const SESSION_STORAGE_KEY = "starway_auth_session";
+
+        function parseStoredSession(rawStr) {
+            if (!rawStr) return null;
             try {
-                return typeof window.getStarwayUser === "function"
-                    ? window.getStarwayUser()
-                    : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+                const parsed = JSON.parse(rawStr);
+                if (!parsed || typeof parsed !== "object") return null;
+                if (parsed.expiresAt && Date.now() > Number(parsed.expiresAt)) {
+                    return null;
+                }
+                return parsed;
             } catch (e) {
                 return null;
             }
+        }
+
+        function persistSession8Hours(sessionObj) {
+            if (!sessionObj || typeof sessionObj !== "object") return null;
+            const now = Date.now();
+            const existingExp = Number(sessionObj.expiresAt) || 0;
+            const targetExp = Math.max(existingExp, now + SESSION_DURATION_MS);
+            const enriched = Object.assign({}, sessionObj, {
+                loginAt: sessionObj.loginAt || now,
+                expiresAt: targetExp
+            });
+
+            const serialized = JSON.stringify(enriched);
+            try { sessionStorage.setItem(SESSION_STORAGE_KEY, serialized); } catch (e) {}
+            try { localStorage.setItem(SESSION_STORAGE_KEY, serialized); } catch (e) {}
+            try { localStorage.setItem("starway_user", serialized); } catch (e) {}
+            return enriched;
+        }
+
+        function getActiveSession() {
+            let session = null;
+            try {
+                if (typeof window.getStarwayUser === "function") {
+                    session = window.getStarwayUser();
+                }
+            } catch (e) {}
+
+            if (!session) {
+                try { session = parseStoredSession(sessionStorage.getItem(SESSION_STORAGE_KEY)); } catch (e) {}
+            }
+            if (!session) {
+                try { session = parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY)); } catch (e) {}
+            }
+            if (!session) {
+                try { session = parseStoredSession(localStorage.getItem("starway_user")); } catch (e) {}
+            }
+
+            if (session && (session.username || session.user || session.role)) {
+                return persistSession8Hours(session);
+            }
+            return null;
         }
 
         function renderSessionBar() {
@@ -334,7 +470,7 @@
             const session = getActiveSession();
 
             if (session) {
-                const displayName = (session.name || session.user || "").trim();
+                const displayName = (session.name || session.user || session.username || "").trim();
                 if (welcomeEl) welcomeEl.textContent = displayName ? `Welcome ${displayName}` : "";
                 if (loginBtn) loginBtn.style.display = "none";
                 if (logoutBtn) logoutBtn.style.display = "";
@@ -351,7 +487,7 @@
                 ? String(session.role).trim().toLowerCase()
                 : "guest";
 
-            document.querySelectorAll(".menu-btn[data-role]").forEach(btn => {
+            document.querySelectorAll("[data-role]").forEach(btn => {
                 const allowed = (btn.getAttribute("data-role") || "")
                     .split(",")
                     .map(r => r.trim().toLowerCase())
@@ -364,11 +500,10 @@
                 btn.classList.toggle("hidden-by-role", !showBtn);
             });
 
-            const bottomRow = document.getElementById("bottomRow");
-            if (bottomRow) {
-                const visibleBottomCount = bottomRow.querySelectorAll(".menu-btn:not(.hidden-by-role)").length;
-                bottomRow.style.display = visibleBottomCount === 0 ? "none" : "";
-                bottomRow.classList.toggle("single-item", visibleBottomCount === 1);
+            const dbStrip = document.getElementById("dbStrip");
+            const dbBtn = dbStrip ? dbStrip.querySelector(".db-link-btn") : null;
+            if (dbStrip && dbBtn) {
+                dbStrip.style.display = dbBtn.classList.contains("hidden-by-role") ? "none" : "";
             }
         }
 
@@ -380,6 +515,7 @@
                 }
                 return;
             }
+            persistSession8Hours(session);
             window.location.href = url;
         }
 
@@ -391,7 +527,10 @@
                 }
                 return;
             }
-            if (!window.isStarwayAdmin || !window.isStarwayAdmin()) return;
+            persistSession8Hours(session);
+            const isAdmin = (typeof window.isStarwayAdmin === "function" && window.isStarwayAdmin())
+                || String(session.role || "").toLowerCase() === "admin";
+            if (!isAdmin) return;
             window.open(url, "_blank", "noopener,noreferrer");
         }
 
@@ -399,12 +538,13 @@
             try {
                 if (typeof window.starwayLogout === "function") {
                     window.starwayLogout();
-                    return;
                 }
             } catch (e) {
                 console.warn("Logout helper error:", e);
             }
-            sessionStorage.removeItem("starway_auth_session");
+            try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+            try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+            try { localStorage.removeItem("starway_user"); } catch (e) {}
             location.reload();
         }
 
