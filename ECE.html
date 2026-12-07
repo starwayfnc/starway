@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Collection Entry - Starway</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css" />
+  <style>
+    :root {
+      --bg-page: #0c0908;
+      --bg-card: #1a1210;
+      --bg-elevated: #261a17;
+      --border-subtle: #33221d;
+      --accent: #c84b31;
+      --accent-hover: #e05a3e;
+      --brown-badge: #6e473b;
+      --edit-amber: #fbbf24;
+      --edit-bg: rgba(251, 191, 36, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #b8a39b;
+      --danger: #f43f5e;
+      --ok: #4ade80;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--page-max-width);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .role-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: #fca594;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .refresh-btn {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: #fca594;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-elevated);
+    }
+
+    .search-input, select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13.5px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(200, 75, 49, 0.25);
+    }
+
+    .entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .entry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .entry-row:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+    }
+
+    .entry-row.selected {
+      background-color: var(--edit-bg);
+      border: 1.5px solid var(--edit-amber);
+    }
+
+    .entry-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .entry-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .fine-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background-color: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--edit-amber);
+    }
+
+    .entry-amt {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ok);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .entry-mode {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .editor-card {
+      display: none;
+      border-color: rgba(251, 191, 36, 0.65);
+      background-color: #1d1712;
+    }
+
+    .editor-card.visible {
+      display: block;
+    }
+
+    .editing-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background-color: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: var(--edit-amber);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .fine-info-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 13px;
+      font-size: 12px;
+    }
+
+    .fine-info-lbl {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .fine-info-val {
+      font-weight: 800;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .q-btn {
+      flex: 1;
+      padding: 7px 0;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: #fca594;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .q-btn:hover {
+      border-color: var(--edit-amber);
+      color: var(--edit-amber);
+    }
+
+    .delete-zone {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(244, 63, 94, 0.45);
+    }
+
+    .delete-hint {
+      font-size: 11.5px;
+      color: #fda4af;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .save-btn {
+      flex: 2;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background-color: var(--edit-amber);
+      color: #18181b;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .save-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .cancel-btn {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .del-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      border-radius: 10px;
+      background-color: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .del-btn:hover {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .ok { color: var(--ok); }
+    .err { color: #fb7185; }
+    .warn { color: var(--edit-amber); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="top-meta">
+        <span id="welcomeBanner"></span>
+        <span class="role-pill" id="roleBadge">Checking Role...</span>
+      </div>
+
+      <div class="page-header-row">
+        <div class="header-left">
+          <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+            <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#c84b31"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#ffffff" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <h2 style="margin:0; font-size:19px; color:#f8fafc; text-align:center;">Edit Collection Entry</h2>
+
+        <div class="header-right">
+          <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+            <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+              <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="toggle-group" role="group" aria-label="Entry scope toggle">
+          <button type="button" id="btnScope3Days" class="mode-btn active" onclick="setScope('3days')">Last 3 Days</button>
+          <button type="button" id="btnScope10Rows" class="mode-btn" onclick="setScope('10rows')">Last 10 Entries</button>
+        </div>
+        <button type="button" class="refresh-btn" onclick="loadEntries()">Reload</button>
+      </div>
+
+      <input
+        type="search"
+        id="filterInput"
+        class="search-input"
+        placeholder="Filter by name, Loan ID (e.g. 24 or SW_L0024), or date..."
+        oninput="renderEntries()"
+      />
+
+      <div id="entriesList" class="entries-list">
+        <div class="entry-sub" style="text-align:center; padding:14px;">Loading recent collection entries...</div>
+      </div>
+
+      <div id="mainStatus" class="status-msg"></div>
+    </div>
+
+    <div id="editorCard" class="card editor-card">
+      <div class="editing-banner">
+        <span id="editingBadge">EDITING ROW #0</span>
+        <span style="font-size:11px;">EDIT MODE</span>
+      </div>
+
+      <div class="fine-info-bar">
+        <span class="fine-info-lbl">Live Pending Fine (Adjmnts)</span>
+        <span id="editorPendingFine" class="fine-info-val ok">₹0</span>
+      </div>
+
+      <form id="editForm" onsubmit="saveEditedRow(event)">
+        <div class="form-group">
+          <label for="editLoanSelect">Loan / Customer</label>
+          <select id="editLoanSelect" required></select>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editDate">Collection Date</label>
+            <input type="date" id="editDate" required />
+          </div>
+          <div class="form-group">
+            <label for="editMode">Payment Mode</label>
+            <select id="editMode" required>
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editAmount">Amount Received (₹)</label>
+          <input type="number" step="1" min="0" id="editAmount" required />
+          <div class="quick-row">
+            <button type="button" class="q-btn" onclick="adjustEditAmount(-500)">-500</button>
+            <button type="button" class="q-btn" onclick="adjustEditAmount(500)">+500</button>
+            <button type="button" class="q-btn" onclick="adjustEditAmount(1000)">+1000</button>
+            <button type="button" class="q-btn" onclick="restoreOriginalAmount()">Reset</button>
+          </div>
+        </div>
+
+        <div class="action-btns">
+          <button type="button" class="cancel-btn" onclick="closeEditor()">Cancel</button>
+          <button type="submit" id="saveEditBtn" class="save-btn">Save Changes</button>
+        </div>
+
+        <div class="delete-zone">
+          <div class="delete-hint">Deleting removes the entire row from Collection. Enter a separate Delete PIN:</div>
+          <input
+            type="password"
+            id="deletePinInput"
+            placeholder="Enter Delete PIN to delete entire row"
+            autocomplete="off"
+          />
+          <button type="button" id="deleteRowBtn" class="del-btn" onclick="deleteSelectedRow()">Delete Entire Row</button>
+        </div>
+
+        <div id="editorStatus" class="status-msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const SESSION_KEY = "starway_auth_session";
+
+    let currentScope = "3days";
+    let rawEntries = [];
+    let activeLoansList = [];
+    let selectedEntry = null;
+
+    function getSession() {
+      try {
+        if (typeof window.getStarwayUser === "function") {
+          const u = window.getStarwayUser();
+          if (u) return u;
+        }
+      } catch (_) {}
+      try {
+        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "null");
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function buildUrl(qs) {
+      const s = getSession() || {};
+      const sep = qs.includes("?") ? "&" : "?";
+      const u = s.username || s.user || "";
+      const p = s.pin || "";
+      return u ? `${SCRIPT_URL}${qs}${sep}user=${encodeURIComponent(u)}&pin=${encodeURIComponent(p)}` : `${SCRIPT_URL}${qs}`;
+    }
+
+    function handleLogout() {
+      try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      window.location.href = "index.html";
+    }
+
+    function setScope(scope) {
+      currentScope = scope;
+      document.getElementById("btnScope3Days").classList.toggle("active", scope === "3days");
+      document.getElementById("btnScope10Rows").classList.toggle("active", scope === "10rows");
+      loadEntries();
+    }
+
+    function populateLoanSelect(selectedLid) {
+      const sel = document.getElementById("editLoanSelect");
+      const options = activeLoansList.slice();
+      if (selectedLid && !options.some(l => l.loanId === selectedLid)) {
+        options.unshift({ loanId: selectedLid, borrowerName: selectedEntry ? selectedEntry.borrowerName : selectedLid });
+      }
+      sel.innerHTML = options.map(l => {
+        const label = `${l.borrowerName || l.loanId} (${l.loanId})`;
+        return `<option value="${l.loanId}" ${l.loanId === selectedLid ? "selected" : ""}>${label}</option>`;
+      }).join("");
+    }
+
+    function renderEntries() {
+      const q = (document.getElementById("filterInput").value || "").trim().toLowerCase();
+      const listEl = document.getElementById("entriesList");
+
+      const filtered = rawEntries.filter(item => {
+        if (!q) return true;
+        const normalizedNum = /^\d+$/.test(q) ? "sw_l" + String(parseInt(q, 10)).padStart(4, "0") : "";
+        const hay = `${item.sheetRow} ${item.dateStr} ${item.loanId} ${item.borrowerName} ${item.amtRcvd} ${item.mode}`.toLowerCase();
+        return hay.includes(q) || (normalizedNum && hay.includes(normalizedNum));
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="entry-sub" style="text-align:center; padding:12px;">No collection rows match this view/filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const isSel = selectedEntry && selectedEntry.sheetRow === item.sheetRow;
+        const fineAmt = Number(item.pendingFine || 0);
+        const fineTag = fineAmt > 0 ? `<span class="fine-badge">Pending Fine: ₹${fineAmt.toLocaleString("en-IN")}</span>` : "";
+        return `
+          <div class="entry-row ${isSel ? "selected" : ""}" onclick="selectEntry(${item.sheetRow})">
+            <div>
+              <div class="entry-title">${item.borrowerName || item.loanId} <span style="color:var(--text-muted); font-size:11.5px;">(${item.loanId})</span></div>
+              <div class="entry-sub">Row #${item.sheetRow} • ${item.dateStr} ${fineTag}</div>
+            </div>
+            <div>
+              <div class="entry-amt">₹${Number(item.amtRcvd || 0).toLocaleString("en-IN")}</div>
+              <div class="entry-mode">${item.mode || "-"}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectEntry(rowNum) {
+      const found = rawEntries.find(e => e.sheetRow === rowNum);
+      if (!found) return;
+      selectedEntry = { ...found };
+
+      const fineAmt = Number(found.pendingFine || 0);
+      const fineEl = document.getElementById("editorPendingFine");
+      fineEl.textContent = `₹${fineAmt.toLocaleString("en-IN")}`;
+      fineEl.className = `fine-info-val ${fineAmt > 0 ? "warn" : "ok"}`;
+
+      document.getElementById("editorCard").classList.add("visible");
+      document.getElementById("editingBadge").textContent = `EDITING ROW #${found.sheetRow} • ${found.loanId}`;
+      populateLoanSelect(found.loanId);
+      document.getElementById("editDate").value = found.isoDate || "";
+      document.getElementById("editMode").value = found.mode === "Cash" ? "Cash" : "UPI";
+      document.getElementById("editAmount").value = Number(found.amtRcvd || 0);
+      document.getElementById("deletePinInput").value = "";
+      document.getElementById("editorStatus").textContent = "";
+      renderEntries();
+      document.getElementById("editorCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeEditor() {
+      selectedEntry = null;
+      document.getElementById("editorCard").classList.remove("visible");
+      document.getElementById("deletePinInput").value = "";
+      document.getElementById("editorStatus").textContent = "";
+      renderEntries();
+    }
+
+    function adjustEditAmount(delta) {
+      const el = document.getElementById("editAmount");
+      const next = Math.max(0, (parseFloat(el.value) || 0) + delta);
+      el.value = next;
+    }
+
+    function restoreOriginalAmount() {
+      if (!selectedEntry) return;
+      document.getElementById("editAmount").value = Number(selectedEntry.amtRcvd || 0);
+    }
+
+    async function loadEntries() {
+      const statusEl = document.getElementById("mainStatus");
+      statusEl.className = "status-msg";
+      statusEl.textContent = "Fetching collection entries...";
+
+      try {
+        const [entriesRes, loansRes] = await Promise.all([
+          fetch(buildUrl(`?action=recent_collections&scope=${encodeURIComponent(currentScope)}`)),
+          fetch(buildUrl("?mode=all"))
+        ]);
+
+        const entriesJson = await entriesRes.json();
+        const loansJson = await loansRes.json();
+
+        if (loansJson && Array.isArray(loansJson.loans)) {
+          activeLoansList = loansJson.loans.slice().sort((a, b) =>
+            (a.borrowerName || "").localeCompare(b.borrowerName || "")
+          );
+        }
+
+        if (!entriesJson || !entriesJson.ok) {
+          statusEl.className = "status-msg err";
+          statusEl.textContent = (entriesJson && entriesJson.error) || "Admin access required or endpoint not deployed.";
+          document.getElementById("entriesList").innerHTML = "";
+          return;
+        }
+
+        rawEntries = entriesJson.items || [];
+        statusEl.className = "status-msg ok";
+        statusEl.textContent = `Loaded ${rawEntries.length} rows (${currentScope === "3days" ? "Last 3 Days" : "Last 10 Entries"})`;
+        renderEntries();
+      } catch (err) {
+        console.error(err);
+        statusEl.className = "status-msg err";
+        statusEl.textContent = "Could not load collection entries.";
+      }
+    }
+
+    async function saveEditedRow(e) {
+      e.preventDefault();
+      if (!selectedEntry) return;
+
+      const s = getSession() || {};
+      const btn = document.getElementById("saveEditBtn");
+      const edStatus = document.getElementById("editorStatus");
+      btn.disabled = true;
+      edStatus.className = "status-msg warn";
+      edStatus.textContent = "Saving row changes...";
+
+      const payload = {
+        action: "edit_collection",
+        authUser: s.username || s.user || "",
+        authPin: s.pin || "",
+        sheetRow: selectedEntry.sheetRow,
+        origLoanId: selectedEntry.loanId,
+        origAmtRcvd: selectedEntry.amtRcvd,
+        loanId: document.getElementById("editLoanSelect").value,
+        cltnDate: document.getElementById("editDate").value,
+        amtRcvd: parseFloat(document.getElementById("editAmount").value) || 0,
+        paymentMode: document.getElementById("editMode").value
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        edStatus.className = "status-msg ok";
+        edStatus.textContent = `Row #${selectedEntry.sheetRow} updated — refreshing list...`;
+        setTimeout(() => {
+          closeEditor();
+          loadEntries();
+        }, 1100);
+      } catch (err) {
+        edStatus.className = "status-msg err";
+        edStatus.textContent = "Failed to save row update.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteSelectedRow() {
+      if (!selectedEntry) return;
+      const deletePin = document.getElementById("deletePinInput").value.trim();
+      const edStatus = document.getElementById("editorStatus");
+
+      if (!deletePin) {
+        edStatus.className = "status-msg err";
+        edStatus.textContent = "Please enter the separate Delete PIN first.";
+        return;
+      }
+
+      if (!confirm(`Delete entire Row #${selectedEntry.sheetRow} (${selectedEntry.borrowerName || selectedEntry.loanId} — ₹${selectedEntry.amtRcvd})?`)) {
+        return;
+      }
+
+      const s = getSession() || {};
+      const delBtn = document.getElementById("deleteRowBtn");
+      delBtn.disabled = true;
+      edStatus.className = "status-msg warn";
+      edStatus.textContent = "Verifying Delete PIN and removing row...";
+
+      const payload = {
+        action: "delete_collection_row",
+        authUser: s.username || s.user || "",
+        authPin: s.pin || "",
+        deletePin: deletePin,
+        sheetRow: selectedEntry.sheetRow,
+        origLoanId: selectedEntry.loanId,
+        origAmtRcvd: selectedEntry.amtRcvd
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        edStatus.className = "status-msg ok";
+        edStatus.textContent = `Delete request sent for Row #${selectedEntry.sheetRow} — refreshing...`;
+        setTimeout(() => {
+          closeEditor();
+          loadEntries();
+        }, 1200);
+      } catch (err) {
+        edStatus.className = "status-msg err";
+        edStatus.textContent = "Delete request failed.";
+      } finally {
+        delBtn.disabled = false;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const s = getSession();
+      const role = s && s.role ? String(s.role).toLowerCase() : "guest";
+      const name = (s && (s.name || s.user || s.username)) || "";
+
+      document.getElementById("welcomeBanner").textContent = name ? `Welcome ${name}` : "";
+      document.getElementById("roleBadge").textContent = role.toUpperCase();
+
+      if (role !== "admin") {
+        document.getElementById("mainStatus").className = "status-msg err";
+        document.getElementById("mainStatus").textContent = "Admin login required to edit or delete collection rows.";
+        document.getElementById("entriesList").innerHTML = "";
+        return;
+      }
+
+      loadEntries();
+    });
+  </script>
+</body>
+</html>
