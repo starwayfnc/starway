@@ -376,6 +376,65 @@
       text-align: left;
     }
 
+    .loan-sheet-block {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .loan-sheet-section {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .loan-sheet-section:last-child {
+      border-bottom: none;
+    }
+
+    .loan-sheet-section.guarantor-sec {
+      background-color: rgba(46, 20, 46, 0.35);
+    }
+
+    .sheet-kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .sheet-kv-row:last-child {
+      border-bottom: none;
+    }
+
+    .sheet-kv-row.alert-row {
+      background-color: #dc2626;
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .sheet-kv-key {
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .sheet-kv-row.alert-row .sheet-kv-key,
+    .sheet-kv-row.alert-row .sheet-kv-val {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .sheet-kv-val {
+      color: var(--text-main);
+      font-weight: 700;
+      text-align: right;
+      word-break: break-word;
+    }
+
     .card.loan-active {
       background-color: #14201b;
       border-color: #244736;
@@ -814,6 +873,18 @@
       return Math.round(Number(num) || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
     }
 
+    function shortLoanIdLabel(loanId) {
+      const str = String(loanId || "").trim();
+      const m = str.match(/^SW_L0*(\d+)$/i);
+      return m ? m[1] : (str || "-");
+    }
+
+    function formatMaskedAadhaar(rawVal) {
+      const s = String(rawVal || "").trim();
+      if (!s) return "-";
+      return "[Aadhaar Redacted]";
+    }
+
     function sanitizeDigits(val) {
       return String(val || "").replace(/\D/g, "").replace(/^00/, "");
     }
@@ -846,6 +917,12 @@
       const d = parseValidDate(val);
       if (!d) return val ? String(val) : "-";
       return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function fmtHyphenDateWithDay(val) {
+      const d = parseValidDate(val);
+      if (!d) return val ? String(val) : "-";
+      return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${d.getFullYear()} (${WEEKDAYS[d.getDay()]})`;
     }
 
     function fmtCompactDateWithDay(val) {
@@ -1497,6 +1574,15 @@
         ? `<a class="contact-link wa-link" href="${esc(waHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${whiteWaSvg} ${esc(waDisplayNum)}</a>`
         : `<span class="contact-static">${whiteWaSvg} -</span>`;
 
+      const peopleById = {};
+      const peopleByName = {};
+      (cachedPeopleList || []).forEach(p => {
+        if (p.personId) peopleById[String(p.personId).trim().toLowerCase()] = p;
+        if (p.name && !peopleByName[String(p.name).trim().toLowerCase()]) {
+          peopleByName[String(p.name).trim().toLowerCase()] = p;
+        }
+      });
+
       let html = `
         <div class="card customer-card ${isBlacklisted ? "blacklisted" : ""}">
           ${isBlacklisted ? `<div class="blacklist-banner">&#128683; BLACK LISTED</div>` : ""}
@@ -1594,7 +1680,104 @@
         const loanPendingFine = Math.max(0, Number(loan.pendingFine) || 0);
         const modeBreakdown = summarizePaymentModes(payments);
         const computedRows = computePaymentRows(loan, firstDueDate);
-        const guarantorDisplay = loan.guarantorName || c.guarantorName || "-";
+
+        const gRawId = String(loan.guarantorId || "").trim();
+        const gRawName = String(loan.guarantorName || "").trim();
+        const gPerson =
+          (gRawId && peopleById[gRawId.toLowerCase()]) ||
+          (gRawName && peopleByName[gRawName.toLowerCase()]) ||
+          null;
+        const guarantorIdDisplay = (gPerson && gPerson.personId) || gRawId || "-";
+        const guarantorNameDisplay = (gPerson && gPerson.name) || gRawName || c.guarantorName || "-";
+        const guarantorContactDisplay = (gPerson && (gPerson.mobileNum || gPerson.phoneNum || gPerson.waNumber)) || "-";
+        const introByDisplay = c.guarantorName || guarantorNameDisplay || "-";
+
+        const weeksRemainingText = isLoanClosed
+          ? "0 Weeks (Closed)"
+          : `${Math.max(0, STANDARD_WEEKS - tenure.activeWeeks)} Weeks`;
+
+        const loanSheetHtml = `
+          <div class="loan-sheet-block">
+            <div class="loan-sheet-section">
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Loan ID</span>
+                <span class="sheet-kv-val">${esc(shortLoanIdLabel(loan.loanId))}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Customer Name &amp; ID</span>
+                <span class="sheet-kv-val">${esc(c.borrowerName || "-")}${c.custId ? ` (${esc(c.custId)})` : ""}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Contact Number</span>
+                <span class="sheet-kv-val">${esc(rawPhone || waDisplayNum || "-")}</span>
+              </div>
+            </div>
+
+            <div class="loan-sheet-section">
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Loan Distributed on</span>
+                <span class="sheet-kv-val">${esc(fmtHyphenDateWithDay(loan.loanDate))}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Loan Principle</span>
+                <span class="sheet-kv-val">${fmtNum(loan.loanAmt)}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Next Collection Date</span>
+                <span class="sheet-kv-val">${esc(isLoanClosed ? "Closed" : fmtHyphenDateWithDay(loan.nextColDate))}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Loan Status</span>
+                <span class="sheet-kv-val ${isLoanClosed ? "muted" : "ok"}">${esc(loan.status || (isLoanClosed ? "CLOSED" : "ACTIVE"))}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Collected So Far</span>
+                <span class="sheet-kv-val">${fmtNum(loan.totalReceived)}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Weeks Remaining</span>
+                <span class="sheet-kv-val">${esc(weeksRemainingText)}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Balance Amount</span>
+                <span class="sheet-kv-val">${fmtNum(loanPending)}</span>
+              </div>
+              <div class="sheet-kv-row alert-row">
+                <span class="sheet-kv-key">Pending Amount</span>
+                <span class="sheet-kv-val">${fmtNum(loanPending)}</span>
+              </div>
+              ${loanPendingFine > 0 ? `
+                <div class="sheet-kv-row">
+                  <span class="sheet-kv-key">Pending Fine</span>
+                  <span class="sheet-kv-val warn">${fmtNum(loanPendingFine)}</span>
+                </div>
+              ` : ""}
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Aadhaar ID</span>
+                <span class="sheet-kv-val">${esc(formatMaskedAadhaar(c.aadhaar))}</span>
+              </div>
+            </div>
+
+            <div class="loan-sheet-section guarantor-sec">
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Introduced By</span>
+                <span class="sheet-kv-val">${esc(introByDisplay)}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Guarantor ID</span>
+                <span class="sheet-kv-val">${esc(guarantorIdDisplay)}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Guarantor Name</span>
+                <span class="sheet-kv-val">${esc(guarantorNameDisplay)}</span>
+              </div>
+              <div class="sheet-kv-row">
+                <span class="sheet-kv-key">Guarantor Contact</span>
+                <span class="sheet-kv-val">${esc(guarantorContactDisplay)}</span>
+              </div>
+            </div>
+          </div>
+        `;
 
         const rowsHtml = computedRows.length
           ? computedRows.map(r => `
@@ -1663,6 +1846,8 @@
               </div>
             </div>
 
+            ${loanSheetHtml}
+
             <div class="loan-kpi-grid">
               <div class="kpi-box">
                 <div class="kpi-lbl">Loan Amt</div>
@@ -1674,7 +1859,7 @@
               </div>
               <div class="kpi-box">
                 <div class="kpi-lbl">Guarantor</div>
-                <div class="kpi-val">${esc(guarantorDisplay)}</div>
+                <div class="kpi-val">${esc(guarantorNameDisplay)}</div>
               </div>
 
               <div class="kpi-box">
