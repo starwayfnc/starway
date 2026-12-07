@@ -328,13 +328,6 @@
       margin-bottom: 10px;
     }
 
-    .loan-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
     .kpi-box {
       background-color: var(--bg-page);
       border: 1px solid var(--border-subtle);
@@ -342,10 +335,6 @@
       padding: 6px 7px;
       min-width: 0;
       text-align: left;
-    }
-
-    .kpi-box.featured-date {
-      border-color: #2e4c6d;
     }
 
     .kpi-box.fine-alert {
@@ -500,6 +489,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px 10px;
+      padding: 2px 2px 0;
     }
 
     .lbl {
@@ -691,10 +681,6 @@
         min-width: 105px;
         max-width: 135px;
         padding: 5px 8px;
-      }
-
-      .loan-kpi-grid {
-        gap: 5px;
       }
 
       .kpi-box {
@@ -999,11 +985,21 @@
       });
     }
 
-    function resolveLoanPendingBalance(loan) {
+    // Total remaining loan principal balance: Loan Principle - Collected So Far
+    function resolveLoanTotalBalance(loan) {
+      if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+      const loanAmt = Number(loan.loanAmt) || 0;
+      const received = Number(loan.totalReceived) || 0;
+      if (loanAmt > 0) return Math.max(0, loanAmt - received);
+      return Math.max(0, Number(loan.pendingAmt) || 0);
+    }
+
+    // Current due/overdue instalment amount (Pending Amount)
+    function resolveLoanPendingInstalment(loan) {
       if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
       const rawPending = Number(loan.pendingAmt);
       if (rawPending > 0) return rawPending;
-      return Math.max(0, (Number(loan.loanAmt) || 0) - (Number(loan.totalReceived) || 0));
+      return resolveLoanTotalBalance(loan);
     }
 
     function summarizePaymentModes(payments) {
@@ -1351,7 +1347,7 @@
 
         const tenure = evaluateLoanTenure(loan, orderedLoans);
         const isClosed = String(loan.status || "").trim().toUpperCase() === "CLOSED";
-        if (isClosed && resolveLoanPendingBalance(loan) <= 0) loanAdjustments += 4;
+        if (isClosed && resolveLoanTotalBalance(loan) <= 0) loanAdjustments += 4;
         if (tenure.isOverStandard) loanAdjustments -= 8;
         if (tenure.isQuickHigherRenewal) {
           hasQuickHigherRenewal = true;
@@ -1552,8 +1548,7 @@
 
       const totalGiven = Number(s.totalLoanGiven) || chronologicalLoans.reduce((sum, l) => sum + (Number(l.loanAmt) || 0), 0);
       const totalReceived = Number(s.totalReceived) || chronologicalLoans.reduce((sum, l) => sum + (Number(l.totalReceived) || 0), 0);
-      const computedLoanPendingSum = chronologicalLoans.reduce((sum, l) => sum + resolveLoanPendingBalance(l), 0);
-      const totalPending = (Number(s.totalPending) > 0) ? Number(s.totalPending) : computedLoanPendingSum;
+      const totalRemainingBalance = chronologicalLoans.reduce((sum, l) => sum + resolveLoanTotalBalance(l), 0);
       const computedFineSum = chronologicalLoans.reduce((sum, l) => sum + (Number(l.pendingFine) || 0), 0);
       const totalPendingFine = (Number(s.totalPendingFine) > 0) ? Number(s.totalPendingFine) : computedFineSum;
 
@@ -1642,8 +1637,8 @@
                 <div class="kpi-val ok">${fmtNum(totalReceived)}</div>
               </div>
               <div class="kpi-box">
-                <div class="kpi-lbl">Pending</div>
-                <div class="kpi-val ${totalPending > 0 ? "err" : "ok"}">${fmtNum(totalPending)}</div>
+                <div class="kpi-lbl">Balance</div>
+                <div class="kpi-val ${totalRemainingBalance > 0 ? "err" : "ok"}">${fmtNum(totalRemainingBalance)}</div>
               </div>
               <div class="kpi-box ${totalPendingFine > 0 ? "fine-alert" : ""}">
                 <div class="kpi-lbl">Pending Fine</div>
@@ -1676,7 +1671,8 @@
         const expectedCloseDate = resolveExpectedCloseDate(loan, firstDueDate);
         const closedDate = isLoanClosed ? resolveLoanClosedDate(loan) : null;
         const latestPayDate = resolveLatestPaymentDate(payments);
-        const loanPending = resolveLoanPendingBalance(loan);
+        const loanTotalBalance = resolveLoanTotalBalance(loan);
+        const loanPendingInstalment = resolveLoanPendingInstalment(loan);
         const loanPendingFine = Math.max(0, Number(loan.pendingFine) || 0);
         const modeBreakdown = summarizePaymentModes(payments);
         const computedRows = computePaymentRows(loan, firstDueDate);
@@ -1740,11 +1736,11 @@
               </div>
               <div class="sheet-kv-row">
                 <span class="sheet-kv-key">Balance Amount</span>
-                <span class="sheet-kv-val">${fmtNum(loanPending)}</span>
+                <span class="sheet-kv-val">${fmtNum(loanTotalBalance)}</span>
               </div>
-              <div class="sheet-kv-row alert-row">
+              <div class="sheet-kv-row ${loanPendingInstalment > 0 ? "alert-row" : ""}">
                 <span class="sheet-kv-key">Pending Amount</span>
-                <span class="sheet-kv-val">${fmtNum(loanPending)}</span>
+                <span class="sheet-kv-val">${fmtNum(loanPendingInstalment)}</span>
               </div>
               ${loanPendingFine > 0 ? `
                 <div class="sheet-kv-row">
@@ -1798,40 +1794,14 @@
           ? (loan.isSearchedLoan ? "SEARCHED" : "OTHER")
           : "LOAN";
 
-        const sixthBoxHtml = isLoanClosed
-          ? `
-            <div class="kpi-box featured-date">
-              <div class="kpi-lbl">Closed${esc(getDayTag(closedDate))}</div>
-              <div class="kpi-val">${esc(fmtDate(closedDate))}</div>
-            </div>
-          `
-          : `
-            <div class="kpi-box featured-date">
-              <div class="kpi-lbl">Next Due${esc(getDayTag(loan.nextColDate))}</div>
-              <div class="kpi-val">${esc(fmtDate(loan.nextColDate))}</div>
-            </div>
-          `;
-
-        const secondaryMetaHtml = isLoanClosed
-          ? (tenure.discount
-              ? `
-                <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
-                <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-                <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-                <div><div class="lbl">Discount</div><div class="val">${fmtNum(tenure.discount.amount)}</div></div>
-              `
-              : `
-                <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
-                <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-                <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-                <div><div class="lbl">Last Col.</div><div class="val">${esc(fmtDate(latestPayDate))}</div></div>
-              `)
-          : `
-              <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
-              <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-              <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-              <div><div class="lbl">Last Col.</div><div class="val">${esc(fmtDate(latestPayDate))}</div></div>
-            `;
+        const secondaryMetaHtml = `
+          <div><div class="lbl">1st Due${esc(getDayTag(firstDueDate))}</div><div class="val">${esc(fmtDate(firstDueDate))}</div></div>
+          <div><div class="lbl">${isLoanClosed ? `Closed${esc(getDayTag(closedDate))}` : `Exp. Close${esc(getDayTag(expectedCloseDate))}`}</div><div class="val">${esc(fmtDate(isLoanClosed ? closedDate : expectedCloseDate))}</div></div>
+          <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+          <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
+          <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+          <div><div class="lbl">${tenure.discount ? "Discount" : "Last Col."}</div><div class="val">${tenure.discount ? fmtNum(tenure.discount.amount) : esc(fmtDate(latestPayDate))}</div></div>
+        `;
 
         html += `
           <div class="card ${extraCardClasses}">
@@ -1848,27 +1818,66 @@
 
             ${loanSheetHtml}
 
-            <div class="loan-kpi-grid">
-              <div class="kpi-box">
-                <div class="kpi-lbl">Loan Amt</div>
-                <div class="kpi-val info">${fmtNum(loan.loanAmt)}</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-lbl">Loan Date${esc(getDayTag(loan.loanDate))}</div>
-                <div class="kpi-val">${esc(fmtDate(loan.loanDate))}</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-lbl">Guarantor</div>
-                <div class="kpi-val">${esc(guarantorNameDisplay)}</div>
-              </div>
+            <div class="meta-grid-2">
+              ${secondaryMetaHtml}
+            </div>
 
-              <div class="kpi-box">
-                <div class="kpi-lbl">1st Due${esc(getDayTag(firstDueDate))}</div>
-                <div class="kpi-val">${esc(fmtDate(firstDueDate))}</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-lbl">Exp. Close${esc(getDayTag(expectedCloseDate))}</div>
-                <div class="kpi-val">${esc(fmtDate(expectedCloseDate))}</div>
+            <div class="collections-header">
+              <span class="collections-title">&#129534; Collections (${payments.length})</span>
+              <button
+                type="button"
+                class="toggle-btn"
+                id="toggle-btn-${safeLoanId}"
+                onclick="togglePayments('${safeLoanId}')"
+              >&#9656; Expand</button>
+            </div>
+
+            <div class="payments-wrap collapsed" id="payments-wrap-${safeLoanId}">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sl-col">#</th>
+                    <th>Date</th>
+                    <th>Amt</th>
+                    <th>Diff</th>
+                    <th>Mode</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById("output").innerHTML = html;
+    }
+
+    renderWelcomeUser();
+    document.getElementById("todayDateDisplay").textContent = fmtDateWithDay(new Date());
+
+    const searchInputEl = document.getElementById("searchInput");
+    searchInputEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") smartLookup();
+    });
+
+    const initialParam = new URLSearchParams(window.location.search).get("q");
+    if (initialParam) {
+      searchInputEl.value = initialParam;
+      smartLookup();
+    } else {
+      try {
+        const cachedSession = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || "null");
+        if (cachedSession && cachedSession.data && cachedSession.data.ok) {
+          if (cachedSession.q) searchInputEl.value = cachedSession.q;
+          applyLookupData(cachedSession.data, cachedSession.q, false);
+        }
+      } catch (e) {}
+    }
+  </script>
+</body>
+</html>
+         <div class="kpi-val">${esc(fmtDate(expectedCloseDate))}</div>
               </div>
               ${sixthBoxHtml}
 
