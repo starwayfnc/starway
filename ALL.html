@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Active Loans - Starway</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css" />
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --wa-green: #25d366;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--page-max-width);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      min-height: 22px;
+    }
+
+    .top-meta-row .welcome-banner {
+      margin-bottom: 0;
+    }
+
+    .sw-refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sw-refresh-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .sw-refresh-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      fill: none;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sum-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .sum-box.fine-highlight {
+      border-color: rgba(251, 191, 36, 0.55);
+      background-color: rgba(251, 191, 36, 0.08);
+    }
+
+    .sum-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+    }
+
+    .sum-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13.5px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .chip {
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip.active {
+      background-color: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
+    }
+
+    .loans-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loan-item-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .loan-item-card.has-fine {
+      border-color: rgba(251, 191, 36, 0.65);
+      border-left: 4px solid var(--warn);
+      background-color: #211f18;
+    }
+
+    .loan-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cust-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .loan-item-card.has-fine .cust-title {
+      color: var(--warn);
+    }
+
+    .cust-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .badge.fine {
+      color: var(--warn);
+      border-color: rgba(251, 191, 36, 0.55);
+      background-color: rgba(251, 191, 36, 0.14);
+    }
+
+    .metrics-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .m-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .m-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .m-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 1px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .act-link {
+      text-decoration: none;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--accent);
+    }
+
+    .act-link:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-elevated);
+    }
+
+    .act-link.collect {
+      background-color: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
+    }
+
+    .state-msg {
+      text-align: center;
+      padding: 18px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .err { color: #fb7185; }
+    .info { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="top-meta-row">
+        <div class="welcome-banner" id="welcomeBanner"></div>
+        <span class="badge" id="countBadge">0 Active</span>
+      </div>
+
+      <div class="page-header-row">
+        <div class="header-left">
+          <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+              <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <h1 style="margin:0; font-size:20px; color:var(--accent); text-align:center;">Active Loans</h1>
+
+        <div class="header-right">
+          <button type="button" class="sw-refresh-btn" onclick="fetchActiveLoans(true)" title="Refresh" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+              <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="sum-box">
+          <div class="sum-lbl">Total Loaned</div>
+          <div class="sum-val info" id="sumLoaned">₹0</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-lbl">Total Collected</div>
+          <div class="sum-val ok" id="sumCollected">₹0</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-lbl">Balance Pending</div>
+          <div class="sum-val err" id="sumPending">₹0</div>
+        </div>
+        <div class="sum-box fine-highlight">
+          <div class="sum-lbl">Pending Fines</div>
+          <div class="sum-val warn" id="sumFines">₹0</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <input
+          type="search"
+          id="searchBox"
+          placeholder="Search customer, nickname, Loan ID, guarantor..."
+          oninput="renderActiveLoans()"
+        />
+        <select id="sortSelect" onchange="renderActiveLoans()" aria-label="Sort active loans">
+          <option value="name_asc" selected>Name (A–Z)</option>
+          <option value="fine_desc">Pending Fine (High–Low)</option>
+          <option value="bal_desc">Balance (High–Low)</option>
+          <option value="loan_id">Loan ID</option>
+        </select>
+      </div>
+
+      <div class="filter-chips">
+        <button type="button" class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All Active</button>
+        <button type="button" class="chip" data-filter="FINE" onclick="setFilter('FINE', this)">Has Pending Fine</button>
+        <button type="button" class="chip" data-filter="NEAR_CLOSE" onclick="setFilter('NEAR_CLOSE', this)">Near Closure (8+ Wks)</button>
+      </div>
+    </div>
+
+    <div id="loansList" class="loans-stack">
+      <div class="state-msg">Loading active loans...</div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const SESSION_KEY = "starway_auth_session";
+    const SESSION_MS = 8 * 60 * 60 * 1000;
+
+    let activeLoans = [];
+    let activeFilter = "ALL";
+
+    function getSession() {
+      let s = null;
+      try {
+        if (typeof window.getStarwayUser === "function") s = window.getStarwayUser();
+      } catch (_) {}
+      if (!s) {
+        try {
+          s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "null");
+        } catch (_) {}
+      }
+      if (s && s.expiresAt && Date.now() > Number(s.expiresAt)) return null;
+      if (s) {
+        const enriched = Object.assign({}, s, { expiresAt: Math.max(Number(s.expiresAt) || 0, Date.now() + SESSION_MS) });
+        try {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(enriched));
+          localStorage.setItem(SESSION_KEY, JSON.stringify(enriched));
+        } catch (_) {}
+        return enriched;
+      }
+      return null;
+    }
+
+    function buildUrl(qs) {
+      const s = getSession() || {};
+      const sep = qs.includes("?") ? "&" : "?";
+      const u = s.username || s.user || "";
+      const p = s.pin || "";
+      return u ? `${SCRIPT_URL}${qs}${sep}user=${encodeURIComponent(u)}&pin=${encodeURIComponent(p)}` : `${SCRIPT_URL}${qs}`;
+    }
+
+    function fmtINR(val) {
+      const n = Number(val) || 0;
+      return "₹" + (n % 1 === 0 ? n.toLocaleString("en-IN") : n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    }
+
+    function renderWelcome() {
+      const el = document.getElementById("welcomeBanner");
+      const s = getSession();
+      const name = s ? (s.name || s.user || s.username || "").trim() : "";
+      if (el) el.textContent = name ? `Welcome ${name}` : "";
+    }
+
+    function handleLogout() {
+      try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      window.location.href = "index.html";
+    }
+
+    function setFilter(filterKey, btn) {
+      activeFilter = filterKey;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderActiveLoans();
+    }
+
+    function getLoanBalance(l) {
+      const loanAmt = Number(l.loanAmt) || 0;
+      const collected = Number(l.totalCollected) || 0;
+      if (loanAmt > 0) return Math.max(0, loanAmt - collected);
+      return Number(l.outstanding) || 0;
+    }
+
+    function updateSummary(list) {
+      const totalLoaned = list.reduce((s, l) => s + (Number(l.loanAmt) || 0), 0);
+      const totalCollected = list.reduce((s, l) => s + (Number(l.totalCollected) || 0), 0);
+      const totalPending = list.reduce((s, l) => s + getLoanBalance(l), 0);
+      const totalFines = list.reduce((s, l) => s + (Number(l.pendingFine) || 0), 0);
+
+      document.getElementById("countBadge").textContent = `${list.length} Active`;
+      document.getElementById("sumLoaned").textContent = fmtINR(totalLoaned);
+      document.getElementById("sumCollected").textContent = fmtINR(totalCollected);
+      document.getElementById("sumPending").textContent = fmtINR(totalPending);
+      document.getElementById("sumFines").textContent = fmtINR(totalFines);
+    }
+
+    function renderActiveLoans() {
+      const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+      const sortBy = document.getElementById("sortSelect").value;
+      const container = document.getElementById("loansList");
+
+      const filtered = activeLoans.filter(l => {
+        const fine = Number(l.pendingFine) || 0;
+        const weeks = Number(l.weeksPaid) || 0;
+        if (activeFilter === "FINE" && fine <= 0) return false;
+        if (activeFilter === "NEAR_CLOSE" && weeks < 8) return false;
+
+        if (!q) return true;
+        const numQuery = /^\d+$/.test(q) ? "sw_l" + String(parseInt(q, 10)).padStart(4, "0") : "";
+        const hay = `${l.borrowerName || ""} ${l.nickName || ""} ${l.loanId || ""} ${l.custId || ""} ${l.guarantorName || ""}`.toLowerCase();
+        return hay.includes(q) || (numQuery && hay.includes(numQuery));
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === "fine_desc") {
+          const fDiff = (Number(b.pendingFine) || 0) - (Number(a.pendingFine) || 0);
+          if (fDiff !== 0) return fDiff;
+        } else if (sortBy === "bal_desc") {
+          const bDiff = getLoanBalance(b) - getLoanBalance(a);
+          if (bDiff !== 0) return bDiff;
+        } else if (sortBy === "loan_id") {
+          return String(a.loanId || "").localeCompare(String(b.loanId || ""), undefined, { numeric: true });
+        }
+        return String(a.borrowerName || "").localeCompare(String(b.borrowerName || ""));
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="state-msg">No matching active loans found.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(l => {
+        const fine = Number(l.pendingFine) || 0;
+        const bal = getLoanBalance(l);
+        const weeks = Number(l.weeksPaid) || 0;
+        const instAmt = Number(l.instalmentAmt) || Number(l.pendingAmt) || 0;
+
+        return `
+          <div class="loan-item-card ${fine > 0 ? "has-fine" : ""}">
+            <div class="loan-top">
+              <div>
+                <div class="cust-title">${l.borrowerName || "-"}${l.nickName ? ` <span style="font-size:12px;font-weight:600;color:var(--accent);">(${l.nickName})</span>` : ""}</div>
+                <div class="cust-sub">${l.loanId} • ${l.custId || "-"} • By: ${l.guarantorName || "-"}</div>
+              </div>
+              <span class="badge ${fine > 0 ? "fine" : ""}">${fine > 0 ? `Fine ${fmtINR(fine)}` : `${weeks}/10 Wks`}</span>
+            </div>
+
+            <div class="metrics-3">
+              <div class="m-box">
+                <div class="m-lbl">Loan / Inst.</div>
+                <div class="m-val">${fmtINR(l.loanAmt)} <span style="font-size:11px;color:var(--text-muted);">(${fmtINR(instAmt)})</span></div>
+              </div>
+              <div class="m-box">
+                <div class="m-lbl">Collected</div>
+                <div class="m-val ok">${fmtINR(l.totalCollected)}</div>
+              </div>
+              <div class="m-box">
+                <div class="m-lbl">Balance</div>
+                <div class="m-val ${bal > 0 ? "err" : "ok"}">${fmtINR(bal)}</div>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <a class="act-link" href="LLU.html?q=${encodeURIComponent(l.loanId)}">Lookup</a>
+              <a class="act-link collect" href="NPE.html">Collect</a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function fetchActiveLoans(forceRefresh) {
+      const container = document.getElementById("loansList");
+      if (forceRefresh) {
+        container.innerHTML = '<div class="state-msg">Refreshing active loans...</div>';
+      }
+
+      const s = getSession();
+      const role = s && s.role ? String(s.role).toLowerCase() : "guest";
+      const mode = role === "admin" ? "all" : "npe";
+
+      try {
+        const res = await fetch(buildUrl(`?mode=${mode}`));
+        const data = await res.json();
+        if (data && Array.isArray(data.loans)) {
+          activeLoans = data.loans;
+          try { localStorage.setItem("all_cached_loans", JSON.stringify(activeLoans)); } catch (_) {}
+          updateSummary(activeLoans);
+          renderActiveLoans();
+        } else {
+          container.innerHTML = `<div class="state-msg err">${(data && data.error) || "Could not load active loans."}</div>`;
+        }
+      } catch (err) {
+        console.error(err);
+        if (!activeLoans.length) {
+          container.innerHTML = '<div class="state-msg err">Connection error while loading active loans.</div>';
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderWelcome();
+      try {
+        const cached = JSON.parse(localStorage.getItem("all_cached_loans") || "null");
+        if (Array.isArray(cached) && cached.length) {
+          activeLoans = cached;
+          updateSummary(activeLoans);
+          renderActiveLoans();
+        }
+      } catch (_) {}
+      fetchActiveLoans(false);
+    });
+  </script>
+</body>
+</html>

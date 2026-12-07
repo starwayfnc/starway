@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guarantor Loans - Starway</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css" />
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--page-max-width);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      min-height: 22px;
+    }
+
+    .top-meta-row .welcome-banner {
+      margin-bottom: 0;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13.5px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .clear-btn {
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-elevated);
+    }
+
+    .kpi-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .kpi-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text-main);
+    }
+
+    .amt-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      background-color: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background-color: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
+    }
+
+    .loan-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 8px;
+    }
+
+    .loan-card.closed {
+      border-left-color: var(--ok);
+      background-color: #17211d;
+    }
+
+    .loan-card.active {
+      border-left-color: var(--warn);
+    }
+
+    .loan-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .loan-title {
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+
+    .loan-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .pill.closed {
+      color: var(--ok);
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
+    .pill.active {
+      color: var(--warn);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .loan-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .lookup-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .state-msg {
+      text-align: center;
+      padding: 18px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .err { color: #fb7185; }
+    .info { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="top-meta-row">
+        <div class="welcome-banner" id="welcomeBanner"></div>
+        <span style="font-size:11.5px;color:var(--text-muted);font-weight:700;">Guarantor Summary</span>
+      </div>
+
+      <div class="page-header-row">
+        <div class="header-left">
+          <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+              <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <h1 style="margin:0;font-size:20px;color:var(--accent);text-align:center;">Guarantor Loans</h1>
+
+        <div class="header-right">
+          <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+              <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="personSearch">Choose Person</label>
+        <div class="search-row">
+          <input
+            type="search"
+            id="personSearch"
+            placeholder="Filter by name, nickname, or ID..."
+            oninput="renderPersonOptions()"
+          />
+          <button type="button" class="clear-btn" onclick="clearPersonFilter()" title="Clear filter">&times;</button>
+        </div>
+        <select id="personSelect" onchange="onPersonChanged()">
+          <option value="">-- Loading People... --</option>
+        </select>
+      </div>
+
+      <div class="kpi-3">
+        <div class="kpi-box">
+          <div class="kpi-lbl">Acted Guarantor</div>
+          <div class="kpi-val info" id="totalGuaranteedCount">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Closed Loans</div>
+          <div class="kpi-val ok" id="closedGuaranteedCount">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Active Loans</div>
+          <div class="kpi-val warn" id="activeGuaranteedCount">0</div>
+        </div>
+      </div>
+
+      <div class="amt-strip">
+        <div class="kpi-box">
+          <div class="kpi-lbl">Total Guaranteed Amt</div>
+          <div class="kpi-val" id="totalGuaranteedAmt">₹0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Active Balance</div>
+          <div class="kpi-val err" id="activeGuaranteedBal">₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-chips">
+      <button type="button" class="chip active" data-st="ALL" onclick="setStatusFilter('ALL', this)">All (<span id="fAll">0</span>)</button>
+      <button type="button" class="chip" data-st="CLOSED" onclick="setStatusFilter('CLOSED', this)">Closed (<span id="fClosed">0</span>)</button>
+      <button type="button" class="chip" data-st="ACTIVE" onclick="setStatusFilter('ACTIVE', this)">Active (<span id="fActive">0</span>)</button>
+    </div>
+
+    <div id="guaranteedLoansList">
+      <div class="state-msg">Select a person above to view guarantor loans.</div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const SESSION_KEY = "starway_auth_session";
+    const SESSION_MS = 8 * 60 * 60 * 1000;
+
+    let peopleList = [];
+    let currentLoans = [];
+    let statusFilter = "ALL";
+
+    function getSession() {
+      let s = null;
+      try {
+        if (typeof window.getStarwayUser === "function") s = window.getStarwayUser();
+      } catch (_) {}
+      if (!s) {
+        try {
+          s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "null");
+        } catch (_) {}
+      }
+      if (s && s.expiresAt && Date.now() > Number(s.expiresAt)) return null;
+      if (s) {
+        const enriched = Object.assign({}, s, { expiresAt: Math.max(Number(s.expiresAt) || 0, Date.now() + SESSION_MS) });
+        try {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(enriched));
+          localStorage.setItem(SESSION_KEY, JSON.stringify(enriched));
+        } catch (_) {}
+        return enriched;
+      }
+      return null;
+    }
+
+    function buildUrl(qs) {
+      const s = getSession() || {};
+      const sep = qs.includes("?") ? "&" : "?";
+      const u = s.username || s.user || "";
+      const p = s.pin || "";
+      return u ? `${SCRIPT_URL}${qs}${sep}user=${encodeURIComponent(u)}&pin=${encodeURIComponent(p)}` : `${SCRIPT_URL}${qs}`;
+    }
+
+    function fmtINR(n) {
+      const num = Number(n) || 0;
+      return "₹" + (num % 1 === 0 ? num.toLocaleString("en-IN") : num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    }
+
+    function renderWelcome() {
+      const el = document.getElementById("welcomeBanner");
+      const s = getSession();
+      const name = s ? (s.name || s.user || s.username || "").trim() : "";
+      if (el) el.textContent = name ? `Welcome ${name}` : "";
+    }
+
+    function handleLogout() {
+      try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      window.location.href = "index.html";
+    }
+
+    function clearPersonFilter() {
+      document.getElementById("personSearch").value = "";
+      renderPersonOptions();
+    }
+
+    function setStatusFilter(st, btn) {
+      statusFilter = st;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderGuaranteedLoans();
+    }
+
+    function renderPersonOptions() {
+      const q = (document.getElementById("personSearch").value || "").trim().toLowerCase();
+      const sel = document.getElementById("personSelect");
+      const prevVal = sel.value;
+
+      const filtered = peopleList.filter(p => {
+        if (!q) return true;
+        return `${p.name || ""} ${p.nickName || ""} ${p.personId || ""}`.toLowerCase().includes(q);
+      });
+
+      sel.innerHTML = `<option value="">-- Select a Person (${filtered.length}) --</option>` + filtered.map(p => {
+        const nick = p.nickName ? ` (${p.nickName})` : "";
+        return `<option value="${p.personId}">${p.name}${nick} • ${p.personId}</option>`;
+      }).join("");
+
+      if (prevVal && filtered.some(p => p.personId === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function updateSummaryCounts(loans) {
+      const totalCount = loans.length;
+      const closedLoans = loans.filter(l => String(l.status || "").trim().toUpperCase() === "CLOSED");
+      const activeLoans = loans.filter(l => String(l.status || "").trim().toUpperCase() !== "CLOSED");
+
+      const totalAmt = loans.reduce((s, l) => s + (Number(l.loanAmt) || 0), 0);
+      const activeBal = activeLoans.reduce((s, l) => {
+        const bal = Number(l.pendingAmt) > 0
+          ? Number(l.pendingAmt)
+          : Math.max(0, (Number(l.loanAmt) || 0) - (Number(l.totalCollected) || 0));
+        return s + bal;
+      }, 0);
+
+      document.getElementById("totalGuaranteedCount").textContent = totalCount;
+      document.getElementById("closedGuaranteedCount").textContent = closedLoans.length;
+      document.getElementById("activeGuaranteedCount").textContent = activeLoans.length;
+      document.getElementById("totalGuaranteedAmt").textContent = fmtINR(totalAmt);
+      document.getElementById("activeGuaranteedBal").textContent = fmtINR(activeBal);
+
+      document.getElementById("fAll").textContent = totalCount;
+      document.getElementById("fClosed").textContent = closedLoans.length;
+      document.getElementById("fActive").textContent = activeLoans.length;
+    }
+
+    function renderGuaranteedLoans() {
+      const container = document.getElementById("guaranteedLoansList");
+      const personId = document.getElementById("personSelect").value;
+
+      if (!personId) {
+        container.innerHTML = '<div class="state-msg">Select a person above to view guarantor loans.</div>';
+        return;
+      }
+
+      const list = currentLoans.filter(l => {
+        const isClosed = String(l.status || "").trim().toUpperCase() === "CLOSED";
+        if (statusFilter === "CLOSED" && !isClosed) return false;
+        if (statusFilter === "ACTIVE" && isClosed) return false;
+        return true;
+      });
+
+      if (!list.length) {
+        container.innerHTML = '<div class="state-msg">No guaranteed loans in this filter.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(l => {
+        const isClosed = String(l.status || "").trim().toUpperCase() === "CLOSED";
+        const bal = isClosed
+          ? 0
+          : (Number(l.pendingAmt) > 0 ? Number(l.pendingAmt) : Math.max(0, (Number(l.loanAmt) || 0) - (Number(l.totalCollected) || 0)));
+
+        return `
+          <div class="loan-card ${isClosed ? "closed" : "active"}">
+            <div class="loan-head">
+              <div>
+                <div class="loan-title">${l.borrowerName || "-"} <span style="font-size:12px;color:var(--text-muted);">(${l.loanId})</span></div>
+                <div class="loan-sub">Loan Amt: ${fmtINR(l.loanAmt)} • Collected: ${fmtINR(l.totalCollected)}</div>
+              </div>
+              <span class="pill ${isClosed ? "closed" : "active"}">${isClosed ? "CLOSED" : (l.status || "ACTIVE")}</span>
+            </div>
+            <div class="loan-foot">
+              <span style="color:${isClosed ? "var(--ok)" : "var(--warn)"};font-weight:700;">
+                ${isClosed ? "Settled / Closed" : `Balance: ${fmtINR(bal)}`}
+              </span>
+              <a class="lookup-link" href="LLU.html?q=${encodeURIComponent(l.loanId)}">Open Lookup &rarr;</a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function onPersonChanged() {
+      const personId = document.getElementById("personSelect").value;
+      const container = document.getElementById("guaranteedLoansList");
+
+      if (!personId) {
+        currentLoans = [];
+        updateSummaryCounts([]);
+        renderGuaranteedLoans();
+        return;
+      }
+
+      container.innerHTML = '<div class="state-msg">Loading guarantor loans...</div>';
+
+      try {
+        const res = await fetch(buildUrl(`?action=guarantor_summary&personId=${encodeURIComponent(personId)}`));
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.loans)) {
+          currentLoans = data.loans;
+          updateSummaryCounts(currentLoans);
+          renderGuaranteedLoans();
+        } else {
+          container.innerHTML = `<div class="state-msg err">${(data && data.error) || "Could not load guarantor loans."}</div>`;
+        }
+      } catch (err) {
+        console.error(err);
+        container.innerHTML = '<div class="state-msg err">Connection error loading guarantor loans.</div>';
+      }
+    }
+
+    async function initPeopleList() {
+      const sel = document.getElementById("personSelect");
+      try {
+        const res = await fetch(buildUrl("?action=people_list"));
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.people)) {
+          peopleList = data.people.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+          renderPersonOptions();
+          return;
+        }
+      } catch (_) {}
+      sel.innerHTML = '<option value="">-- Could not load people list --</option>';
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderWelcome();
+      initPeopleList();
+    });
+  </script>
+</body>
+</html>

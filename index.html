@@ -234,16 +234,16 @@
 
         .db-row-btn {
             width: 100%;
-            background-color: var(--bg-page);
+            background: linear-gradient(135deg, #1b110f 0%, #261613 100%);
             color: var(--text-main);
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 13px 16px;
+            border: 1px solid rgba(200, 75, 49, 0.45);
+            border-radius: 13px;
+            padding: 12px 16px;
             cursor: pointer;
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
+            justify-content: space-between;
+            gap: 12px;
             font-size: 13px;
             font-weight: 700;
             transition: all 0.18s ease;
@@ -253,18 +253,54 @@
             display: none;
         }
 
-        .db-row-btn svg {
-            width: 19px;
-            height: 19px;
-            stroke: #e07a64;
-            stroke-width: 1.8;
-            fill: none;
+        .db-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .db-icon-wrap {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background-color: rgba(200, 75, 49, 0.18);
+            border: 1px solid rgba(224, 122, 100, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
             flex-shrink: 0;
         }
 
+        .db-icon-wrap svg {
+            width: 19px;
+            height: 19px;
+            stroke: #ff9c87;
+            stroke-width: 1.85;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+
+        .db-ext-arrow {
+            width: 16px;
+            height: 16px;
+            stroke: var(--text-muted);
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+            flex-shrink: 0;
+            transition: transform 0.18s ease, stroke 0.18s ease;
+        }
+
         .db-row-btn:hover {
-            background-color: var(--bg-elevated);
-            border-color: var(--accent);
+            background: linear-gradient(135deg, #271714 0%, #331e19 100%);
+            border-color: var(--accent-hover);
+        }
+
+        .db-row-btn:hover .db-ext-arrow {
+            stroke: #ff9c87;
+            transform: translate(2px, -2px);
         }
 
         @media (max-width: 390px) {
@@ -422,17 +458,38 @@
                     </span>
                     <span class="btn-title">Edit Collection<br>Entry</span>
                 </button>
+
+                <!-- Row 4: Guarantor Loans -->
+                <button type="button" class="menu-tile" data-role="admin,partner,staff" onclick="navigateProtected('GLV.html')">
+                    <span class="circle-badge">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"></path>
+                            <circle cx="12" cy="10" r="2.2"></circle>
+                            <path d="M8.8 15.2c.7-1.2 1.8-1.8 3.2-1.8s2.5.6 3.2 1.8"></path>
+                        </svg>
+                    </span>
+                    <span class="btn-title">Guarantor<br>Loans</span>
+                </button>
             </div>
 
             <div class="section-divider" id="dbDivider" data-role="admin"></div>
 
             <button type="button" class="db-row-btn" id="dbBtn" data-role="admin" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
-                <svg viewBox="0 0 24 24">
-                    <rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect>
-                    <line x1="3.5" y1="12" x2="20.5" y2="12"></line>
-                    <line x1="12" y1="4" x2="12" y2="20"></line>
+                <span class="db-left">
+                    <span class="db-icon-wrap">
+                        <svg viewBox="0 0 24 24">
+                            <ellipse cx="12" cy="5.8" rx="6.8" ry="2.6"></ellipse>
+                            <path d="M5.2 5.8v5.8c0 1.44 3.04 2.6 6.8 2.6s6.8-1.16 6.8-2.6V5.8"></path>
+                            <path d="M5.2 11.6v6.2c0 1.44 3.04 2.6 6.8 2.6s6.8-1.16 6.8-2.6v-6.2"></path>
+                            <line x1="15.2" y1="8.3" x2="15.2" y2="19.9"></line>
+                        </svg>
+                    </span>
+                    <span>Starway Database</span>
+                </span>
+                <svg class="db-ext-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 17L17 7"></path>
+                    <path d="M8 7h9v9"></path>
                 </svg>
-                <span>Starway Database</span>
             </button>
         </div>
     </div>
