@@ -54,7 +54,7 @@
     if (p === "pdl.html" || p === "llu.html") {
       return role === "admin" || role === "partner" || role === "staff";
     }
-    if (p === "npe.html") {
+    if (p === "npe.html" || p === "nfe.html") {
       return role === "admin" || role === "staff";
     }
     return role === "admin";

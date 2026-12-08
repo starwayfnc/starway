@@ -298,7 +298,7 @@
     }
 
     .customer-expand-label {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.4px;
       text-transform: uppercase;
@@ -306,7 +306,7 @@
     }
 
     .customer-collapsible {
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .customer-collapsible.collapsed {
@@ -314,18 +314,60 @@
     }
 
     .customer-badges-row {
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
     }
 
-    .kpi-strip {
+    .customer-badges-row .tag {
+      font-size: 11.5px;
+      padding: 4px 10px;
+    }
+
+    .cust-personal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background-color: var(--bg-page);
+      border: 1px solid #2b3648;
+      border-radius: 10px;
+    }
+
+    .cust-personal-grid .lbl {
+      font-size: 11px;
+      letter-spacing: 0.3px;
+      margin-bottom: 3px;
+    }
+
+    .cust-personal-grid .val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .cust-kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .cust-kpi-grid .kpi-box {
+      padding: 9px 10px;
+      border-radius: 10px;
+    }
+
+    .cust-kpi-grid .kpi-lbl {
+      font-size: 10.5px;
+      margin-bottom: 3px;
+    }
+
+    .cust-kpi-grid .kpi-val {
+      font-size: 16px;
+      font-weight: 800;
     }
 
     .loan-kpi-grid {
@@ -374,6 +416,17 @@
       font-size: 13px;
       font-weight: 700;
       color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+    }
+
+    .kpi-sub {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #4ade80;
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -489,6 +542,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px 10px;
+      margin-bottom: 10px;
     }
 
     .lbl {
@@ -682,6 +736,31 @@
         padding: 5px 8px;
       }
 
+      .cust-personal-grid {
+        padding: 9px 10px;
+        gap: 10px 10px;
+      }
+
+      .cust-personal-grid .val {
+        font-size: 14px;
+      }
+
+      .cust-kpi-grid {
+        gap: 6px;
+      }
+
+      .cust-kpi-grid .kpi-box {
+        padding: 8px 8px;
+      }
+
+      .cust-kpi-grid .kpi-lbl {
+        font-size: 10px;
+      }
+
+      .cust-kpi-grid .kpi-val {
+        font-size: 14.5px;
+      }
+
       .loan-kpi-grid {
         gap: 5px;
       }
@@ -696,6 +775,10 @@
 
       .kpi-val {
         font-size: 12px;
+      }
+
+      .kpi-sub {
+        font-size: 10px;
       }
 
       table {
@@ -862,12 +945,13 @@
       return Math.round(Number(num) || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
     }
 
-    function formatAadhaarDisplay(rawVal) {
+    function formatLast4Display(rawVal) {
       const str = String(rawVal || "").trim();
       if (!str || str === "-" || str === "[Aadhaar Redacted]") return "-";
-      if (/^X+\s+X+\s+\d{4}$/i.test(str)) return str;
       const digits = str.replace(/\D/g, "");
-      return digits.length >= 4 ? `XXXX XXXX ${digits.slice(-4)}` : str;
+      if (digits.length >= 4) return digits.slice(-4);
+      const tailMatch = str.match(/(\d{1,4})$/);
+      return tailMatch ? tailMatch[1] : "-";
     }
 
     function buildDueText(loan, customerName) {
@@ -926,6 +1010,17 @@
       const d = parseValidDate(val);
       if (!d) return val ? String(val) : "-";
       return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function fmtDobWithAge(val) {
+      const d = parseValidDate(val);
+      if (!d) return val ? String(val) : "-";
+      const today = new Date();
+      let age = today.getFullYear() - d.getFullYear();
+      const m = today.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--;
+      const ageStr = (age >= 0 && age <= 120) ? ` (${age} yrs)` : "";
+      return `${fmtDate(d)}${ageStr}`;
     }
 
     function fmtCompactDateWithDay(val) {
@@ -1076,11 +1171,18 @@
       return latestPaymentDate || explicitClose;
     }
 
-    function resolveLatestPaymentDate(payments) {
+    function resolveLatestPaymentEntry(payments) {
       let latest = null;
       (payments || []).forEach(p => {
         const pd = parseValidDate(p.cltnDate);
-        if (pd && (!latest || pd.getTime() > latest.getTime())) latest = pd;
+        if (!pd) return;
+        if (!latest || pd.getTime() >= latest.date.getTime()) {
+          latest = {
+            date: pd,
+            amtRcvd: Number(p.amtRcvd) || 0,
+            remarks: String(p.remarks || "").trim()
+          };
+        }
       });
       return latest;
     }
@@ -1335,15 +1437,15 @@
       if (typeof customer.score === "number" && !isNaN(customer.score) && customer.rank) {
         const r = String(customer.rank).toUpperCase();
         const badgeCls = r === "A" ? "tag-rank-a" : r === "B" ? "tag-rank-b" : r === "C" ? "tag-rank-c" : "tag-rank-d";
-        return { score: customer.score, rank: r, badgeCls, reason: "Stored in People sheet" };
+        return { score: customer.score, rank: r, badgeCls };
       }
 
       const isBlacklisted = String(customer.status || "").trim().toUpperCase().includes("BLACK");
       if (isBlacklisted) {
-        return { score: 0, rank: "D", badgeCls: "tag-rank-d", reason: "Black Listed" };
+        return { score: 0, rank: "D", badgeCls: "tag-rank-d" };
       }
       if (!orderedLoans.length) {
-        return { score: 65, rank: "B", badgeCls: "tag-rank-b", reason: "No loans yet" };
+        return { score: 65, rank: "B", badgeCls: "tag-rank-b" };
       }
 
       let totalPaymentPoints = 0;
@@ -1381,12 +1483,7 @@
       else if (rawScore >= 40) { rank = "C"; badgeCls = "tag-rank-c"; }
       else { rank = "D"; badgeCls = "tag-rank-d"; }
 
-      return {
-        score: rawScore,
-        rank,
-        badgeCls,
-        reason: scoredPaymentsCount > 0 ? `Avg ${avgPts.toFixed(1)} pts (${scoredPaymentsCount} pmts)` : "Loan history"
-      };
+      return { score: rawScore, rank, badgeCls };
     }
 
     async function getPeopleForNicknameSearch() {
@@ -1561,6 +1658,7 @@
       const activeCount = chronologicalLoans.filter(l => String(l.status || "").trim().toUpperCase() !== "CLOSED").length;
       const closedCount = chronologicalLoans.length - activeCount;
 
+      const totalLoansCount = s.totalLoans ?? chronologicalLoans.length;
       const totalGiven = Number(s.totalLoanGiven) || chronologicalLoans.reduce((sum, l) => sum + (Number(l.loanAmt) || 0), 0);
       const totalReceived = Number(s.totalReceived) || chronologicalLoans.reduce((sum, l) => sum + (Number(l.totalReceived) || 0), 0);
       const totalBalance = chronologicalLoans.reduce((sum, l) => sum + resolveLoanTotalBalance(l), 0);
@@ -1572,7 +1670,7 @@
       const telHref = buildTelHref(rawPhone);
       const waDisplayNum = (rawWa && rawWa !== "-") ? rawWa : rawPhone;
       const waHref = buildWaHref(waDisplayNum);
-      const aadhaarDisplay = formatAadhaarDisplay(c.aadhaar || c.aadhaarId || c.aadhar);
+      const last4Display = formatLast4Display(c.aadhaar || c.aadhaarId || c.aadhar);
 
       const whitePhoneSvg = `<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z"/></svg>`;
       const whiteWaSvg = `<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.16 1.6 5.97L0 24l6.25-1.64a11.9 11.9 0 0 0 5.79 1.48h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.47-8.42zM12.05 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.71.97.99-3.62-.24-.37a9.84 9.84 0 0 1-1.51-5.22c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.85-9.9 9.85zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.5s1.07 2.9 1.22 3.1c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
@@ -1630,41 +1728,41 @@
               ${totalPendingFine > 0 ? `<span class="tag tag-amber">PENDING FINE: ₹${fmtNum(totalPendingFine)}</span>` : ""}
             </div>
 
-            <div class="kpi-strip">
-              <div class="kpi-box">
-                <div class="kpi-lbl">Loans</div>
-                <div class="kpi-val">${esc(s.totalLoans ?? chronologicalLoans.length)}</div>
+            <div class="cust-personal-grid">
+              <div>
+                <div class="lbl">Joined Date</div>
+                <div class="val">${esc(fmtDate(c.joinDate))}</div>
               </div>
-              <div class="kpi-box">
-                <div class="kpi-lbl">Given</div>
-                <div class="kpi-val info">${fmtNum(totalGiven)}</div>
+              <div>
+                <div class="lbl">Date of Birth &amp; Age</div>
+                <div class="val">${esc(fmtDobWithAge(c.dob))}</div>
               </div>
-              <div class="kpi-box">
-                <div class="kpi-lbl">Collected</div>
-                <div class="kpi-val ok">${fmtNum(totalReceived)}</div>
-              </div>
-              <div class="kpi-box balance-box">
-                <div class="kpi-lbl">Balance</div>
-                <div class="kpi-val ${totalBalance > 0 ? "err" : "ok"}">${fmtNum(totalBalance)}</div>
-              </div>
-              <div class="kpi-box ${totalPendingFine > 0 ? "fine-alert" : ""}">
-                <div class="kpi-lbl">Pending Fine</div>
-                <div class="kpi-val ${totalPendingFine > 0 ? "warn" : "ok"}">${fmtNum(totalPendingFine)}</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-lbl">Joined</div>
-                <div class="kpi-val">${esc(fmtDate(c.joinDate))}</div>
+              <div style="grid-column: 1 / -1;">
+                <div class="lbl">Last 4 Digits</div>
+                <div class="val">${esc(last4Display)}</div>
               </div>
             </div>
 
-            <div class="meta-grid-2">
-              <div>
-                <div class="lbl">Score Basis</div>
-                <div class="val">${esc(scoreInfo.reason)}</div>
+            <div class="cust-kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-lbl">Total Loans</div>
+                <div class="kpi-val">${esc(totalLoansCount)}</div>
               </div>
-              <div>
-                <div class="lbl">Aadhaar</div>
-                <div class="val">${esc(aadhaarDisplay)}</div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Given</div>
+                <div class="kpi-val info">₹${fmtNum(totalGiven)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Collected</div>
+                <div class="kpi-val ok">₹${fmtNum(totalReceived)}</div>
+              </div>
+              <div class="kpi-box balance-box">
+                <div class="kpi-lbl">Balance</div>
+                <div class="kpi-val ${totalBalance > 0 ? "err" : "ok"}">₹${fmtNum(totalBalance)}</div>
+              </div>
+              <div class="kpi-box ${totalPendingFine > 0 ? "fine-alert" : ""}">
+                <div class="kpi-lbl">Pending Fine</div>
+                <div class="kpi-val ${totalPendingFine > 0 ? "warn" : "ok"}">₹${fmtNum(totalPendingFine)}</div>
               </div>
             </div>
           </div>
@@ -1683,7 +1781,7 @@
         const firstDueDate = resolveFirstCollectionDate(loan);
         const expectedCloseDate = resolveExpectedCloseDate(loan, firstDueDate);
         const closedDate = isLoanClosed ? resolveLoanClosedDate(loan) : null;
-        const latestPayDate = resolveLatestPaymentDate(payments);
+        const latestPay = resolveLatestPaymentEntry(payments);
         const loanTotalBalance = resolveLoanTotalBalance(loan);
         const loanPending = resolveLoanPendingBalance(loan);
         const loanPendingFine = Math.max(0, Number(loan.pendingFine) || 0);
@@ -1727,26 +1825,22 @@
             </div>
           `;
 
-        const secondaryMetaHtml = isLoanClosed
-          ? (tenure.discount
-              ? `
-                <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
-                <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-                <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-                <div><div class="lbl">Discount</div><div class="val">${fmtNum(tenure.discount.amount)}</div></div>
-              `
-              : `
-                <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
-                <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-                <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-                <div><div class="lbl">Last Col.</div><div class="val">${esc(fmtDate(latestPayDate))}</div></div>
-              `)
+        const lastColSubText = latestPay
+          ? `₹${fmtNum(latestPay.amtRcvd)} • ${latestPay.remarks || "-"}`
+          : "No payments";
+
+        const secondaryMetaHtml = (isLoanClosed && tenure.discount)
+          ? `
+            <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+            <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
+            <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+            <div><div class="lbl">Discount</div><div class="val">${fmtNum(tenure.discount.amount)}</div></div>
+          `
           : `
-              <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
-              <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-              <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-              <div><div class="lbl">Last Col.</div><div class="val">${esc(fmtDate(latestPayDate))}</div></div>
-            `;
+            <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+            <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
+            <div style="grid-column: 1 / -1;"><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+          `;
 
         html += `
           <div class="card ${extraCardClasses}">
@@ -1821,8 +1915,9 @@
                 <div class="kpi-val ${loanPendingFine > 0 ? "warn" : "ok"}">${fmtNum(loanPendingFine)}</div>
               </div>
               <div class="kpi-box">
-                <div class="kpi-lbl">Aadhaar</div>
-                <div class="kpi-val">${esc(aadhaarDisplay)}</div>
+                <div class="kpi-lbl">Last Col.${esc(latestPay ? getDayTag(latestPay.date) : "")}</div>
+                <div class="kpi-val">${esc(latestPay ? fmtDate(latestPay.date) : "-")}</div>
+                <div class="kpi-sub">${esc(lastColSubText)}</div>
               </div>
             </div>
 
