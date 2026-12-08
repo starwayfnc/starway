@@ -72,51 +72,6 @@
       border: 1px solid var(--border-subtle);
     }
 
-    .penalty-card {
-      padding: 16px 20px;
-      border-color: rgba(251, 191, 36, 0.45);
-    }
-
-    .penalty-title-wrap {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--warn);
-    }
-
-    .penalty-total-pill {
-      background-color: rgba(251, 191, 36, 0.14);
-      color: var(--warn);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 12px;
-    }
-
-    .wa-row.PENALTY {
-      background-color: rgba(251, 191, 36, 0.1);
-      border: 1.5px solid rgba(251, 191, 36, 0.65);
-      color: #fef3c7;
-    }
-
-    .wa-row.PENALTY .row-sub {
-      color: #fde68a;
-    }
-
-    .pill-PENALTY {
-      background: var(--warn);
-      color: #18181b;
-    }
-
-    .pill-DAY4 {
-      background: #fb923c;
-      color: #18181b;
-    }
-
     .sw-refresh-btn {
       display: inline-flex;
       align-items: center;
@@ -153,13 +108,96 @@
       fill: none;
     }
 
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px;
+      margin-top: 12px;
+      margin-bottom: 10px;
+    }
+
+    .mode-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mode-switch-btn:hover {
+      color: var(--text-main);
+      background-color: var(--bg-elevated);
+    }
+
+    .mode-switch-btn.active.penalty-mode {
+      background-color: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .mode-switch-btn.active.reminders-mode {
+      background-color: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
+    }
+
+    .mode-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .mode-switch-btn.active.reminders-mode .mode-pill {
+      background-color: rgba(11, 19, 32, 0.18);
+      color: #0b1320;
+    }
+
+    .penalty-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background-color: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--warn);
+    }
+
+    .penalty-total-pill {
+      background-color: rgba(251, 191, 36, 0.16);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
     .filter-row {
       display: flex;
       flex-wrap: nowrap;
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-top: 8px;
       margin-bottom: 10px;
     }
 
@@ -237,6 +275,21 @@
       border: 1px solid var(--border-subtle);
     }
 
+    .wa-row.PENALTY {
+      background-color: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+    }
+
+    .wa-row.PENALTY.NEW_PENALTY {
+      background-color: rgba(251, 191, 36, 0.14);
+      border: 1.5px solid var(--warn);
+    }
+
+    .wa-row.PENALTY .row-sub {
+      color: #fde68a;
+    }
+
     .wa-row.TODAY {
       background-color: #102a33;
       border: 1.5px solid var(--accent);
@@ -291,6 +344,9 @@
       letter-spacing: 0.3px;
     }
 
+    .pill-NEW { background: var(--warn); color: #18181b; }
+    .pill-PENALTY { background: rgba(251, 191, 36, 0.2); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .pill-DAY4 { background: #fb923c; color: #18181b; }
     .pill-TODAY { background: var(--accent); color: #0b1320; }
     .pill-TOMORROW { background: #eab308; color: #18181b; }
     .pill-OVERDUE { background: var(--danger); color: #ffffff; }
@@ -447,29 +503,12 @@
     @media (max-width: 460px) {
       body { padding: 12px 10px; }
       .card { padding: 16px 14px; }
-      .collapsible-card, .penalty-card { padding: 12px 14px; }
+      .collapsible-card { padding: 12px 14px; }
       .chip { padding: 5px 8px; font-size: 10.5px; }
     }
   </style>
 </head>
 <body>
-
-<div class="card penalty-card">
-  <button type="button" class="collapse-header" onclick="togglePenaltyCard()">
-    <span class="penalty-title-wrap">
-      <span>Due Penalty</span>
-      <span class="count-badge" id="cnt-PENALTY">0</span>
-      <span class="penalty-total-pill" id="total-PENALTY">₹0</span>
-    </span>
-    <span class="chevron" id="penaltyChevron" style="color:var(--warn);">&#9650;</span>
-  </button>
-
-  <div id="penaltyBody" class="collapsible-body open" style="border-top-color:rgba(251, 191, 36, 0.25);">
-    <div id="penaltyList" class="wa-list">
-      <div class="state-msg">No pending penalties right now.</div>
-    </div>
-  </div>
-</div>
 
 <div class="card">
   <div class="welcome-banner" id="welcomeBanner"></div>
@@ -498,7 +537,24 @@
     </div>
   </div>
 
-  <div class="filter-row" role="group" aria-label="Filter reminder sections">
+  <!-- Primary View Toggle: Defaults to Due Penalty (newly added penalties first) -->
+  <div class="mode-switch" role="tablist" aria-label="Switch between Penalties and Reminders">
+    <button type="button" id="btnModePenalty" class="mode-switch-btn active penalty-mode" onclick="setActiveView('PENALTY')">
+      <span>Due Penalty</span>
+      <span class="mode-pill" id="cnt-PENALTY">0</span>
+    </button>
+    <button type="button" id="btnModeReminders" class="mode-switch-btn reminders-mode" onclick="setActiveView('REMINDERS')">
+      <span>Due Reminders</span>
+      <span class="mode-pill" id="cnt-DUE-TAB">0</span>
+    </button>
+  </div>
+
+  <div id="penaltySummaryBar" class="penalty-summary-bar">
+    <span id="newPenaltySummary">Pending Fines</span>
+    <span class="penalty-total-pill" id="total-PENALTY">Total: ₹0</span>
+  </div>
+
+  <div id="reminderFilterRow" class="filter-row" role="group" aria-label="Filter reminder sections" style="display:none;">
     <button type="button" class="chip active" data-cat="ALL" onclick="setCategory('ALL', this)">All (<span id="cnt-ALL">0</span>)</button>
     <button type="button" class="chip" data-cat="TODAY" onclick="setCategory('TODAY', this)"><i class="dot" style="background:#00bcd4;"></i> Today (<span id="cnt-TODAY">0</span>)</button>
     <button type="button" class="chip" data-cat="TOMORROW" onclick="setCategory('TOMORROW', this)"><i class="dot" style="background:#eab308;"></i> Tomorrow (<span id="cnt-TOMORROW">0</span>)</button>
@@ -507,7 +563,11 @@
 
   <input type="text" id="searchBox" class="search-input" placeholder="Search Loan ID, Customer Name, or Nickname..." oninput="renderLists()">
 
-  <div id="dueList" class="wa-list">
+  <div id="penaltyList" class="wa-list">
+    <div class="state-msg">Loading penalties from WA Msg...</div>
+  </div>
+
+  <div id="dueList" class="wa-list" style="display:none;">
     <div class="state-msg">Loading reminders from WA Msg...</div>
   </div>
 </div>
@@ -533,8 +593,9 @@
 
   let allItems = [];
   let penaltyItems = [];
+  let latestPenaltyDate = "";
+  let activeView = "PENALTY"; // "PENALTY" | "REMINDERS"
   let activeCategory = "ALL";
-  let isPenaltyExpanded = true;
   let isOtherExpanded = false;
   const sentTodayKey = "wam_sent_" + new Date().toISOString().split("T")[0];
   const sentSet = new Set(JSON.parse(localStorage.getItem(sentTodayKey) || "[]"));
@@ -606,19 +667,23 @@
     el.textContent = displayName ? `Welcome ${displayName}` : "";
   }
 
+  function setActiveView(view) {
+    activeView = view;
+    const isPen = view === "PENALTY";
+    document.getElementById("btnModePenalty").classList.toggle("active", isPen);
+    document.getElementById("btnModeReminders").classList.toggle("active", !isPen);
+    document.getElementById("penaltySummaryBar").style.display = isPen ? "flex" : "none";
+    document.getElementById("penaltyList").style.display = isPen ? "flex" : "none";
+    document.getElementById("reminderFilterRow").style.display = !isPen ? "flex" : "none";
+    document.getElementById("dueList").style.display = !isPen ? "flex" : "none";
+    renderLists();
+  }
+
   function setCategory(cat, btn) {
     activeCategory = cat;
     document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
     btn.classList.add("active");
     renderLists();
-  }
-
-  function togglePenaltyCard(forceState) {
-    isPenaltyExpanded = typeof forceState === "boolean" ? forceState : !isPenaltyExpanded;
-    const body = document.getElementById("penaltyBody");
-    const chevron = document.getElementById("penaltyChevron");
-    body.classList.toggle("open", isPenaltyExpanded);
-    chevron.innerHTML = isPenaltyExpanded ? "&#9650;" : "&#9660;";
   }
 
   function toggleOtherCard(forceState) {
@@ -675,6 +740,7 @@
     const dueItems = allItems.filter(i => i.category === "TODAY" || i.category === "TOMORROW" || i.category === "OVERDUE");
     const counts = {
       ALL: dueItems.length,
+      "DUE-TAB": dueItems.length,
       TODAY: 0,
       TOMORROW: 0,
       OVERDUE: 0,
@@ -694,7 +760,15 @@
     const totalFine = penaltyItems.reduce((sum, p) => sum + (Number(p.pendingFine) || 0), 0);
     const totalEl = document.getElementById("total-PENALTY");
     if (totalEl) {
-      totalEl.textContent = `₹${formatCleanNumber(totalFine)}`;
+      totalEl.textContent = `Total: ₹${formatCleanNumber(totalFine)}`;
+    }
+
+    const newCount = penaltyItems.filter(p => Boolean(p.isNewPenalty)).length;
+    const summaryEl = document.getElementById("newPenaltySummary");
+    if (summaryEl) {
+      summaryEl.textContent = newCount > 0
+        ? `${newCount} Newly Added${latestPenaltyDate ? " (" + latestPenaltyDate + ")" : ""} • Shown First`
+        : "Sorted by highest pending fine";
     }
   }
 
@@ -704,11 +778,18 @@
     const dueContainer = document.getElementById("dueList");
     const otherContainer = document.getElementById("otherList");
 
-    const filteredPenalties = penaltyItems.filter(p => {
-      if (!query) return true;
-      const hay = `${p.loanId || ""} ${p.name || ""}`.toLowerCase();
-      return hay.includes(query);
-    });
+    const filteredPenalties = penaltyItems
+      .filter(p => {
+        if (!query) return true;
+        const hay = `${p.loanId || ""} ${p.name || ""}`.toLowerCase();
+        return hay.includes(query);
+      })
+      .sort((a, b) => {
+        const aNew = Boolean(a.isNewPenalty);
+        const bNew = Boolean(b.isNewPenalty);
+        if (aNew !== bNew) return aNew ? -1 : 1;
+        return (Number(b.pendingFine) || 0) - (Number(a.pendingFine) || 0);
+      });
 
     if (!filteredPenalties.length) {
       penaltyContainer.innerHTML = `<div class="state-msg">${query ? "No matching pending penalties." : "No pending penalties right now."}</div>`;
@@ -722,17 +803,19 @@
         const fineStr = p.displayFine || formatCleanNumber(p.pendingFine);
         const totalStr = p.displayTotal || formatCleanNumber((Number(p.pendingFine) || 0) + (Number(p.baseDueAmt) || 0));
         const drawerId = `prev-pen-${p.loanId}-${idx}`;
+        const isNew = Boolean(p.isNewPenalty);
 
         return `
-          <div class="wa-row PENALTY">
+          <div class="wa-row PENALTY ${isNew ? "NEW_PENALTY" : ""}">
             <div class="row-main">
               <div class="row-title">
                 <span class="loan-tag">${p.loanId}</span>
                 <span>${p.name}</span>
+                ${isNew ? '<span class="status-pill pill-NEW">New</span>' : ""}
                 <span class="status-pill pill-PENALTY">Fine ₹${fineStr}</span>
               </div>
               <div class="row-sub">
-                Pending Fine: ₹${fineStr} • Total Pending: ₹${totalStr}
+                Pending Fine: ₹${fineStr} • Total Pending: ₹${totalStr}${p.penaltyDate ? ` • Date: ${p.penaltyDate}` : ""}
               </div>
               <div id="${drawerId}" class="msg-preview-drawer">${msg}</div>
             </div>
@@ -879,37 +962,46 @@
         pendingFine: Number(i.pendingFine) || 0,
         baseDueAmt: Number(i.baseDueAmt) || 0,
         displayFine: formatCleanNumber(i.pendingFine),
-        displayTotal: i.displayAmt || formatCleanNumber(i.pendingFine)
+        displayTotal: i.displayAmt || formatCleanNumber(i.pendingFine),
+        isNewPenalty: false
       }));
   }
 
   function fetchWaList(forceRefresh) {
     const dueContainer = document.getElementById("dueList");
+    const penaltyContainer = document.getElementById("penaltyList");
     if (forceRefresh) {
       dueContainer.innerHTML = '<div class="state-msg">Refreshing WA Msg data...</div>';
+      penaltyContainer.innerHTML = '<div class="state-msg">Refreshing penalties...</div>';
     }
 
     fetch(buildApiUrl("?action=wamsg"))
       .then(res => res.json())
       .then(data => {
         if (!data.ok) {
-          dueContainer.innerHTML = `<div class="state-msg" style="color:#fb7185;">${data.error || "Failed to load WA Msg"}</div>`;
+          const errHtml = `<div class="state-msg" style="color:#fb7185;">${data.error || "Failed to load WA Msg"}</div>`;
+          dueContainer.innerHTML = errHtml;
+          penaltyContainer.innerHTML = errHtml;
           return;
         }
         allItems = data.items || [];
         penaltyItems = Array.isArray(data.duePenalties)
           ? data.duePenalties
           : derivePenaltyItemsFallback(allItems);
+        latestPenaltyDate = data.latestPenaltyDate || "";
 
         localStorage.setItem("wam_cached_items", JSON.stringify(allItems));
         localStorage.setItem("wam_cached_penalties", JSON.stringify(penaltyItems));
+        localStorage.setItem("wam_cached_latest_pen_date", latestPenaltyDate);
         updateCounts();
         renderLists();
       })
       .catch(err => {
         console.error(err);
-        if (!allItems.length) {
-          dueContainer.innerHTML = '<div class="state-msg" style="color:#fb7185;">Connection error. Please try again.</div>';
+        if (!allItems.length && !penaltyItems.length) {
+          const connErr = '<div class="state-msg" style="color:#fb7185;">Connection error. Please try again.</div>';
+          dueContainer.innerHTML = connErr;
+          penaltyContainer.innerHTML = connErr;
         }
       });
   }
@@ -919,6 +1011,7 @@
 
     const cached = localStorage.getItem("wam_cached_items");
     const cachedPen = localStorage.getItem("wam_cached_penalties");
+    latestPenaltyDate = localStorage.getItem("wam_cached_latest_pen_date") || "";
     if (cached) {
       try {
         allItems = JSON.parse(cached);

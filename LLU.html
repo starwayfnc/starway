@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loan &amp; Customer Lookup - Starway</title>
+  <title>Loan &amp; Customer Lookup</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon" />
   <script src="auth.js"></script>
   <link rel="stylesheet" href="header.css" />
   <style>
     :root {
-      --bg-page: #0c0908;
-      --bg-card: #1a1210;
-      --bg-elevated: #261a17;
-      --border-subtle: #33221d;
-      --accent: #c84b31;
-      --accent-hover: #e05a3e;
-      --cyan: #22d3ee;
-      --text-main: #f8fafc;
-      --text-muted: #b8a39b;
-      --ok: #4ade80;
-      --warn: #fbbf24;
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --wa-green: #25d366;
+      --wa-green-hover: #4ade80;
       --danger: #f43f5e;
+      --warn: #fbbf24;
       --page-max-width: 480px;
     }
 
@@ -30,10 +30,12 @@
 
     body {
       margin: 0;
-      padding: 20px 16px;
+      padding: 24px 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg-page);
       color: var(--text-main);
+      line-height: 1.35;
+      font-size: 14px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
@@ -45,373 +47,697 @@
       max-width: var(--page-max-width);
     }
 
-    .card {
+    .panel {
       background-color: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 18px;
-      padding: 18px;
+      border-radius: 16px;
+      padding: 20px;
       margin-bottom: 12px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
 
-    .greeting {
+    .top-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      min-height: 24px;
+    }
+
+    .top-meta-row .welcome-banner {
+      margin-bottom: 0;
+    }
+
+    .today-badge {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 10px;
+      color: var(--accent);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .search-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
       gap: 8px;
-      margin-top: 12px;
     }
 
-    .search-input {
-      flex: 1;
+    input {
+      width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-subtle);
       background-color: var(--bg-page);
       color: var(--text-main);
-      font-size: 13.5px;
+      font-size: 14px;
     }
 
-    .search-input:focus {
+    input::placeholder {
+      color: #64748b;
+    }
+
+    input:focus {
       outline: none;
-      border-color: var(--cyan);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
     }
 
-    .btn-primary {
-      padding: 10px 16px;
-      border-radius: 10px;
+    button {
+      padding: 10px 14px;
       border: none;
-      background-color: var(--cyan);
-      color: #081216;
-      font-weight: 800;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .btn-secondary {
-      padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-page);
-      color: var(--text-main);
+      background-color: var(--accent);
+      color: #0b1320;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 13.5px;
       cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
     }
 
-    .status-msg {
+    button:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button.btn-secondary {
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
+
+    button.btn-secondary:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    .status {
       margin-top: 10px;
-      font-size: 12.5px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .err { color: var(--danger); }
+    .ok { color: #4ade80; }
+    .info { color: var(--accent); }
+    .warn { color: #fbbf24; }
+    .muted { color: var(--text-muted); }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .card.highlight {
+      border-color: var(--accent);
+    }
+
+    .customer-card {
+      background-color: #192231;
+      border-color: #2e4361;
+      border-top: 3px solid var(--accent);
+    }
+
+    .customer-card.blacklisted {
+      background-color: #26141a;
+      border: 2px solid var(--danger);
+    }
+
+    .blacklist-banner {
+      background-color: #dc2626;
+      color: #ffffff;
       font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
       text-align: center;
     }
 
-    .ok { color: var(--ok); }
-    .warn { color: var(--warn); }
-    .err { color: var(--danger); }
-
-    .customer-card {
-      border-color: rgba(34, 211, 238, 0.35);
-    }
-
-    .cust-top {
+    .customer-top-row {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    .cust-name {
-      font-size: 17px;
+    .customer-title-block {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .customer-name {
+      margin: 0;
+      font-size: 18.5px;
       font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .cust-id-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
+    .cust-id-inline {
       font-size: 11px;
-      font-weight: 800;
-      background-color: rgba(34, 211, 238, 0.14);
-      color: var(--cyan);
-      margin-left: 6px;
+      font-weight: 700;
+      color: var(--accent);
+      background-color: var(--bg-page);
+      border: 1px solid #2e4c6d;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
     }
 
-    .intro-box {
+    .customer-nick {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .intro-kpi-box {
+      flex: 0 0 auto;
       background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
+      border: 1px solid #2e4361;
+      border-radius: 8px;
       padding: 6px 10px;
-      text-align: right;
-      font-size: 11.5px;
+      text-align: left;
+      min-width: 118px;
+      max-width: 155px;
+    }
+
+    .intro-kpi-box .kpi-lbl {
+      color: #7dd3fc;
+    }
+
+    .customer-summary-head {
+      cursor: pointer;
     }
 
     .contact-row {
+      margin-top: 6px;
       display: flex;
-      gap: 8px;
       flex-wrap: wrap;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .contact-link, .contact-static {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #15191e;
+      border: 1px solid #2b323b;
+      padding: 5px 10px;
+      border-radius: 7px;
+      text-decoration: none;
+      color: #f8fafc;
+    }
+
+    .contact-link svg, .contact-static svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .contact-link:hover { border-color: #38bdf8; color: #38bdf8; }
+    .contact-link.wa-link { border-color: #1f6e43; color: #4ade80; }
+    .contact-link.wa-link:hover { border-color: #25D366; color: #86efac; }
+    .contact-static { color: #94a3b8; }
+
+    .customer-address {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+
+    .customer-expand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #2b3648;
+      cursor: pointer;
+    }
+
+    .customer-expand-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .customer-collapsible {
+      margin-top: 10px;
+    }
+
+    .customer-collapsible.collapsed {
+      display: none;
+    }
+
+    .customer-badges-row {
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
       margin-bottom: 10px;
     }
 
-    .contact-chip {
-      padding: 6px 10px;
-      border-radius: 9px;
+    .loan-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-box {
       background-color: var(--bg-page);
       border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 7px;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .kpi-box.featured-date {
+      border-color: #2e4c6d;
+    }
+
+    .kpi-box.fine-alert {
+      border-color: rgba(251, 191, 36, 0.55);
+      background-color: rgba(251, 191, 36, 0.08);
+    }
+
+    .kpi-box.balance-box {
+      border-color: rgba(0, 188, 212, 0.45);
+    }
+
+    .kpi-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+    }
+
+    .kpi-val {
+      font-size: 13px;
+      font-weight: 700;
       color: var(--text-main);
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
     }
 
-    .addr-line {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-    }
-
-    .details-toggle-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-subtle);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--cyan);
-    }
-
-    .details-panel {
-      display: none;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border-subtle);
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .details-panel.open {
-      display: block;
-    }
-
-    .loan-card {
-      border-color: rgba(74, 222, 128, 0.35);
-    }
-
-    .loan-head {
+    .due-callout-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      background-color: var(--bg-page);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 8px;
+      padding: 7px 10px;
       margin-bottom: 10px;
     }
 
-    .loan-id-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--cyan);
+    .due-callout-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.3;
     }
 
-    .badges-row {
+    .due-callout-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #fbbf24;
+      margin-top: 1px;
+    }
+
+    .copy-due-btn {
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 7px;
+      background-color: var(--bg-elevated);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-due-btn:hover {
+      background-color: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+    }
+
+    .card.loan-active {
+      background-color: #14201b;
+      border-color: #244736;
+      border-left: 4px solid #22c55e;
+    }
+
+    .card.loan-closed {
+      background-color: #1b1f26;
+      border-color: var(--border-subtle);
+      border-left: 4px solid #64748b;
+    }
+
+    .card-top {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .badges {
+      display: flex;
+      gap: 5px;
       flex-wrap: wrap;
       align-items: center;
     }
 
-    .badge {
-      padding: 3px 8px;
+    .tag {
+      background-color: var(--bg-page);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 7px;
       border-radius: 999px;
       font-size: 10.5px;
-      font-weight: 800;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-page);
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
     }
 
-    .badge-active { color: var(--ok); border-color: rgba(74, 222, 128, 0.45); }
-    .badge-fine { color: var(--warn); border-color: rgba(251, 191, 36, 0.45); }
+    .tag-active { color: #4ade80; border-color: #245c38; }
+    .tag-closed { color: #cbd5e1; border-color: #475569; }
+    .tag-seq { color: #7dd3fc; border-color: #2b4c6b; }
+    .tag-rank-a { color: #4ade80; border-color: #245c38; }
+    .tag-rank-b { color: #7dd3fc; border-color: #2b4c6b; }
+    .tag-rank-c { color: #fbbf24; border-color: #6b4f1d; }
+    .tag-rank-d { color: #fca5a5; border-color: #7f2727; }
+    .tag-amber { color: #fbbf24; border-color: #6b4f1d; }
+    .tag-pink { color: #e9d5ff; border-color: #5b3878; }
+    .tag-red { color: #fca5a5; border-color: #7f2727; }
+    .tag-black { background-color: #dc2626; color: #ffffff; border: none; }
 
-    .due-summary-banner {
+    .meta-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 10px;
+    }
+
+    .lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .match-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .match-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       padding: 10px 12px;
-      border-radius: 12px;
-      background-color: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .due-summary-main {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .due-summary-sub {
-      font-size: 11.5px;
-      color: var(--warn);
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .copy-due-btn {
-      padding: 6px 11px;
-      border-radius: 8px;
-      border: 1px solid rgba(251, 191, 36, 0.5);
-      background-color: var(--bg-page);
-      color: var(--warn);
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .copy-due-btn:hover {
-      background-color: rgba(251, 191, 36, 0.16);
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .stat-box {
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 11px;
-      padding: 8px 9px;
-      min-width: 0;
-    }
-
-    .stat-box.highlight-balance {
-      border-color: rgba(34, 211, 238, 0.55);
-    }
-
-    .stat-box.highlight-fine {
-      border-color: rgba(251, 191, 36, 0.55);
-      background-color: rgba(251, 191, 36, 0.06);
-    }
-
-    .stat-lbl {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .stat-val {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--text-main);
-      margin-top: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .meta-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px 14px;
-      font-size: 12px;
-      padding: 10px 0;
-      border-top: 1px solid var(--border-subtle);
-      border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 10px;
-    }
-
-    .meta-lbl {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--text-muted);
-      text-transform: uppercase;
-    }
-
-    .meta-val {
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .pmt-toggle-btn {
-      width: 100%;
-      padding: 8px 10px;
       border-radius: 10px;
-      border: 1px solid var(--border-subtle);
       background-color: var(--bg-page);
-      color: var(--cyan);
-      font-size: 12px;
-      font-weight: 800;
+      border: 1px solid var(--border-subtle);
       cursor: pointer;
+      flex-wrap: wrap;
+      transition: all 0.15s ease;
+    }
+
+    .match-item:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+    }
+
+    .match-item.match-black {
+      border-color: var(--danger);
+      background-color: #26141a;
+    }
+
+    .match-main {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .match-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .collections-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
     }
 
-    .pmt-list {
-      display: none;
-      margin-top: 8px;
+    .collections-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .toggle-btn {
+      padding: 6px 11px;
       font-size: 12px;
-    }
-
-    .pmt-list.open {
-      display: block;
-    }
-
-    .pmt-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 4px;
-      border-bottom: 1px dashed var(--border-subtle);
-    }
-
-    .multi-item {
-      padding: 10px;
-      border-radius: 10px;
       background-color: var(--bg-page);
+      color: var(--text-main);
       border: 1px solid var(--border-subtle);
-      margin-bottom: 8px;
-      cursor: pointer;
+      border-radius: 8px;
     }
 
-    .multi-item:hover {
-      border-color: var(--cyan);
+    .toggle-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .payments-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    .payments-wrap.collapsed {
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      background-color: var(--bg-page);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--accent);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      background-color: #192028;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .sl-col {
+      width: 22px;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: center;
+      padding-left: 4px;
+      padding-right: 3px;
+    }
+
+    .col-date {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .col-amt {
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .col-diff {
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .col-mode {
+      max-width: 68px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #cbd5e1;
+    }
+
+    @media (max-width: 460px) {
+      body {
+        padding: 14px 10px;
+        font-size: 13.5px;
+      }
+
+      .panel, .card {
+        padding: 13px;
+        margin-bottom: 10px;
+      }
+
+      .search-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #searchInput {
+        grid-column: 1 / -1;
+      }
+
+      .search-row button {
+        width: 100%;
+      }
+
+      .customer-name {
+        font-size: 17px;
+      }
+
+      .intro-kpi-box {
+        min-width: 105px;
+        max-width: 135px;
+        padding: 5px 8px;
+      }
+
+      .loan-kpi-grid {
+        gap: 5px;
+      }
+
+      .kpi-box {
+        padding: 5px 6px;
+      }
+
+      .kpi-lbl {
+        font-size: 9px;
+      }
+
+      .kpi-val {
+        font-size: 12px;
+      }
+
+      table {
+        font-size: 11px;
+      }
+
+      th, td {
+        padding: 6px 4px;
+      }
+
+      .col-mode {
+        max-width: 56px;
+        font-size: 10.5px;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="card">
-      <div class="greeting" id="welcomeGreeting"></div>
+    <div class="panel">
+      <div class="top-meta-row">
+        <div class="welcome-banner" id="welcomeBanner"></div>
+        <div class="today-badge" id="todayDateDisplay">-</div>
+      </div>
 
       <div class="page-header-row">
         <div class="header-left">
           <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
-            <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <circle cx="50" cy="50" r="48" fill="#22d3ee"/>
-              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#081216" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path fill="#081216" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+              <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
             </svg>
           </button>
         </div>
 
-        <h2 style="margin:0; font-size:18px; color:var(--cyan); text-align:center;">Loan &amp; Customer Lookup</h2>
+        <h1>Loan &amp; Customer Lookup</h1>
 
         <div class="header-right">
           <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
-            <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
               <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
               <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
@@ -421,340 +747,1141 @@
       </div>
 
       <div class="search-row">
-        <input
-          type="search"
-          id="lookupInput"
-          class="search-input"
-          placeholder="Search Loan ID (e.g. 81 or SW_L0081) or Name..."
-          onkeydown="if(event.key==='Enter') runLookup()"
-        />
-        <button type="button" class="btn-primary" onclick="runLookup()">Search</button>
-        <button type="button" class="btn-secondary" onclick="clearLookup()">Clear</button>
+        <input id="searchInput" type="text" placeholder="Loan No. (24), Name or Nickname (Madhu)" autofocus />
+        <button type="button" onclick="smartLookup()">Search</button>
+        <button class="btn-secondary" type="button" onclick="resetSearch()">Clear</button>
       </div>
 
-      <div id="lookupStatus" class="status-msg"></div>
+      <div id="status" class="status">Enter loan no., customer name, or nickname.</div>
     </div>
 
-    <div id="resultsArea"></div>
+    <div id="output"></div>
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
-    const SESSION_KEY = "starway_auth_session";
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const LAST_RESULT_KEY = "starway_llu_last";
 
-    function getSession() {
+    const STANDARD_WEEKS = 10;
+    const STANDARD_DAYS = STANDARD_WEEKS * 7;
+    const BUFFER_DAYS = 5;
+    const STANDARD_INSTALLMENTS = 10;
+    const QUICK_RENEWAL_MAX_DAYS = 7;
+    const MS_PER_DAY = 86400000;
+
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const lookupCache = new Map();
+    let cachedPeopleList = null;
+
+    function getAuthCredentials() {
       try {
-        if (typeof window.getStarwayUser === "function") {
-          const u = window.getStarwayUser();
-          if (u) return u;
+        const session = typeof window.getStarwayUser === "function"
+          ? window.getStarwayUser()
+          : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+        if (session && (session.username || session.user)) {
+          return {
+            user: session.username || session.user || "",
+            pin: session.pin || ""
+          };
+        }
+        if (typeof getCurrentUser === "function") {
+          const u = getCurrentUser();
+          if (u && (u.username || u.user)) {
+            return {
+              user: u.username || u.user || "",
+              pin: u.pin || ""
+            };
+          }
         }
       } catch (_) {}
-      try {
-        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "null");
-      } catch (_) {
-        return null;
-      }
+      return { user: "", pin: "" };
     }
 
-    function buildUrl(qs) {
-      const s = getSession() || {};
-      const sep = qs.includes("?") ? "&" : "?";
-      const u = s.username || s.user || "";
-      const p = s.pin || "";
-      return u ? `${SCRIPT_URL}${qs}${sep}user=${encodeURIComponent(u)}&pin=${encodeURIComponent(p)}` : `${SCRIPT_URL}${qs}`;
+    function buildApiUrl(queryString) {
+      const creds = getAuthCredentials();
+      const sep = queryString.includes("?") ? "&" : "?";
+      let url = `${WEB_APP_URL}${queryString}`;
+      if (creds.user) {
+        url += `${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
+      }
+      return url;
+    }
+
+    function renderWelcomeUser() {
+      const el = document.getElementById('welcomeBanner');
+      if (!el) return;
+
+      let displayName = "";
+      try {
+        const session = typeof window.getStarwayUser === "function"
+          ? window.getStarwayUser()
+          : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
+
+        if (session) {
+          displayName = (session.name || session.user || "").trim();
+        }
+      } catch (e) {
+        console.warn("Could not read Starway session:", e);
+      }
+
+      el.textContent = displayName ? `Welcome ${displayName}` : "";
     }
 
     function handleLogout() {
-      try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
-      sessionStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(SESSION_KEY);
-      window.location.href = "index.html";
-    }
-
-    function fmtNum(val) {
-      const n = Number(val);
-      return isNaN(n) ? "0" : n.toLocaleString("en-IN");
-    }
-
-    function fmtShortDate(val) {
-      if (!val) return "-";
-      const d = new Date(val);
-      if (isNaN(d.getTime())) return String(val);
-      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      return `${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
-    }
-
-    function addDaysIso(dateVal, days) {
-      const d = new Date(dateVal);
-      if (isNaN(d.getTime())) return "-";
-      d.setDate(d.getDate() + days);
-      return fmtShortDate(d);
-    }
-
-    function formatLoanDueLine(loan) {
-      const pending = Number(loan.pendingAmt || 0);
-      const fine = Number(loan.pendingFine || 0);
-      const totalDue = pending + fine;
-      if (fine > 0) {
-        return `${loan.loanId}: ₹${fmtNum(pending)} Pending + ₹${fmtNum(fine)} Fine (Total: ₹${fmtNum(totalDue)})`;
+      try {
+        if (typeof window.starwayLogout === "function") {
+          window.starwayLogout();
+          return;
+        }
+      } catch (e) {
+        console.warn("Logout helper error:", e);
       }
-      return `${loan.loanId}: ₹${fmtNum(pending)} Pending`;
+
+      sessionStorage.removeItem("starway_auth_session");
+      location.reload();
     }
 
-    function copyDueSummary(btnEl, encodedText) {
+    function parseSearchQuery(rawInput) {
+      const cleaned = String(rawInput || "").trim();
+      if (!cleaned) return null;
+
+      if (/^\d+$/.test(cleaned)) {
+        return { type: "loan", value: "SW_L" + String(parseInt(cleaned, 10)).padStart(4, "0") };
+      }
+
+      const swlMatch = cleaned.match(/^sw[_-\s]*l[\s_-]*(\d+)$/i);
+      if (swlMatch) {
+        return { type: "loan", value: "SW_L" + String(parseInt(swlMatch[1], 10)).padStart(4, "0") };
+      }
+
+      return { type: "customer", value: cleaned };
+    }
+
+    function fmtNum(num) {
+      return Math.round(Number(num) || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+
+    function formatAadhaarDisplay(rawVal) {
+      const str = String(rawVal || "").trim();
+      if (!str || str === "-" || str === "[Aadhaar Redacted]") return "-";
+      if (/^X+\s+X+\s+\d{4}$/i.test(str)) return str;
+      const digits = str.replace(/\D/g, "");
+      return digits.length >= 4 ? `XXXX XXXX ${digits.slice(-4)}` : str;
+    }
+
+    function buildDueText(loan, customerName) {
+      const pending = Math.max(0, Number(loan.pendingAmt) || 0);
+      const fine = Math.max(0, Number(loan.pendingFine) || 0);
+      const totalDue = pending + fine;
+      const label = customerName ? `${customerName} (${loan.loanId})` : loan.loanId;
+
+      if (fine > 0) {
+        return `${label}: ₹${fmtNum(pending)} Pending + ₹${fmtNum(fine)} Penalty (Total: ₹${fmtNum(totalDue)})`;
+      }
+      return `${label}: ₹${fmtNum(pending)} Pending`;
+    }
+
+    function copyDueInfo(btnEl, encodedText) {
       const text = decodeURIComponent(encodedText);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).catch(() => {});
       }
       if (btnEl) {
-        const prev = btnEl.textContent;
+        const orig = btnEl.textContent;
         btnEl.textContent = "Copied ✓";
-        setTimeout(() => { btnEl.textContent = prev; }, 1200);
+        setTimeout(() => { btnEl.textContent = orig; }, 1200);
       }
     }
 
-    function togglePanel(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.toggle("open");
+    function sanitizeDigits(val) {
+      return String(val || "").replace(/\D/g, "").replace(/^00/, "");
     }
 
-    function clearLookup() {
-      document.getElementById("lookupInput").value = "";
-      document.getElementById("lookupStatus").textContent = "";
-      document.getElementById("resultsArea").innerHTML = "";
+    function buildTelHref(rawNum) {
+      const d = sanitizeDigits(rawNum);
+      return !d ? "" : (d.length === 10 ? `tel:+91${d}` : `tel:+${d}`);
     }
 
-    async function runLookup(overrideQuery) {
-      const rawInput = (overrideQuery !== undefined ? overrideQuery : document.getElementById("lookupInput").value || "").trim();
-      const statusEl = document.getElementById("lookupStatus");
-      const resultsEl = document.getElementById("resultsArea");
+    function buildWaHref(rawNum) {
+      const d = sanitizeDigits(rawNum);
+      return !d ? "" : `https://wa.me/${d.length === 10 ? "91" + d : d}`;
+    }
 
-      if (!rawInput) {
-        statusEl.className = "status-msg warn";
-        statusEl.textContent = "Enter a Loan ID or Customer Name.";
+    function parseValidDate(val) {
+      if (!val) return null;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function addDays(dateObj, days) {
+      return dateObj ? new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + days) : null;
+    }
+
+    function diffInDays(fromDate, toDate) {
+      return (fromDate && toDate) ? Math.round((toDate.getTime() - fromDate.getTime()) / MS_PER_DAY) : null;
+    }
+
+    function fmtDate(val) {
+      const d = parseValidDate(val);
+      if (!d) return val ? String(val) : "-";
+      return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function fmtCompactDateWithDay(val) {
+      const d = parseValidDate(val);
+      if (!d) return val ? String(val) : "-";
+      const yy = String(d.getFullYear()).slice(-2);
+      return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${yy} (${WEEKDAYS[d.getDay()]})`;
+    }
+
+    function fmtDateWithDay(val) {
+      const d = parseValidDate(val);
+      if (!d) return val ? String(val) : "-";
+      return `${fmtDate(d)} (${WEEKDAYS[d.getDay()]})`;
+    }
+
+    function getDayTag(val) {
+      const d = parseValidDate(val);
+      return d ? ` (${WEEKDAYS[d.getDay()].toUpperCase()})` : "";
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function domIdSafe(str) {
+      return String(str ?? "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    function buildAddress(c) {
+      const parts = [c.careOf, c.houseName, c.streetName, c.postOffice, c.pinCode]
+        .map(x => String(x || "").trim())
+        .filter(Boolean);
+      return parts.length ? parts.join(", ") : "-";
+    }
+
+    function resetSearch() {
+      const inputEl = document.getElementById("searchInput");
+      inputEl.value = "";
+      document.getElementById("output").innerHTML = "";
+      document.getElementById("status").innerHTML = "Enter loan no., customer name, or nickname.";
+      try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
+      inputEl.focus();
+    }
+
+    function toggleCustomerDetails() {
+      const wrap = document.getElementById("customer-details-wrap");
+      const btn = document.getElementById("customer-toggle-btn");
+      if (!wrap || !btn) return;
+      const isCollapsed = wrap.classList.toggle("collapsed");
+      btn.innerHTML = isCollapsed ? "&#9656; Details" : "&#9662; Hide";
+    }
+
+    function togglePayments(safeLoanId) {
+      const wrap = document.getElementById(`payments-wrap-${safeLoanId}`);
+      const btn = document.getElementById(`toggle-btn-${safeLoanId}`);
+      if (!wrap || !btn) return;
+      const isCollapsed = wrap.classList.toggle("collapsed");
+      btn.innerHTML = isCollapsed ? "&#9656; Expand" : "&#9662; Collapse";
+    }
+
+    function sortLoansChronologically(loans) {
+      return [...loans].sort((a, b) => {
+        const da = parseValidDate(a.loanDate);
+        const db = parseValidDate(b.loanDate);
+        if (da && db && da.getTime() !== db.getTime()) return da.getTime() - db.getTime();
+        const na = parseInt(String(a.loanId || "").replace(/\D+/g, ""), 10) || 0;
+        const nb = parseInt(String(b.loanId || "").replace(/\D+/g, ""), 10) || 0;
+        return na - nb;
+      });
+    }
+
+    function resolveLoanTotalBalance(loan) {
+      if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+      const loanAmt = Number(loan.loanAmt) || 0;
+      const received = Number(loan.totalReceived) || 0;
+      if (loanAmt > 0) return Math.max(0, loanAmt - received);
+      return Math.max(0, Number(loan.pendingAmt) || 0);
+    }
+
+    function resolveLoanPendingBalance(loan) {
+      if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+      const rawPending = Number(loan.pendingAmt);
+      if (rawPending > 0) return rawPending;
+      return Math.max(0, (Number(loan.loanAmt) || 0) - (Number(loan.totalReceived) || 0));
+    }
+
+    function summarizePaymentModes(payments) {
+      let upi = 0, cash = 0, other = 0;
+      (payments || []).forEach(p => {
+        const r = String(p.remarks || "").trim().toUpperCase();
+        if (!r) return;
+        if (r.includes("UPI")) upi += 1;
+        else if (r.includes("CASH")) cash += 1;
+        else other += 1;
+      });
+      const parts = [];
+      if (upi > 0) parts.push(`UPI: ${upi}`);
+      if (cash > 0) parts.push(`Cash: ${cash}`);
+      if (other > 0) parts.push(`Other: ${other}`);
+      return parts.length ? parts.join(" \u2022 ") : "-";
+    }
+
+    function resolveFirstCollectionDate(loan) {
+      const explicitFirst =
+        parseValidDate(loan.firstColDate) ||
+        parseValidDate(loan.firstCollectionDate) ||
+        parseValidDate(loan.firstDueDate) ||
+        parseValidDate(loan.dueDate);
+      if (explicitFirst) return explicitFirst;
+
+      const loanDate = parseValidDate(loan.loanDate);
+      if (!loanDate) return null;
+
+      let firstDue = addDays(loanDate, 7);
+      const nextCol = parseValidDate(loan.nextColDate);
+      if (nextCol) {
+        let shift = nextCol.getDay() - firstDue.getDay();
+        if (shift < -3) shift += 7;
+        if (shift > 3) shift -= 7;
+        firstDue = addDays(firstDue, shift);
+      }
+      return firstDue;
+    }
+
+    function resolveLoanClosedDate(loan) {
+      const explicitClose =
+        parseValidDate(loan.closedDate) ||
+        parseValidDate(loan.closeDate) ||
+        (loan.earlyClosingDiscount && parseValidDate(loan.earlyClosingDiscount.date)) ||
+        null;
+
+      let latestPaymentDate = null;
+      (loan.payments || []).forEach(p => {
+        const pd = parseValidDate(p.cltnDate);
+        if (pd && (!latestPaymentDate || pd.getTime() > latestPaymentDate.getTime())) {
+          latestPaymentDate = pd;
+        }
+      });
+
+      if (latestPaymentDate && explicitClose) {
+        return latestPaymentDate.getTime() >= explicitClose.getTime() ? latestPaymentDate : explicitClose;
+      }
+      return latestPaymentDate || explicitClose;
+    }
+
+    function resolveLatestPaymentDate(payments) {
+      let latest = null;
+      (payments || []).forEach(p => {
+        const pd = parseValidDate(p.cltnDate);
+        if (pd && (!latest || pd.getTime() > latest.getTime())) latest = pd;
+      });
+      return latest;
+    }
+
+    function resolveExpectedCloseDate(loan, firstDueDate) {
+      const baseDue = firstDueDate || addDays(parseValidDate(loan.loanDate), 7);
+      return baseDue ? addDays(baseDue, (STANDARD_INSTALLMENTS - 1) * 7) : null;
+    }
+
+    function formatDiffLabel(days) {
+      if (days < 0) {
+        return `${Math.abs(days)}D EARLY`;
+      }
+      return `${days} ${days === 1 ? "DAY" : "DAYS"}`;
+    }
+
+    function computePaymentRows(loan, firstDueDate) {
+      const payments = loan.payments || [];
+      const instAmt = Number(loan.instalmentAmt) || 0;
+      const loanAmt = Number(loan.loanAmt) || 0;
+      const anchorFirstDue = firstDueDate || addDays(parseValidDate(loan.loanDate), 7);
+      const isClosedLoan = String(loan.status || "").trim().toUpperCase() === "CLOSED";
+
+      let cycleIndex = 0;
+      let cycleAccumulated = 0;
+      let cyclePartCount = 0;
+      let cycleStarted = false;
+      let cumulativePaid = 0;
+      let prevPayDate = null;
+
+      return payments.map((p, idx) => {
+        const amt = Number(p.amtRcvd) || 0;
+        const actual = parseValidDate(p.cltnDate);
+
+        if (!actual) {
+          return {
+            index: idx,
+            cltnDate: p.cltnDate,
+            amtRcvd: amt,
+            remarks: p.remarks,
+            diffText: "-",
+            diffCls: "muted",
+            dayDiffNum: null
+          };
+        }
+
+        const alreadySettledBeforeThis = loanAmt > 0 && cumulativePaid >= loanAmt;
+        const isClosingPayment = isClosedLoan && loanAmt > 0 && cumulativePaid < loanAmt && (cumulativePaid + amt) >= loanAmt;
+        const isSameDayAsPrev = prevPayDate && diffInDays(prevPayDate, actual) === 0;
+
+        cumulativePaid += amt;
+
+        const isPartOfOngoingCycle = cycleStarted && instAmt > 0 && cycleAccumulated < instAmt;
+
+        let diffText = "-";
+        let diffCls = "muted";
+        let dayDiffNum = null;
+
+        if (isPartOfOngoingCycle) {
+          cyclePartCount += 1;
+          cycleAccumulated += amt;
+          const isCompletedNow = cycleAccumulated >= instAmt;
+
+          if (!isCompletedNow) {
+            diffText = `PART (${cyclePartCount})`;
+            diffCls = "warn";
+          } else {
+            const scheduledDue = addDays(anchorFirstDue, cycleIndex * 7);
+            const days = scheduledDue ? diffInDays(scheduledDue, actual) : null;
+
+            if (days === null) {
+              diffText = "-";
+              diffCls = "muted";
+            } else {
+              dayDiffNum = days;
+              diffText = formatDiffLabel(days);
+              diffCls = days <= 0 ? "ok" : (days <= 2 ? "warn" : "err");
+            }
+
+            const extraFullCycles = instAmt > 0 ? Math.max(0, Math.floor(cycleAccumulated / instAmt) - 1) : 0;
+            const remainderInCycle = instAmt > 0 ? (cycleAccumulated % instAmt) : 0;
+
+            cycleIndex += 1 + extraFullCycles;
+            if (remainderInCycle > 0 && !alreadySettledBeforeThis && !isClosingPayment) {
+              cycleAccumulated = remainderInCycle;
+              cyclePartCount = 1;
+              cycleStarted = true;
+            } else {
+              cycleAccumulated = 0;
+              cyclePartCount = 0;
+              cycleStarted = false;
+            }
+          }
+        } else if (alreadySettledBeforeThis || (isSameDayAsPrev && cycleIndex > 0 && amt < instAmt && !isClosingPayment)) {
+          diffText = "NIL";
+          diffCls = "muted";
+        } else if (instAmt > 0 && amt < instAmt && !isClosingPayment) {
+          cyclePartCount = 1;
+          cycleAccumulated = amt;
+          cycleStarted = true;
+          diffText = `PART (${cyclePartCount})`;
+          diffCls = "warn";
+        } else {
+          const scheduledDue = addDays(anchorFirstDue, cycleIndex * 7);
+          const days = scheduledDue ? diffInDays(scheduledDue, actual) : null;
+
+          if (days === null) {
+            diffText = "-";
+            diffCls = "muted";
+          } else if (days < 0 && alreadySettledBeforeThis && !isClosingPayment) {
+            diffText = "NIL";
+            diffCls = "muted";
+          } else {
+            dayDiffNum = days;
+            diffText = formatDiffLabel(days);
+            diffCls = days <= 0 ? "ok" : (days <= 2 ? "warn" : "err");
+          }
+
+          const coveredCycles = instAmt > 0 ? Math.max(1, Math.floor(amt / instAmt)) : 1;
+          const remainder = instAmt > 0 ? (amt % instAmt) : 0;
+          cycleIndex += coveredCycles;
+
+          if (remainder > 0 && !alreadySettledBeforeThis && !isClosingPayment) {
+            cycleAccumulated = remainder;
+            cyclePartCount = 1;
+            cycleStarted = true;
+          } else {
+            cycleAccumulated = 0;
+            cyclePartCount = 0;
+            cycleStarted = false;
+          }
+        }
+
+        prevPayDate = actual;
+
+        return {
+          index: idx,
+          cltnDate: p.cltnDate,
+          amtRcvd: amt,
+          remarks: p.remarks,
+          diffText,
+          diffCls,
+          dayDiffNum
+        };
+      });
+    }
+
+    function countDistinctPaymentWeeks(payments, startDate) {
+      const buckets = new Set();
+      payments.forEach(p => {
+        const pd = parseValidDate(p.cltnDate);
+        if (!pd) return;
+        const base = startDate || pd;
+        const diffDays = Math.max(0, Math.floor((pd.getTime() - base.getTime()) / MS_PER_DAY));
+        buckets.add(Math.floor(diffDays / 7));
+      });
+      return buckets.size;
+    }
+
+    function findNextLoanAfter(currentLoan, closeDate, allLoans) {
+      const curDate = parseValidDate(currentLoan.loanDate);
+      const curNum = parseInt(String(currentLoan.loanId || "").replace(/\D+/g, ""), 10) || 0;
+      let earliestNext = null;
+
+      allLoans.forEach(other => {
+        if (other.loanId === currentLoan.loanId) return;
+        const otherDate = parseValidDate(other.loanDate);
+        const otherNum = parseInt(String(other.loanId || "").replace(/\D+/g, ""), 10) || 0;
+
+        let isAfter = false;
+        if (curDate && otherDate) {
+          if (otherDate.getTime() > curDate.getTime()) isAfter = true;
+          else if (otherDate.getTime() === curDate.getTime() && otherNum > curNum) isAfter = true;
+        } else {
+          isAfter = otherNum > curNum;
+        }
+
+        if (isAfter) {
+          if (!earliestNext || (earliestNext.date && otherDate && otherDate.getTime() < earliestNext.date.getTime())) {
+            earliestNext = { loan: other, date: otherDate };
+          }
+        }
+      });
+
+      if (!earliestNext) return null;
+      const daysAfterClose = (closeDate && earliestNext.date)
+        ? Math.round((earliestNext.date.getTime() - closeDate.getTime()) / MS_PER_DAY)
+        : null;
+
+      return {
+        loanId: earliestNext.loan.loanId,
+        loanAmt: Number(earliestNext.loan.loanAmt) || 0,
+        daysAfterClose
+      };
+    }
+
+    function evaluateLoanTenure(loan, allLoans) {
+      const payments = loan.payments || [];
+      const isClosed = String(loan.status || "").trim().toUpperCase() === "CLOSED";
+      const startDate = parseValidDate(loan.loanDate);
+      const endDate = isClosed ? resolveLoanClosedDate(loan) : null;
+      const discount = loan.earlyClosingDiscount && Number(loan.earlyClosingDiscount.amount) > 0
+        ? loan.earlyClosingDiscount
+        : null;
+
+      const daysSpan = (startDate && endDate)
+        ? Math.max(0, Math.round((endDate.getTime() - startDate.getTime()) / MS_PER_DAY))
+        : null;
+      const weeksSpan = daysSpan !== null ? Number((daysSpan / 7).toFixed(1)) : null;
+      const activeWeeks = countDistinctPaymentWeeks(payments, startDate);
+
+      if (!isClosed) {
+        return { activeWeeks, weeksSpan, daysSpan, discount, isQuickHigherRenewal: false, isOverStandard: false, badgeHtml: "" };
+      }
+
+      const maxAllowedDays = STANDARD_DAYS + BUFFER_DAYS;
+      const isOverStandard = daysSpan !== null && daysSpan > maxAllowedDays;
+      const isEarlyClose = (daysSpan !== null && daysSpan < STANDARD_DAYS) || (activeWeeks > 0 && activeWeeks < STANDARD_INSTALLMENTS);
+
+      const nextLoanInfo = findNextLoanAfter(loan, endDate, allLoans);
+      const takenWithin7Days = Boolean(
+        nextLoanInfo &&
+        nextLoanInfo.daysAfterClose !== null &&
+        nextLoanInfo.daysAfterClose >= 0 &&
+        nextLoanInfo.daysAfterClose <= QUICK_RENEWAL_MAX_DAYS
+      );
+      const hasHigherAmount = Boolean(nextLoanInfo && nextLoanInfo.loanAmt > (Number(loan.loanAmt) || 0));
+      const isQuickHigherRenewal = Boolean(isEarlyClose && takenWithin7Days && hasHigherAmount);
+
+      let badgeHtml = "";
+      if (isQuickHigherRenewal) {
+        badgeHtml = `<span class="tag tag-red">BLACK MARK &bull; EARLY + HIGHER (&le;7D)</span>`;
+      } else if (isEarlyClose) {
+        badgeHtml = `<span class="tag tag-pink">EARLY CLOSE${discount ? " + DISC" : ""}</span>`;
+      } else if (isOverStandard) {
+        badgeHtml = `<span class="tag tag-amber">OVER TENURE (${weeksSpan ?? "-"}W)</span>`;
+      } else if (discount) {
+        badgeHtml = `<span class="tag tag-pink">DISC: ${fmtNum(discount.amount)}</span>`;
+      }
+
+      return { activeWeeks, weeksSpan, daysSpan, discount, isQuickHigherRenewal, isOverStandard, badgeHtml };
+    }
+
+    function scorePaymentDayDiff(days) {
+      if (days <= 0) return 5;
+      if (days <= 2) return 2;
+      if (days <= 7) return 1;
+      return -1;
+    }
+
+    function computeCustomerScore(customer, orderedLoans) {
+      if (typeof customer.score === "number" && !isNaN(customer.score) && customer.rank) {
+        const r = String(customer.rank).toUpperCase();
+        const badgeCls = r === "A" ? "tag-rank-a" : r === "B" ? "tag-rank-b" : r === "C" ? "tag-rank-c" : "tag-rank-d";
+        return { score: customer.score, rank: r, badgeCls, reason: "Stored in People sheet" };
+      }
+
+      const isBlacklisted = String(customer.status || "").trim().toUpperCase().includes("BLACK");
+      if (isBlacklisted) {
+        return { score: 0, rank: "D", badgeCls: "tag-rank-d", reason: "Black Listed" };
+      }
+      if (!orderedLoans.length) {
+        return { score: 65, rank: "B", badgeCls: "tag-rank-b", reason: "No loans yet" };
+      }
+
+      let totalPaymentPoints = 0;
+      let scoredPaymentsCount = 0;
+      let loanAdjustments = 0;
+      let hasQuickHigherRenewal = false;
+
+      orderedLoans.forEach(loan => {
+        const firstDue = resolveFirstCollectionDate(loan);
+        computePaymentRows(loan, firstDue).forEach(r => {
+          if (typeof r.dayDiffNum === "number") {
+            totalPaymentPoints += scorePaymentDayDiff(r.dayDiffNum);
+            scoredPaymentsCount += 1;
+          }
+        });
+
+        const tenure = evaluateLoanTenure(loan, orderedLoans);
+        const isClosed = String(loan.status || "").trim().toUpperCase() === "CLOSED";
+        if (isClosed && resolveLoanPendingBalance(loan) <= 0) loanAdjustments += 4;
+        if (tenure.isOverStandard) loanAdjustments -= 8;
+        if (tenure.isQuickHigherRenewal) {
+          hasQuickHigherRenewal = true;
+          loanAdjustments -= 25;
+        }
+      });
+
+      const avgPts = scoredPaymentsCount > 0 ? totalPaymentPoints / scoredPaymentsCount : 2;
+      const normalizedPaymentScore = Math.max(0, Math.min(65, ((avgPts + 1) / 6) * 65));
+      let rawScore = Math.max(0, Math.min(100, Math.round(25 + normalizedPaymentScore + loanAdjustments)));
+      if (hasQuickHigherRenewal && rawScore > 49) rawScore = 49;
+
+      let rank = "B", badgeCls = "tag-rank-b";
+      if (rawScore >= 80) { rank = "A"; badgeCls = "tag-rank-a"; }
+      else if (rawScore >= 60) { rank = "B"; badgeCls = "tag-rank-b"; }
+      else if (rawScore >= 40) { rank = "C"; badgeCls = "tag-rank-c"; }
+      else { rank = "D"; badgeCls = "tag-rank-d"; }
+
+      return {
+        score: rawScore,
+        rank,
+        badgeCls,
+        reason: scoredPaymentsCount > 0 ? `Avg ${avgPts.toFixed(1)} pts (${scoredPaymentsCount} pmts)` : "Loan history"
+      };
+    }
+
+    async function getPeopleForNicknameSearch() {
+      if (Array.isArray(cachedPeopleList)) return cachedPeopleList;
+      try {
+        const res = await fetch(buildApiUrl("?action=people_list"));
+        const json = await res.json();
+        if (json && json.ok && Array.isArray(json.people)) {
+          cachedPeopleList = json.people;
+          return cachedPeopleList;
+        }
+      } catch (err) {
+        console.warn("Nickname fallback people_list fetch failed:", err);
+      }
+      return [];
+    }
+
+    async function tryNicknameFallback(queryText) {
+      const q = String(queryText || "").trim().toLowerCase();
+      if (!q) return false;
+
+      const people = await getPeopleForNicknameSearch();
+      if (!people.length) return false;
+
+      const startsWith = [];
+      const contains = [];
+
+      people.forEach(p => {
+        const nick = String(p.nickName || "").trim().toLowerCase();
+        if (!nick || !p.personId) return;
+        const matchObj = {
+          custId: p.personId,
+          borrowerName: p.name,
+          phoneNum: p.phoneNum || "",
+          status: p.status || "",
+          nickName: p.nickName,
+          guarantorName: p.defaultGuarantor || "-"
+        };
+        if (nick.startsWith(q)) startsWith.push(matchObj);
+        else if (nick.includes(q)) contains.push(matchObj);
+      });
+
+      const matches = startsWith.length ? startsWith : contains;
+      if (!matches.length) return false;
+
+      if (matches.length === 1) {
+        fetchLookup(`custId=${encodeURIComponent(matches[0].custId)}`, `Loading ${matches[0].borrowerName}...`, queryText, false);
+        return true;
+      }
+
+      document.getElementById("status").innerHTML = `<span class="info">${matches.length} nickname matches found &mdash; select one:</span>`;
+      renderCustomerMatches(matches);
+      return true;
+    }
+
+    function applyLookupData(data, queryText, allowNicknameFallback) {
+      const statusEl = document.getElementById("status");
+      const outEl = document.getElementById("output");
+
+      if (!data.ok) {
+        statusEl.innerHTML = `<span class="err">${esc(data.error || "Unknown error")}</span>`;
+        return;
+      }
+      if (!data.found) {
+        if (allowNicknameFallback && data.searchType === "customerName") {
+          statusEl.innerHTML = `<span class="info">Checking nicknames for "${esc(queryText)}"...</span>`;
+          tryNicknameFallback(queryText).then(foundNick => {
+            if (!foundNick) {
+              statusEl.innerHTML = `<span class="warn">No matching records found.</span>`;
+              outEl.innerHTML = "";
+              try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
+            }
+          });
+          return;
+        }
+        statusEl.innerHTML = `<span class="warn">No matching records found.</span>`;
+        outEl.innerHTML = "";
+        try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
+        return;
+      }
+      if (data.multipleCustomers && Array.isArray(data.matches)) {
+        statusEl.innerHTML = `<span class="info">${data.matches.length} matches found &mdash; select one:</span>`;
+        renderCustomerMatches(data.matches);
         return;
       }
 
-      statusEl.className = "status-msg warn";
-      statusEl.textContent = "Searching...";
-
-      let qs = "";
-      if (/^sw_l?\d+$/i.test(rawInput)) {
-        const digits = rawInput.replace(/\D+/g, "");
-        const lid = "SW_L" + String(parseInt(digits, 10)).padStart(4, "0");
-        qs = `?action=lookup&loanId=${encodeURIComponent(lid)}`;
-      } else if (/^sw_p?\d+$/i.test(rawInput)) {
-        const digits = rawInput.replace(/\D+/g, "");
-        const pid = "SW_P" + String(parseInt(digits, 10)).padStart(3, "0");
-        qs = `?action=lookup&custId=${encodeURIComponent(pid)}`;
-      } else {
-        qs = `?action=lookup&custName=${encodeURIComponent(rawInput)}`;
-      }
+      const c = data.customer || {};
+      statusEl.innerHTML = `<span class="ok">${esc(c.borrowerName || "")} (${esc(c.custId || "")})</span>`;
+      renderLookup(data);
 
       try {
-        const res = await fetch(buildUrl(qs));
+        sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify({ q: queryText || "", data }));
+      } catch (e) {}
+    }
+
+    async function fetchLookup(queryParams, statusMessage, queryText, allowNicknameFallback) {
+      const statusEl = document.getElementById("status");
+      const outEl = document.getElementById("output");
+
+      if (lookupCache.has(queryParams)) {
+        applyLookupData(lookupCache.get(queryParams), queryText, allowNicknameFallback);
+        return;
+      }
+
+      statusEl.innerHTML = `<span class="info">${esc(statusMessage)}</span>`;
+      outEl.innerHTML = "";
+
+      try {
+        const res = await fetch(buildApiUrl(`?action=lookup&${queryParams}`));
         const data = await res.json();
-
-        if (!data || !data.ok) {
-          statusEl.className = "status-msg err";
-          statusEl.textContent = (data && data.error) || "Lookup failed.";
-          resultsEl.innerHTML = "";
-          return;
-        }
-
-        if (!data.found) {
-          statusEl.className = "status-msg warn";
-          statusEl.textContent = "No matching customer or loan found.";
-          resultsEl.innerHTML = "";
-          return;
-        }
-
-        if (data.multipleCustomers && Array.isArray(data.matches)) {
-          statusEl.className = "status-msg ok";
-          statusEl.textContent = `Found ${data.matches.length} matching customers — select one:`;
-          resultsEl.innerHTML = `<div class="card">${
-            data.matches.map(m => `
-              <div class="multi-item" onclick="document.getElementById('lookupInput').value='${m.custId}'; runLookup('${m.custId}')">
-                <div style="font-weight:800; color:var(--cyan);">${m.borrowerName} <span style="color:var(--text-muted); font-size:11.5px;">(${m.custId})</span></div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Phone: ${m.phoneNum || "-"} • Status: ${m.status || "Active"}</div>
-              </div>
-            `).join("")
-          }</div>`;
-          return;
-        }
-
-        statusEl.className = "status-msg ok";
-        statusEl.textContent = `${data.customer.borrowerName} (${data.customer.custId})`;
-
-        const c = data.customer || {};
-        const phoneClean = String(c.phoneNum || "").replace(/\D/g, "");
-        const waClean = String(c.waNumber || phoneClean).replace(/\D/g, "");
-        const addrParts = [c.houseName, c.streetName, c.postOffice, c.pinCode].filter(Boolean);
-        const aadhaarDisplay = c.aadhaar ? String(c.aadhaar) : "-";
-
-        const customerHtml = `
-          <div class="card customer-card">
-            <div class="cust-top">
-              <div>
-                <span class="cust-name">${c.borrowerName || "-"}</span>
-                <span class="cust-id-pill">${c.custId || ""}</span>
-                ${c.careOf ? `<div style="font-size:12px; color:var(--cyan); margin-top:2px;">(C/O ${c.careOf})</div>` : ""}
-              </div>
-              ${c.guarantorName ? `<div class="intro-box"><div style="color:var(--text-muted); font-size:10px;">INTRO BY</div><div style="font-weight:800;">${c.guarantorName}</div></div>` : ""}
-            </div>
-
-            <div class="contact-row">
-              ${phoneClean ? `<a class="contact-chip" href="tel:${phoneClean}">📞 ${c.phoneNum}</a>` : ""}
-              ${waClean ? `<a class="contact-chip" href="https://wa.me/${waClean}" target="_blank" rel="noopener">💬 ${waClean}</a>` : ""}
-            </div>
-
-            <div class="addr-line">${addrParts.length ? `📍 ${addrParts.join(", ")}` : ""}</div>
-
-            <div class="details-toggle-row" onclick="togglePanel('custMorePanel')" style="cursor:pointer;">
-              <span>MORE DETAILS &amp; SUMMARY</span>
-              <span>▸ Details</span>
-            </div>
-            <div id="custMorePanel" class="details-panel">
-              <div>Status: <strong>${c.status || "Active"}</strong> • Score: <strong>${c.score ?? "-"}</strong> (${c.rank || "-"})</div>
-              <div style="margin-top:4px;">Total Loans: <strong>${data.summary?.totalLoans ?? 0}</strong> • Total Given: <strong>₹${fmtNum(data.summary?.totalLoanGiven)}</strong> • Received: <strong>₹${fmtNum(data.summary?.totalReceived)}</strong></div>
-            </div>
-          </div>
-        `;
-
-        const loans = Array.isArray(data.loans) ? data.loans : [];
-        const loansHtml = loans.map((l, idx) => {
-          const loanAmt = Number(l.loanAmt || 0);
-          const collected = Number(l.totalReceived || 0);
-          const balance = Math.max(0, loanAmt - collected);
-          const pending = Number(l.pendingAmt || 0);
-          const fine = Number(l.pendingFine || 0);
-          const totalDueNow = pending + fine;
-          const weeksLeft = l.instalmentAmt > 0 ? Math.max(0, Math.ceil(balance / l.instalmentAmt)) : 0;
-          const dueSummaryText = formatLoanDueLine(l);
-          const pmts = Array.isArray(l.payments) ? l.payments : [];
-
-          return `
-            <div class="card loan-card">
-              <div class="loan-head">
-                <div class="loan-id-title">💳 #${idx + 1} ${l.loanId}</div>
-                <div class="badges-row">
-                  <span class="badge">${idx + 1}/${loans.length}</span>
-                  <span class="badge badge-active">${(l.status || "ACTIVE").toUpperCase()}</span>
-                  ${fine > 0 ? `<span class="badge badge-fine">FINE ₹${fmtNum(fine)}</span>` : ""}
-                </div>
-              </div>
-
-              <div class="due-summary-banner">
-                <div>
-                  <div class="due-summary-main">
-                    ${fine > 0
-                      ? `Pending: ₹${fmtNum(pending)} + Fine: ₹${fmtNum(fine)} = Total Due: ₹${fmtNum(totalDueNow)}`
-                      : `Pending: ₹${fmtNum(pending)} (No Fine)`}
-                  </div>
-                  <div class="due-summary-sub">Loan Balance: ₹${fmtNum(balance)} • Collected: ₹${fmtNum(collected)}</div>
-                </div>
-                <button type="button" class="copy-due-btn" onclick="copyDueSummary(this, '${encodeURIComponent(dueSummaryText)}')">Copy Due</button>
-              </div>
-
-              <div class="grid-3">
-                <div class="stat-box">
-                  <div class="stat-lbl">Loan Amt</div>
-                  <div class="stat-val">${fmtNum(loanAmt)}</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-lbl">Loan Date</div>
-                  <div class="stat-val">${fmtShortDate(l.loanDate)}</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-lbl">Guarantor</div>
-                  <div class="stat-val">${l.guarantorName || "-"}</div>
-                </div>
-
-                <div class="stat-box">
-                  <div class="stat-lbl">1st Due</div>
-                  <div class="stat-val">${fmtShortDate(l.firstColDate)}</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-lbl">Exp. Close</div>
-                  <div class="stat-val">${addDaysIso(l.firstColDate, 63)}</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-lbl">Next Due</div>
-                  <div class="stat-val">${fmtShortDate(l.nextColDate)}</div>
-                </div>
-
-                <div class="stat-box">
-                  <div class="stat-lbl">Collected</div>
-                  <div class="stat-val">${fmtNum(collected)}</div>
-                </div>
-                <div class="stat-box highlight-balance">
-                  <div class="stat-lbl">Balance</div>
-                  <div class="stat-val">${fmtNum(balance)}</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-lbl">Pending</div>
-                  <div class="stat-val">${fmtNum(pending)}</div>
-                </div>
-
-                <div class="stat-box">
-                  <div class="stat-lbl">Weeks Left</div>
-                  <div class="stat-val">${weeksLeft} WKS</div>
-                </div>
-                <div class="stat-box ${fine > 0 ? "highlight-fine" : ""}">
-                  <div class="stat-lbl">Pending Fine</div>
-                  <div class="stat-val">${fmtNum(fine)}</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-lbl">Aadhaar</div>
-                  <div class="stat-val">${aadhaarDisplay}</div>
-                </div>
-              </div>
-
-              <div class="meta-2col">
-                <div>
-                  <div class="meta-lbl">Inst. Amt</div>
-                  <div class="meta-val">${fmtNum(l.instalmentAmt)}</div>
-                </div>
-                <div>
-                  <div class="meta-lbl">Last Col.</div>
-                  <div class="meta-val">${pmts.length ? fmtShortDate(pmts[pmts.length - 1].cltnDate) : "-"}</div>
-                </div>
-              </div>
-
-              <button type="button" class="pmt-toggle-btn" onclick="togglePanel('pmt_${idx}')">
-                <span>📜 COLLECTIONS (${pmts.length})</span>
-                <span>▸ Expand</span>
-              </button>
-              <div id="pmt_${idx}" class="pmt-list">
-                ${pmts.length
-                  ? pmts.map((p, pIdx) => `
-                    <div class="pmt-row">
-                      <span>#${pIdx + 1} • ${fmtShortDate(p.cltnDate)}</span>
-                      <span><strong>₹${fmtNum(p.amtRcvd)}</strong> (${p.remarks || "-"})</span>
-                    </div>
-                  `).join("")
-                  : `<div style="padding:6px 4px; color:var(--text-muted);">No payments recorded yet.</div>`
-                }
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        resultsEl.innerHTML = customerHtml + loansHtml;
+        if (data && data.ok) lookupCache.set(queryParams, data);
+        applyLookupData(data, queryText, allowNicknameFallback);
       } catch (err) {
-        console.error(err);
-        statusEl.className = "status-msg err";
-        statusEl.textContent = "Error loading lookup details.";
+        statusEl.innerHTML = '<span class="err">Connection error.</span>';
       }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      const s = getSession();
-      const name = (s && (s.name || s.user || s.username)) || "";
-      if (name) {
-        document.getElementById("welcomeGreeting").textContent = `Welcome ${name}`;
+    function smartLookup() {
+      const inputEl = document.getElementById("searchInput");
+      const parsed = parseSearchQuery(inputEl.value);
+
+      if (!parsed) {
+        document.getElementById("status").innerHTML = '<span class="err">Enter loan no., customer name, or nickname.</span>';
+        inputEl.focus();
+        return;
       }
+
+      if (parsed.type === "loan") {
+        inputEl.value = parsed.value;
+        fetchLookup(`loanId=${encodeURIComponent(parsed.value)}`, `Loading ${parsed.value}...`, parsed.value, false);
+      } else {
+        fetchLookup(`custName=${encodeURIComponent(parsed.value)}`, `Searching "${parsed.value}"...`, parsed.value, true);
+      }
+    }
+
+    function selectCustomerById(custId) {
+      fetchLookup(`custId=${encodeURIComponent(custId)}`, `Loading ${custId}...`, custId, false);
+    }
+
+    function renderCustomerMatches(matches) {
+      const itemsHtml = matches.map(m => {
+        const isBlack = String(m.status || "").trim().toUpperCase().includes("BLACK");
+        return `
+          <div class="match-item ${isBlack ? "match-black" : ""}" onclick="selectCustomerById('${esc(m.custId)}')">
+            <div>
+              <div class="match-main">
+                ${esc(m.borrowerName)}
+                ${m.nickName ? `<span style="color:var(--accent); font-weight:600;">(${esc(m.nickName)})</span>` : ""}
+              </div>
+              <div class="match-sub">
+                By: <strong>${esc(m.guarantorName || "-")}</strong> &bull; Ph: ${esc(m.phoneNum || "-")}
+              </div>
+            </div>
+            <div class="badges">
+              ${isBlack ? `<span class="tag tag-black">BLACK LISTED</span>` : ""}
+              <span class="tag">${esc(m.custId)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("output").innerHTML = `<div class="card"><div class="match-list">${itemsHtml}</div></div>`;
+    }
+
+    function renderLookup(data) {
+      const c = data.customer || {};
+      const s = data.summary || {};
+      const chronologicalLoans = sortLoansChronologically(data.loans || []);
+      const scoreInfo = computeCustomerScore(c, chronologicalLoans);
+
+      const isBlacklisted = String(c.status || "").trim().toUpperCase().includes("BLACK");
+      const activeCount = chronologicalLoans.filter(l => String(l.status || "").trim().toUpperCase() !== "CLOSED").length;
+      const closedCount = chronologicalLoans.length - activeCount;
+
+      const totalGiven = Number(s.totalLoanGiven) || chronologicalLoans.reduce((sum, l) => sum + (Number(l.loanAmt) || 0), 0);
+      const totalReceived = Number(s.totalReceived) || chronologicalLoans.reduce((sum, l) => sum + (Number(l.totalReceived) || 0), 0);
+      const totalBalance = chronologicalLoans.reduce((sum, l) => sum + resolveLoanTotalBalance(l), 0);
+      const computedFineSum = chronologicalLoans.reduce((sum, l) => sum + (Number(l.pendingFine) || 0), 0);
+      const totalPendingFine = (Number(s.totalPendingFine) > 0) ? Number(s.totalPendingFine) : computedFineSum;
+
+      const rawPhone = String(c.phoneNum || "").trim();
+      const rawWa = String(c.waNumber || "").trim();
+      const telHref = buildTelHref(rawPhone);
+      const waDisplayNum = (rawWa && rawWa !== "-") ? rawWa : rawPhone;
+      const waHref = buildWaHref(waDisplayNum);
+      const aadhaarDisplay = formatAadhaarDisplay(c.aadhaar || c.aadhaarId || c.aadhar);
+
+      const whitePhoneSvg = `<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z"/></svg>`;
+      const whiteWaSvg = `<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.16 1.6 5.97L0 24l6.25-1.64a11.9 11.9 0 0 0 5.79 1.48h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.47-8.42zM12.05 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.71.97.99-3.62-.24-.37a9.84 9.84 0 0 1-1.51-5.22c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.85-9.9 9.85zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.5s1.07 2.9 1.22 3.1c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
+
+      const phoneChip = telHref
+        ? `<a class="contact-link" href="${esc(telHref)}" onclick="event.stopPropagation()">${whitePhoneSvg} ${esc(rawPhone)}</a>`
+        : `<span class="contact-static">${whitePhoneSvg} ${esc(rawPhone || "-")}</span>`;
+
+      const waChip = waHref
+        ? `<a class="contact-link wa-link" href="${esc(waHref)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${whiteWaSvg} ${esc(waDisplayNum)}</a>`
+        : `<span class="contact-static">${whiteWaSvg} -</span>`;
+
+      let html = `
+        <div class="card customer-card ${isBlacklisted ? "blacklisted" : ""}">
+          ${isBlacklisted ? `<div class="blacklist-banner">&#128683; BLACK LISTED</div>` : ""}
+
+          <div class="customer-summary-head" onclick="toggleCustomerDetails()">
+            <div class="customer-top-row">
+              <div class="customer-title-block">
+                <div class="customer-name">
+                  <span>&#128100; ${esc(c.borrowerName || "-")}</span>
+                  ${c.custId ? `<span class="cust-id-inline">${esc(c.custId)}</span>` : ""}
+                </div>
+                ${c.nickName ? `<span class="customer-nick">(${esc(c.nickName)})</span>` : ""}
+              </div>
+
+              <div class="kpi-box intro-kpi-box">
+                <div class="kpi-lbl">Intro By</div>
+                <div class="kpi-val">${esc(c.guarantorName || "-")}</div>
+              </div>
+            </div>
+
+            <div class="contact-row">
+              ${phoneChip}
+              ${waChip}
+            </div>
+            <div class="customer-address">&#128205; ${esc(buildAddress(c))}</div>
+          </div>
+
+          <div class="customer-expand-bar" onclick="toggleCustomerDetails()">
+            <span class="customer-expand-label">More Details &amp; Summary</span>
+            <button
+              type="button"
+              class="toggle-btn"
+              id="customer-toggle-btn"
+              onclick="event.stopPropagation(); toggleCustomerDetails()"
+            >&#9656; Details</button>
+          </div>
+
+          <div class="customer-collapsible collapsed" id="customer-details-wrap">
+            <div class="customer-badges-row">
+              <span class="tag ${scoreInfo.badgeCls}">SCORE ${scoreInfo.score} &bull; ${scoreInfo.rank}</span>
+              <span class="tag tag-active">ACTIVE: ${activeCount}</span>
+              <span class="tag tag-closed">CLOSED: ${closedCount}</span>
+              ${totalPendingFine > 0 ? `<span class="tag tag-amber">PENDING FINE: ₹${fmtNum(totalPendingFine)}</span>` : ""}
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-box">
+                <div class="kpi-lbl">Loans</div>
+                <div class="kpi-val">${esc(s.totalLoans ?? chronologicalLoans.length)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Given</div>
+                <div class="kpi-val info">${fmtNum(totalGiven)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Collected</div>
+                <div class="kpi-val ok">${fmtNum(totalReceived)}</div>
+              </div>
+              <div class="kpi-box balance-box">
+                <div class="kpi-lbl">Balance</div>
+                <div class="kpi-val ${totalBalance > 0 ? "err" : "ok"}">${fmtNum(totalBalance)}</div>
+              </div>
+              <div class="kpi-box ${totalPendingFine > 0 ? "fine-alert" : ""}">
+                <div class="kpi-lbl">Pending Fine</div>
+                <div class="kpi-val ${totalPendingFine > 0 ? "warn" : "ok"}">${fmtNum(totalPendingFine)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Joined</div>
+                <div class="kpi-val">${esc(fmtDate(c.joinDate))}</div>
+              </div>
+            </div>
+
+            <div class="meta-grid-2">
+              <div>
+                <div class="lbl">Score Basis</div>
+                <div class="val">${esc(scoreInfo.reason)}</div>
+              </div>
+              <div>
+                <div class="lbl">Aadhaar</div>
+                <div class="val">${esc(aadhaarDisplay)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const displayLoans = chronologicalLoans
+        .map((loan, idx) => ({ loan, loanSequenceNum: idx + 1 }))
+        .reverse();
+
+      displayLoans.forEach(({ loan, loanSequenceNum }) => {
+        const payments = loan.payments || [];
+        const tenure = evaluateLoanTenure(loan, chronologicalLoans);
+        const isLoanClosed = String(loan.status || "").trim().toUpperCase() === "CLOSED";
+        const safeLoanId = domIdSafe(`${loan.loanId}_${loanSequenceNum}`);
+        const firstDueDate = resolveFirstCollectionDate(loan);
+        const expectedCloseDate = resolveExpectedCloseDate(loan, firstDueDate);
+        const closedDate = isLoanClosed ? resolveLoanClosedDate(loan) : null;
+        const latestPayDate = resolveLatestPaymentDate(payments);
+        const loanTotalBalance = resolveLoanTotalBalance(loan);
+        const loanPending = resolveLoanPendingBalance(loan);
+        const loanPendingFine = Math.max(0, Number(loan.pendingFine) || 0);
+        const totalDueNow = loanPending + loanPendingFine;
+        const dueCopyLine = buildDueText(loan, c.borrowerName);
+        const weeksLeft = isLoanClosed ? 0 : Math.max(0, STANDARD_WEEKS - tenure.activeWeeks);
+        const modeBreakdown = summarizePaymentModes(payments);
+        const computedRows = computePaymentRows(loan, firstDueDate);
+        const guarantorDisplay = loan.guarantorName || c.guarantorName || "-";
+
+        const rowsHtml = computedRows.length
+          ? computedRows.map(r => `
+              <tr>
+                <td class="sl-col">${r.index + 1}</td>
+                <td class="col-date">${esc(fmtCompactDateWithDay(r.cltnDate))}</td>
+                <td class="col-amt ok">${fmtNum(r.amtRcvd)}</td>
+                <td class="col-diff ${r.diffCls}">${esc(r.diffText)}</td>
+                <td class="col-mode" title="${esc(r.remarks || "-")}">${esc(r.remarks || "-")}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="5" class="lbl">No payments.</td></tr>`;
+
+        const loanShadeClass = isLoanClosed ? "loan-closed" : "loan-active";
+        const statusTagClass = isLoanClosed ? "tag-closed" : "tag-active";
+        const extraCardClasses = [loanShadeClass, loan.isSearchedLoan ? "highlight" : ""].filter(Boolean).join(" ");
+        const loanBadgeLabel = data.searchedByLoan
+          ? (loan.isSearchedLoan ? "SEARCHED" : "OTHER")
+          : "LOAN";
+
+        const sixthBoxHtml = isLoanClosed
+          ? `
+            <div class="kpi-box featured-date">
+              <div class="kpi-lbl">Closed${esc(getDayTag(closedDate))}</div>
+              <div class="kpi-val">${esc(fmtDate(closedDate))}</div>
+            </div>
+          `
+          : `
+            <div class="kpi-box featured-date">
+              <div class="kpi-lbl">Next Due${esc(getDayTag(loan.nextColDate))}</div>
+              <div class="kpi-val">${esc(fmtDate(loan.nextColDate))}</div>
+            </div>
+          `;
+
+        const secondaryMetaHtml = isLoanClosed
+          ? (tenure.discount
+              ? `
+                <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+                <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
+                <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+                <div><div class="lbl">Discount</div><div class="val">${fmtNum(tenure.discount.amount)}</div></div>
+              `
+              : `
+                <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+                <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
+                <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+                <div><div class="lbl">Last Col.</div><div class="val">${esc(fmtDate(latestPayDate))}</div></div>
+              `)
+          : `
+              <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+              <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
+              <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+              <div><div class="lbl">Last Col.</div><div class="val">${esc(fmtDate(latestPayDate))}</div></div>
+            `;
+
+        html += `
+          <div class="card ${extraCardClasses}">
+            <div class="card-top">
+              <div class="card-title">&#128179; #${loanSequenceNum} ${esc(loan.loanId || "-")}</div>
+              <div class="badges">
+                <span class="tag tag-seq">${loanSequenceNum}/${chronologicalLoans.length}</span>
+                <span class="tag ${statusTagClass}">${esc(loan.status || (isLoanClosed ? "CLOSED" : "ACTIVE"))}</span>
+                ${loanPendingFine > 0 ? `<span class="tag tag-amber">FINE ₹${fmtNum(loanPendingFine)}</span>` : ""}
+                ${tenure.badgeHtml}
+                <span class="tag">${loanBadgeLabel}</span>
+              </div>
+            </div>
+
+            ${!isLoanClosed ? `
+              <div class="due-callout-bar">
+                <div>
+                  <div class="due-callout-text">
+                    ${loanPendingFine > 0
+                      ? `Pending: ₹${fmtNum(loanPending)} + Penalty: ₹${fmtNum(loanPendingFine)} = Total Due: ₹${fmtNum(totalDueNow)}`
+                      : `Pending: ₹${fmtNum(loanPending)} (No Penalty)`}
+                  </div>
+                  <div class="due-callout-sub">Total Loan Balance: ₹${fmtNum(loanTotalBalance)}</div>
+                </div>
+                <button type="button" class="copy-due-btn" onclick="copyDueInfo(this, '${encodeURIComponent(dueCopyLine)}')">Copy Due</button>
+              </div>
+            ` : ""}
+
+            <div class="loan-kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-lbl">Loan Amt</div>
+                <div class="kpi-val info">${fmtNum(loan.loanAmt)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Loan Date${esc(getDayTag(loan.loanDate))}</div>
+                <div class="kpi-val">${esc(fmtDate(loan.loanDate))}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Guarantor</div>
+                <div class="kpi-val">${esc(guarantorDisplay)}</div>
+              </div>
+
+              <div class="kpi-box">
+                <div class="kpi-lbl">1st Due${esc(getDayTag(firstDueDate))}</div>
+                <div class="kpi-val">${esc(fmtDate(firstDueDate))}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Exp. Close${esc(getDayTag(expectedCloseDate))}</div>
+                <div class="kpi-val">${esc(fmtDate(expectedCloseDate))}</div>
+              </div>
+              ${sixthBoxHtml}
+
+              <div class="kpi-box">
+                <div class="kpi-lbl">Collected</div>
+                <div class="kpi-val ok">${fmtNum(loan.totalReceived)}</div>
+              </div>
+              <div class="kpi-box balance-box">
+                <div class="kpi-lbl">Balance</div>
+                <div class="kpi-val ${loanTotalBalance > 0 ? "info" : "ok"}">${fmtNum(loanTotalBalance)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Pending</div>
+                <div class="kpi-val ${loanPending > 0 ? "err" : "ok"}">${fmtNum(loanPending)}</div>
+              </div>
+
+              <div class="kpi-box">
+                <div class="kpi-lbl">Weeks Left</div>
+                <div class="kpi-val">${weeksLeft} WKS</div>
+              </div>
+              <div class="kpi-box ${loanPendingFine > 0 ? "fine-alert" : ""}">
+                <div class="kpi-lbl">Pending Fine</div>
+                <div class="kpi-val ${loanPendingFine > 0 ? "warn" : "ok"}">${fmtNum(loanPendingFine)}</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Aadhaar</div>
+                <div class="kpi-val">${esc(aadhaarDisplay)}</div>
+              </div>
+            </div>
+
+            <div class="meta-grid-2">
+              ${secondaryMetaHtml}
+            </div>
+
+            <div class="collections-header">
+              <span class="collections-title">&#129534; Collections (${payments.length})</span>
+              <button
+                type="button"
+                class="toggle-btn"
+                id="toggle-btn-${safeLoanId}"
+                onclick="togglePayments('${safeLoanId}')"
+              >&#9656; Expand</button>
+            </div>
+
+            <div class="payments-wrap collapsed" id="payments-wrap-${safeLoanId}">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sl-col">#</th>
+                    <th>Date</th>
+                    <th>Amt</th>
+                    <th>Diff</th>
+                    <th>Mode</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById("output").innerHTML = html;
+    }
+
+    renderWelcomeUser();
+    document.getElementById("todayDateDisplay").textContent = fmtDateWithDay(new Date());
+
+    const searchInputEl = document.getElementById("searchInput");
+    searchInputEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") smartLookup();
     });
+
+    const initialParam = new URLSearchParams(window.location.search).get("q");
+    if (initialParam) {
+      searchInputEl.value = initialParam;
+      smartLookup();
+    } else {
+      try {
+        const cachedSession = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || "null");
+        if (cachedSession && cachedSession.data && cachedSession.data.ok) {
+          if (cachedSession.q) searchInputEl.value = cachedSession.q;
+          applyLookupData(cachedSession.data, cachedSession.q, false);
+        }
+      } catch (e) {}
+    }
   </script>
 </body>
 </html>
