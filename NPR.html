@@ -83,6 +83,13 @@
       font-size: 13px;
     }
 
+    .age-hint {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11.5px;
+      margin-left: 4px;
+    }
+
     input, select {
       width: 100%;
       padding: 10px 12px;
@@ -228,6 +235,18 @@
 
     <div class="form-row">
       <div class="form-group">
+        <label for="dob">Date of Birth <span id="dobAgeHint" class="age-hint"></span></label>
+        <input type="date" id="dob" required>
+      </div>
+
+      <div class="form-group">
+        <label for="aadhaar">Aadhaar Number (12 digits)</label>
+        <input type="text" id="aadhaar" required maxlength="14" placeholder="XXXX XXXX XXXX">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
         <label for="phoneNum">Phone Number</label>
         <input type="tel" id="phoneNum" required maxlength="10" placeholder="e.g., 9876543210">
       </div>
@@ -238,16 +257,9 @@
       </div>
     </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label for="aadhaar">Aadhaar Number (12 digits)</label>
-        <input type="text" id="aadhaar" required maxlength="14" placeholder="XXXX XXXX XXXX">
-      </div>
-
-      <div class="form-group">
-        <label for="nickName">Nick Name / Identity</label>
-        <input type="text" id="nickName" placeholder="Optional alias or shop">
-      </div>
+    <div class="form-group">
+      <label for="nickName">Nick Name / Identity</label>
+      <input type="text" id="nickName" placeholder="Optional alias or shop">
     </div>
 
     <hr class="section-divider">
@@ -312,6 +324,29 @@
 
   let peopleOptions = [];
 
+  function getAuthCredentials() {
+    try {
+      const session = typeof window.getStarwayUser === "function"
+        ? window.getStarwayUser()
+        : JSON.parse(sessionStorage.getItem("starway_auth_session") || localStorage.getItem("starway_auth_session") || "null");
+      if (session && (session.username || session.user)) {
+        return {
+          user: session.username || session.user || "",
+          pin: session.pin || ""
+        };
+      }
+    } catch (_) {}
+    return { user: "", pin: "" };
+  }
+
+  function buildApiUrl(queryString) {
+    const creds = getAuthCredentials();
+    const sep = queryString.includes("?") ? "&" : "?";
+    return creds.user
+      ? `${SCRIPT_URL}${queryString}${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`
+      : `${SCRIPT_URL}${queryString}`;
+  }
+
   function renderWelcomeUser() {
     const el = document.getElementById('welcomeBanner');
     if (!el) return;
@@ -352,11 +387,34 @@
     return new Date(now - offset).toISOString().split('T')[0];
   }
 
+  function calculateAgeYears(isoDateStr) {
+    if (!isoDateStr) return null;
+    const parts = isoDateStr.split('-').map(Number);
+    if (parts.length !== 3) return null;
+    const dob = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (isNaN(dob.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age >= 0 && age <= 120 ? age : null;
+  }
+
+  function updateDobAgeHint() {
+    const hintEl = document.getElementById('dobAgeHint');
+    if (!hintEl) return;
+    const age = calculateAgeYears(document.getElementById('dob').value);
+    hintEl.textContent = age !== null ? `(${age} yrs)` : "";
+  }
+
   function resetPersonForm() {
     document.getElementById('personForm').reset();
     document.getElementById('joinDate').value = getTodayLocalIso();
     document.getElementById('personRole').value = "Both";
     document.getElementById('guarantorPhone').value = "";
+    document.getElementById('dobAgeHint').textContent = "";
     document.getElementById('status').innerText = "";
   }
 
@@ -382,7 +440,9 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     renderWelcomeUser();
-    document.getElementById('joinDate').value = getTodayLocalIso();
+    const todayIso = getTodayLocalIso();
+    document.getElementById('joinDate').value = todayIso;
+    document.getElementById('dob').max = todayIso;
 
     const cached = localStorage.getItem(CACHE_PEOPLE_KEY);
     if (cached) {
@@ -391,7 +451,7 @@
       } catch (e) {}
     }
 
-    fetch(SCRIPT_URL)
+    fetch(buildApiUrl("?mode=all"))
       .then(res => res.json())
       .then(response => {
         const list = response.guarantors || response.people || [];
@@ -404,6 +464,8 @@
         console.warn("Could not load introducer list", err);
       });
   });
+
+  document.getElementById('dob').addEventListener('change', updateDobAgeHint);
 
   document.getElementById('guarantorSelect').addEventListener('change', function () {
     const idx = this.value;
@@ -429,6 +491,13 @@
     const status = document.getElementById('status');
     status.innerText = "";
 
+    const dobVal = document.getElementById('dob').value;
+    if (!dobVal) {
+      status.className = "error";
+      status.innerText = "Please select Date of Birth.";
+      return;
+    }
+
     const phoneVal = document.getElementById('phoneNum').value.trim();
     if (!/^[6-9]\d{9}$/.test(phoneVal)) {
       status.className = "error";
@@ -453,6 +522,7 @@
     const selectedRole = document.getElementById('personRole').value;
     const gIdx = document.getElementById('guarantorSelect').value;
     const selectedIntroducer = gIdx !== "" ? peopleOptions[gIdx] : null;
+    const creds = getAuthCredentials();
 
     const submitBtn = document.getElementById('submitBtn');
     submitBtn.disabled = true;
@@ -460,8 +530,11 @@
 
     const payload = {
       type: "person",
+      authUser: creds.user,
+      authPin: creds.pin,
       role: selectedRole,
       joinDate: document.getElementById('joinDate').value,
+      dob: dobVal,
       fullName: document.getElementById('fullName').value.trim(),
       borrowerName: document.getElementById('fullName').value.trim(),
       guarantorName: document.getElementById('fullName').value.trim(),
@@ -485,8 +558,6 @@
       body: JSON.stringify(payload)
     })
     .then(() => {
-      status.className = "success";
-      status.innerText = `Saved to People as ${selectedRole}!`;
       localStorage.removeItem(CACHE_PEOPLE_KEY);
       localStorage.removeItem('nle_cached_customers_v2');
       localStorage.removeItem('nle_cached_guarantors_v2');
