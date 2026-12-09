@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Customer - Starway</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css" />
+  <style>
+    :root {
+      --bg-page: #0c0908;
+      --bg-card: #1a1210;
+      --bg-elevated: #261a17;
+      --border-subtle: #33221d;
+      --accent: #c84b31;
+      --accent-hover: #e05a3e;
+      --edit-amber: #fbbf24;
+      --edit-bg: rgba(251, 191, 36, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #b8a39b;
+      --danger: #f43f5e;
+      --ok: #4ade80;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--page-max-width);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .role-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: #fca594;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .refresh-btn {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: #fca594;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-elevated);
+    }
+
+    .search-input, select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13.5px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(200, 75, 49, 0.25);
+    }
+
+    .entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .entry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .entry-row:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+    }
+
+    .entry-row.selected {
+      background-color: var(--edit-bg);
+      border: 1.5px solid var(--edit-amber);
+    }
+
+    .entry-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .entry-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .badge-active {
+      background-color: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      color: var(--ok);
+    }
+
+    .badge-black {
+      background-color: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+
+    .entry-meta-right {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .entry-id {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fca594;
+    }
+
+    .entry-role {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .editor-card {
+      display: none;
+      border-color: rgba(251, 191, 36, 0.65);
+      background-color: #1d1712;
+    }
+
+    .editor-card.visible {
+      display: block;
+    }
+
+    .editing-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background-color: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: var(--edit-amber);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .save-btn {
+      flex: 2;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background-color: var(--edit-amber);
+      color: #18181b;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .save-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .cancel-btn {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .ok { color: var(--ok); }
+    .err { color: #fb7185; }
+    .warn { color: var(--edit-amber); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="top-meta">
+        <span id="welcomeBanner"></span>
+        <span class="role-pill" id="roleBadge">Checking Role...</span>
+      </div>
+
+      <div class="page-header-row">
+        <div class="header-left">
+          <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+            <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#c84b31"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#ffffff" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <h2 style="margin:0; font-size:19px; color:#f8fafc; text-align:center;">Edit Customer</h2>
+
+        <div class="header-right">
+          <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+            <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+              <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="toggle-group" role="group" aria-label="Status filter toggle">
+          <button type="button" id="btnFilterAll" class="mode-btn active" onclick="setStatusFilter('all')">All</button>
+          <button type="button" id="btnFilterActive" class="mode-btn" onclick="setStatusFilter('active')">Active</button>
+          <button type="button" id="btnFilterBlack" class="mode-btn" onclick="setStatusFilter('black')">Black Listed</button>
+        </div>
+        <button type="button" class="refresh-btn" onclick="loadPeople()">Reload</button>
+      </div>
+
+      <input
+        type="search"
+        id="filterInput"
+        class="search-input"
+        placeholder="Filter by name, nickname, ID (SW_P043), or phone..."
+        oninput="renderPeople()"
+      />
+
+      <div id="peopleList" class="entries-list">
+        <div class="entry-sub" style="text-align:center; padding:14px;">Loading customer records...</div>
+      </div>
+
+      <div id="mainStatus" class="status-msg"></div>
+    </div>
+
+    <div id="editorCard" class="card editor-card">
+      <div class="editing-banner">
+        <span id="editingBadge">EDITING SW_P000</span>
+        <span style="font-size:11px;">EDIT MODE</span>
+      </div>
+
+      <form id="editPersonForm" onsubmit="savePersonChanges(event)">
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editName">Full Name</label>
+            <input type="text" id="editName" required />
+          </div>
+          <div class="form-group">
+            <label for="editNickName">Nickname</label>
+            <input type="text" id="editNickName" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editRole">Role</label>
+            <select id="editRole">
+              <option value="Both">Both</option>
+              <option value="Customer">Customer</option>
+              <option value="Guarantor">Guarantor</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editStatus">Status</label>
+            <select id="editStatus">
+              <option value="Active">Active</option>
+              <option value="Black Listed">Black Listed</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editPhone">Phone Number</label>
+            <input type="text" id="editPhone" />
+          </div>
+          <div class="form-group">
+            <label for="editWa">WhatsApp Number</label>
+            <input type="text" id="editWa" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editDob">Date of Birth</label>
+            <input type="date" id="editDob" />
+          </div>
+          <div class="form-group">
+            <label for="editGuarantor">Default Guarantor / Intro By</label>
+            <input type="text" id="editGuarantor" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editCareOf">Care Of (C/O / W/O / S/O)</label>
+            <input type="text" id="editCareOf" />
+          </div>
+          <div class="form-group">
+            <label for="editHouse">House Name</label>
+            <input type="text" id="editHouse" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editStreet">Street / Place</label>
+            <input type="text" id="editStreet" />
+          </div>
+          <div class="form-group">
+            <label for="editPostOffice">Post Office</label>
+            <input type="text" id="editPostOffice" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="editPinCode">PIN Code</label>
+            <input type="text" id="editPinCode" />
+          </div>
+          <div class="form-group">
+            <label for="editAadhaar">Aadhaar Number</label>
+            <input type="text" id="editAadhaar" placeholder="Leave masked or enter 12 digits" />
+          </div>
+        </div>
+
+        <div class="action-btns">
+          <button type="button" class="cancel-btn" onclick="closeEditor()">Cancel</button>
+          <button type="submit" id="savePersonBtn" class="save-btn">Save Changes</button>
+        </div>
+
+        <div id="editorStatus" class="status-msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const SESSION_KEY = "starway_auth_session";
+
+    let statusFilter = "all";
+    let allPeople = [];
+    let selectedPerson = null;
+
+    function getSession() {
+      try {
+        if (typeof window.getStarwayUser === "function") {
+          const u = window.getStarwayUser();
+          if (u) return u;
+        }
+      } catch (_) {}
+      try {
+        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "null");
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function buildUrl(qs) {
+      const s = getSession() || {};
+      const sep = qs.includes("?") ? "&" : "?";
+      const u = s.username || s.user || "";
+      const p = s.pin || "";
+      return u ? `${SCRIPT_URL}${qs}${sep}user=${encodeURIComponent(u)}&pin=${encodeURIComponent(p)}` : `${SCRIPT_URL}${qs}`;
+    }
+
+    function handleLogout() {
+      try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      window.location.href = "index.html";
+    }
+
+    function setStatusFilter(mode) {
+      statusFilter = mode;
+      document.getElementById("btnFilterAll").classList.toggle("active", mode === "all");
+      document.getElementById("btnFilterActive").classList.toggle("active", mode === "active");
+      document.getElementById("btnFilterBlack").classList.toggle("active", mode === "black");
+      renderPeople();
+    }
+
+    function toIsoDateInput(val) {
+      if (!val) return "";
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return "";
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function renderPeople() {
+      const q = (document.getElementById("filterInput").value || "").trim().toLowerCase();
+      const listEl = document.getElementById("peopleList");
+
+      const filtered = allPeople.filter(p => {
+        const st = String(p.status || "Active").toUpperCase();
+        const isBlack = st.indexOf("BLACK") !== -1;
+        if (statusFilter === "active" && isBlack) return false;
+        if (statusFilter === "black" && !isBlack) return false;
+
+        if (!q) return true;
+        const hay = `${p.personId} ${p.name} ${p.nickName} ${p.phoneNum} ${p.waNumber} ${p.role} ${p.status}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="entry-sub" style="text-align:center; padding:12px;">No matching people found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const isSel = selectedPerson && selectedPerson.personId === p.personId;
+        const isBlack = String(p.status || "").toUpperCase().indexOf("BLACK") !== -1;
+        const badge = isBlack
+          ? `<span class="status-badge badge-black">BLACK LISTED</span>`
+          : `<span class="status-badge badge-active">${p.status || "Active"}</span>`;
+
+        return `
+          <div class="entry-row ${isSel ? "selected" : ""}" onclick="selectPerson('${p.personId}')">
+            <div>
+              <div class="entry-title">
+                ${p.name || "-"}
+                ${p.nickName ? `<span style="color:#fca594; font-weight:600;">(${p.nickName})</span>` : ""}
+                ${badge}
+              </div>
+              <div class="entry-sub">Ph: ${p.phoneNum || "-"} • Intro: ${p.defaultGuarantor || "-"}</div>
+            </div>
+            <div class="entry-meta-right">
+              <div class="entry-id">${p.personId}</div>
+              <div class="entry-role">${p.role || "Both"}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function selectPerson(personId) {
+      const base = allPeople.find(p => p.personId === personId);
+      if (!base) return;
+
+      selectedPerson = { ...base };
+      document.getElementById("editorCard").classList.add("visible");
+      document.getElementById("editingBadge").textContent = `EDITING ${base.personId} • ${base.name}`;
+      document.getElementById("editorStatus").className = "status-msg warn";
+      document.getElementById("editorStatus").textContent = "Loading full record...";
+      renderPeople();
+
+      let fullPerson = base;
+      try {
+        const res = await fetch(buildUrl(`?action=person_detail&personId=${encodeURIComponent(personId)}`));
+        const json = await res.json();
+        if (json && json.ok && json.person) {
+          fullPerson = { ...base, ...json.person };
+          selectedPerson = { ...fullPerson };
+        }
+      } catch (_) {}
+
+      document.getElementById("editName").value = fullPerson.name || "";
+      document.getElementById("editNickName").value = fullPerson.nickName || "";
+      document.getElementById("editRole").value = fullPerson.role || "Both";
+      document.getElementById("editStatus").value = fullPerson.status || "Active";
+      document.getElementById("editPhone").value = fullPerson.phoneNum || "";
+      document.getElementById("editWa").value = fullPerson.waNumber || "";
+      document.getElementById("editDob").value = toIsoDateInput(fullPerson.dob);
+      document.getElementById("editGuarantor").value = fullPerson.defaultGuarantor || "";
+      document.getElementById("editCareOf").value = fullPerson.careOf || "";
+      document.getElementById("editHouse").value = fullPerson.houseName || "";
+      document.getElementById("editStreet").value = fullPerson.streetName || "";
+      document.getElementById("editPostOffice").value = fullPerson.postOffice || "";
+      document.getElementById("editPinCode").value = fullPerson.pinCode || "";
+      document.getElementById("editAadhaar").value = fullPerson.aadhaar || "";
+      document.getElementById("editorStatus").textContent = "";
+      document.getElementById("editorCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeEditor() {
+      selectedPerson = null;
+      document.getElementById("editorCard").classList.remove("visible");
+      document.getElementById("editorStatus").textContent = "";
+      renderPeople();
+    }
+
+    async function loadPeople() {
+      const statusEl = document.getElementById("mainStatus");
+      statusEl.className = "status-msg";
+      statusEl.textContent = "Fetching customer list...";
+
+      try {
+        const res = await fetch(buildUrl("?action=people_list"));
+        const json = await res.json();
+        if (!json || !json.ok) {
+          statusEl.className = "status-msg err";
+          statusEl.textContent = (json && json.error) || "Admin access required.";
+          document.getElementById("peopleList").innerHTML = "";
+          return;
+        }
+        allPeople = json.people || [];
+        statusEl.className = "status-msg ok";
+        statusEl.textContent = `Loaded ${allPeople.length} records`;
+        renderPeople();
+      } catch (err) {
+        console.error(err);
+        statusEl.className = "status-msg err";
+        statusEl.textContent = "Could not load customer records.";
+      }
+    }
+
+    async function savePersonChanges(e) {
+      e.preventDefault();
+      if (!selectedPerson) return;
+
+      const s = getSession() || {};
+      const btn = document.getElementById("savePersonBtn");
+      const edStatus = document.getElementById("editorStatus");
+      btn.disabled = true;
+      edStatus.className = "status-msg warn";
+      edStatus.textContent = "Saving customer details...";
+
+      const payload = {
+        action: "update_person",
+        authUser: s.username || s.user || "",
+        authPin: s.pin || "",
+        personId: selectedPerson.personId,
+        name: document.getElementById("editName").value.trim(),
+        nickName: document.getElementById("editNickName").value.trim(),
+        role: document.getElementById("editRole").value,
+        status: document.getElementById("editStatus").value,
+        phoneNum: document.getElementById("editPhone").value.trim(),
+        waNumber: document.getElementById("editWa").value.trim(),
+        dob: document.getElementById("editDob").value,
+        defaultGuarantor: document.getElementById("editGuarantor").value.trim(),
+        careOf: document.getElementById("editCareOf").value.trim(),
+        houseName: document.getElementById("editHouse").value.trim(),
+        streetName: document.getElementById("editStreet").value.trim(),
+        postOffice: document.getElementById("editPostOffice").value.trim(),
+        pinCode: document.getElementById("editPinCode").value.trim(),
+        aadhaar: document.getElementById("editAadhaar").value.trim()
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        edStatus.className = "status-msg ok";
+        edStatus.textContent = `${selectedPerson.personId} updated — refreshing list...`;
+        setTimeout(() => {
+          closeEditor();
+          loadPeople();
+        }, 1100);
+      } catch (err) {
+        edStatus.className = "status-msg err";
+        edStatus.textContent = "Failed to save customer update.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const s = getSession();
+      const role = s && s.role ? String(s.role).toLowerCase() : "guest";
+      const name = (s && (s.name || s.user || s.username)) || "";
+
+      document.getElementById("welcomeBanner").textContent = name ? `Welcome ${name}` : "";
+      document.getElementById("roleBadge").textContent = role.toUpperCase();
+
+      if (role !== "admin") {
+        document.getElementById("mainStatus").className = "status-msg err";
+        document.getElementById("mainStatus").textContent = "Admin login required to edit customer records.";
+        document.getElementById("peopleList").innerHTML = "";
+        return;
+      }
+
+      loadPeople();
+    });
+  </script>
+</body>
+</html>

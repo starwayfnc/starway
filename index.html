@@ -284,7 +284,7 @@
 
         <div class="card">
             <div class="ops-grid">
-                <!-- Row 1: Payment Entry, New Loan, New Person, Edit Collection Entry -->
+                <!-- Row 1: Payment Entry, New Loan, New Person, Whatsapp Reminder -->
                 <button type="button" class="menu-tile row-1" data-role="admin,staff" onclick="navigateProtected('NPE.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
@@ -318,17 +318,7 @@
                     <span class="btn-title">New<br>Person</span>
                 </button>
 
-                <button type="button" class="menu-tile row-1" data-role="admin" onclick="navigateProtected('ECE.html')">
-                    <span class="circle-badge">
-                        <svg class="btn-icon" viewBox="0 0 24 24">
-                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
-                        </svg>
-                    </span>
-                    <span class="btn-title">Edit Collection<br>Entry</span>
-                </button>
-
-                <!-- Row 2: Whatsapp Reminder, Loan Lookup, Payment Due, Active Loans -->
-                <button type="button" class="menu-tile row-2" data-role="admin" onclick="navigateProtected('WAM.html')">
+                <button type="button" class="menu-tile row-1" data-role="admin" onclick="navigateProtected('WAM.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z"></path>
@@ -337,6 +327,7 @@
                     <span class="btn-title">Whatsapp<br>Reminder</span>
                 </button>
 
+                <!-- Row 2: Loan Lookup, Payment Due, Guarantor Loans, Active Loans -->
                 <button type="button" class="menu-tile row-2" data-role="admin,partner,staff" onclick="navigateProtected('LLU.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
@@ -359,6 +350,15 @@
                     <span class="btn-title">Payment<br>Due</span>
                 </button>
 
+                <button type="button" class="menu-tile row-2" data-role="admin,partner,staff" onclick="navigateProtected('GLV.html')">
+                    <span class="circle-badge">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M12 3.5l7 3v5c0 4.5-3 7.5-7 8.5-4-1-7-4-7-8.5v-5z"></path>
+                        </svg>
+                    </span>
+                    <span class="btn-title">Guarantor<br>Loans</span>
+                </button>
+
                 <button type="button" class="menu-tile row-2" data-role="admin,partner,staff" onclick="navigateProtected('ALL.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
@@ -370,7 +370,7 @@
                     <span class="btn-title">Active<br>Loans</span>
                 </button>
 
-                <!-- Row 3: Edit Role and Status, Guarantor Loans, Database -->
+                <!-- Row 3: Edit Role and Status, Edit Customer, Database, Edit Collection Entry -->
                 <button type="button" class="menu-tile row-3" data-role="admin" onclick="navigateProtected('PRE.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
@@ -383,13 +383,15 @@
                     <span class="btn-title">Edit Role<br>&amp; Status</span>
                 </button>
 
-                <button type="button" class="menu-tile row-3" data-role="admin,partner,staff" onclick="navigateProtected('GLV.html')">
+                <button type="button" class="menu-tile row-3" data-role="admin" onclick="navigateProtected('ECU.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
-                            <path d="M12 3.5l7 3v5c0 4.5-3 7.5-7 8.5-4-1-7-4-7-8.5v-5z"></path>
+                            <circle cx="10" cy="8" r="3.5"></circle>
+                            <path d="M4 19a6 6 0 0 1 9.5-4.9"></path>
+                            <path d="M18.5 12.5l2 2-4.5 4.5-2.5.5.5-2.5z"></path>
                         </svg>
                     </span>
-                    <span class="btn-title">Guarantor<br>Loans</span>
+                    <span class="btn-title">Edit<br>Customer</span>
                 </button>
 
                 <button type="button" class="menu-tile row-3" data-role="admin" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
@@ -400,6 +402,15 @@
                         </svg>
                     </span>
                     <span class="btn-title">Database</span>
+                </button>
+
+                <button type="button" class="menu-tile row-3" data-role="admin" onclick="navigateProtected('ECE.html')">
+                    <span class="circle-badge">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                        </svg>
+                    </span>
+                    <span class="btn-title">Edit Collection<br>Entry</span>
                 </button>
             </div>
         </div>

@@ -2,19 +2,87 @@
 (function () {
   const AUTH_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
   const SESSION_KEY = "starway_auth_session";
+  const LEGACY_KEYS = ["starway_user", "sw_auth_user"];
   const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 
   let pendingRedirectUrl = null;
 
+  function clearAllSessionStorage() {
+    pendingRedirectUrl = null;
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    LEGACY_KEYS.forEach(function (k) {
+      try { sessionStorage.removeItem(k); } catch (e) {}
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+
+  function parseSessionObject(raw) {
+    if (!raw) return null;
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== "object") return null;
+
+    const createdTs = Number(parsed.ts || parsed.loginAt || 0);
+    const explicitExp = Number(parsed.expiresAt || 0);
+    const isExpired = explicitExp
+      ? Date.now() > explicitExp
+      : (!createdTs || Date.now() - createdTs > SESSION_TTL_MS);
+
+    if (!parsed.user || !parsed.pin || isExpired) {
+      return null;
+    }
+
+    return {
+      user: String(parsed.user).trim(),
+      username: String(parsed.username || parsed.user).trim(),
+      pin: String(parsed.pin).trim(),
+      name: String(parsed.name || parsed.user).trim(),
+      role: String(parsed.role || "partner").trim().toLowerCase(),
+      ts: createdTs,
+      expiresAt: explicitExp || (createdTs + SESSION_TTL_MS)
+    };
+  }
+
+  function writeSession(sessionObj) {
+    const now = Date.now();
+    const normalized = {
+      user: String(sessionObj.user || sessionObj.username || "").trim(),
+      username: String(sessionObj.username || sessionObj.user || "").trim(),
+      pin: String(sessionObj.pin || "").trim(),
+      name: String(sessionObj.name || sessionObj.user || "").trim(),
+      role: String(sessionObj.role || "partner").trim().toLowerCase(),
+      ts: Number(sessionObj.ts || sessionObj.loginAt || now),
+      expiresAt: Number(sessionObj.expiresAt || (now + SESSION_TTL_MS))
+    };
+    const serialized = JSON.stringify(normalized);
+    try { localStorage.setItem(SESSION_KEY, serialized); } catch (e) {}
+    try { sessionStorage.setItem(SESSION_KEY, serialized); } catch (e) {}
+    return normalized;
+  }
+
   function getSession() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed.user || !parsed.pin || Date.now() - parsed.ts > SESSION_TTL_MS) {
-        sessionStorage.removeItem(SESSION_KEY);
+      let parsed = null;
+      const localRaw = localStorage.getItem(SESSION_KEY);
+      if (localRaw) {
+        parsed = parseSessionObject(localRaw);
+      }
+
+      if (!parsed) {
+        const sessionRaw = sessionStorage.getItem(SESSION_KEY);
+        if (sessionRaw) {
+          parsed = parseSessionObject(sessionRaw);
+          if (parsed) {
+            writeSession(parsed);
+          }
+        }
+      }
+
+      if (!parsed) {
+        clearAllSessionStorage();
         return null;
       }
+
       return parsed;
     } catch (e) {
       return null;
@@ -37,7 +105,7 @@
 
   function isIndexPage() {
     const path = (window.location.pathname || "").toLowerCase();
-    return path === "/" || path.endsWith("/index.html") || path === "index.html";
+    return path === "/" || path.endsWith("/") || path.endsWith("/index.html") || path === "index.html";
   }
 
   function getCurrentPageName() {
@@ -51,11 +119,21 @@
     const role = String(session.role || "").trim().toLowerCase();
     const p = String(pageName || "").toLowerCase();
 
-    if (p === "pdl.html" || p === "llu.html") {
+    if (p === "pdl.html" || p === "llu.html" || p === "all.html" || p === "glv.html") {
       return role === "admin" || role === "partner" || role === "staff";
     }
     if (p === "npe.html" || p === "nfe.html") {
       return role === "admin" || role === "staff";
+    }
+    if (
+      p === "ecu.html" ||
+      p === "ece.html" ||
+      p === "pre.html" ||
+      p === "wam.html" ||
+      p === "npr.html" ||
+      p === "nle.html"
+    ) {
+      return role === "admin";
     }
     return role === "admin";
   }
@@ -114,11 +192,17 @@
 
     document.getElementById("swCloseLoginBtn").addEventListener("click", function () {
       pendingRedirectUrl = null;
-      overlay.style.display = "none";
       if (isIndexPage()) {
+        overlay.style.display = "none";
         document.documentElement.style.overflow = "";
       } else {
-        window.location.href = "index.html";
+        // Keep overlay visible with a "Returning to menu..." message while redirecting
+        const errEl = document.getElementById("swLoginErr");
+        if (errEl) {
+          errEl.style.color = "#94a3b8";
+          errEl.textContent = "Returning to menu...";
+        }
+        window.location.replace("index.html");
       }
     });
 
@@ -131,6 +215,7 @@
 
       btn.disabled = true;
       btn.textContent = "Verifying...";
+      err.style.color = "#f87171";
       err.textContent = "";
 
       try {
@@ -139,20 +224,21 @@
         const data = await res.json();
 
         if (data && data.ok) {
-          const newSession = {
+          const newSession = writeSession({
             user: user,
+            username: user,
             pin: pin,
             name: data.user.name,
             role: data.user.role,
-            ts: Date.now()
-          };
-          sessionStorage.setItem(SESSION_KEY, JSON.stringify(newSession));
+            ts: Date.now(),
+            expiresAt: Date.now() + SESSION_TTL_MS
+          });
 
           const target = pendingRedirectUrl;
           pendingRedirectUrl = null;
 
           if (target) {
-            const targetFile = target.split("?")[0];
+            const targetFile = target.split("?")[0].split("/").pop();
             if (canAccessPage(targetFile, newSession)) {
               window.location.href = target;
               return;
@@ -181,7 +267,7 @@
     const userInput = document.getElementById("swUser");
     if (userInput) {
       document.getElementById("swLoginErr").textContent = "";
-      setTimeout(() => userInput.focus(), 20);
+      setTimeout(function () { userInput.focus(); }, 20);
     }
   }
 
@@ -215,7 +301,7 @@
   window.isStarwayStaffOrAdmin = isStaffOrAdmin;
   window.openStarwayLogin = openLoginModal;
   window.starwayLogout = function () {
-    sessionStorage.removeItem(SESSION_KEY);
+    clearAllSessionStorage();
     location.reload();
   };
 
@@ -247,7 +333,13 @@
     const session = getSession();
     if (!session) {
       document.documentElement.style.overflow = "hidden";
+      if (document.body) {
+        document.body.style.visibility = "hidden";
+      }
       window.addEventListener("DOMContentLoaded", function () {
+        if (document.body) {
+          document.body.style.visibility = "visible";
+        }
         openLoginModal(window.location.href);
       });
     } else if (!canAccessPage(getCurrentPageName(), session)) {
