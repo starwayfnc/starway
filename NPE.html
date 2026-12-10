@@ -23,9 +23,7 @@
       --page-max-width: 480px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -57,6 +55,21 @@
       min-height: 18px;
     }
 
+    .readonly-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .readonly-banner.visible { display: block; }
+
     .page-header-row {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -66,19 +79,8 @@
       min-height: 36px;
     }
 
-    .header-left {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      min-width: 0;
-    }
+    .header-left { display: flex; align-items: center; justify-content: flex-start; }
+    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 
     .sw-home-btn {
       background: none;
@@ -118,9 +120,7 @@
       filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
     }
 
-    .sw-logout-btn:active {
-      transform: scale(0.97);
-    }
+    .sw-logout-btn:active { transform: scale(0.97); }
 
     h2 {
       margin: 0;
@@ -138,7 +138,55 @@
       margin-bottom: 16px;
     }
 
-    .two-col-row .form-group {
+    .two-col-row .form-group { margin-bottom: 0; }
+
+    .helper-details {
+      margin-bottom: 16px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .helper-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .helper-summary::-webkit-details-marker { display: none; }
+
+    .helper-summary:hover {
+      background-color: var(--bg-elevated);
+      color: var(--text-main);
+    }
+
+    .helper-summary-meta {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 58%;
+    }
+
+    .helper-body {
+      padding: 12px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: rgba(21, 25, 30, 0.55);
+    }
+
+    .helper-body .two-col-row:last-child {
       margin-bottom: 0;
     }
 
@@ -160,9 +208,7 @@
       text-overflow: ellipsis;
     }
 
-    .form-group {
-      margin-bottom: 16px;
-    }
+    .form-group { margin-bottom: 16px; }
 
     label {
       display: block;
@@ -180,9 +226,7 @@
       margin-bottom: 6px;
     }
 
-    .label-with-meta label {
-      margin-bottom: 0;
-    }
+    .label-with-meta label { margin-bottom: 0; }
 
     .pending-fine-badge {
       font-size: 12px;
@@ -217,11 +261,12 @@
       outline: none;
     }
 
-    input[readonly] {
+    input[readonly], input:disabled, select:disabled {
       background-color: #12151a;
       color: var(--text-muted);
-      cursor: pointer;
     }
+
+    input[readonly] { cursor: pointer; }
 
     select.has-pending-fine,
     input[readonly].has-pending-fine {
@@ -229,12 +274,6 @@
       border-color: rgba(251, 191, 36, 0.7);
       color: var(--warn);
       font-weight: 700;
-    }
-
-    select.has-pending-fine:focus,
-    input[readonly].has-pending-fine:focus {
-      border-color: var(--warn);
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28);
     }
 
     select.has-pending-fine option {
@@ -248,22 +287,46 @@
       font-weight: 700;
     }
 
-    .search-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
+    .mode-option-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
-    .search-row input {
-      flex: 1;
-      padding: 8px 12px;
-      font-size: 13px;
+    .mode-option-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
     }
 
-    .input-with-actions {
-      display: flex;
-      gap: 6px;
+    .mode-option-btn:hover:not(:disabled) {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--text-main);
     }
+
+    .mode-option-btn.active {
+      background-color: rgba(0, 188, 212, 0.16);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+    }
+
+    .mode-option-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .search-row input { flex: 1; padding: 8px 12px; font-size: 13px; }
+    .input-with-actions { display: flex; gap: 6px; }
 
     .action-sub-btn {
       padding: 0 11px;
@@ -278,17 +341,18 @@
       transition: all 0.15s ease;
     }
 
-    .action-sub-btn:hover {
+    .action-sub-btn:hover:not(:disabled) {
       background-color: var(--bg-elevated);
       border-color: var(--accent);
       color: var(--accent-hover);
     }
 
-    .quick-amounts {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
+    .action-sub-btn:disabled, .quick-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
+
+    .quick-amounts { display: flex; gap: 6px; margin-top: 8px; }
 
     .quick-btn {
       flex: 1;
@@ -304,16 +368,13 @@
       transition: all 0.15s ease;
     }
 
-    .quick-btn:hover {
+    .quick-btn:hover:not(:disabled) {
       background-color: var(--bg-elevated);
       border-color: var(--accent);
       color: var(--accent-hover);
     }
 
-    .date-container {
-      position: relative;
-      width: 100%;
-    }
+    .date-container { position: relative; width: 100%; }
 
     #hiddenDateInput {
       position: absolute;
@@ -326,11 +387,7 @@
       z-index: 10;
     }
 
-    .button-group {
-      display: flex;
-      gap: 10px;
-      margin-top: 18px;
-    }
+    .button-group { display: flex; gap: 10px; margin-top: 18px; }
 
     button[type="submit"] {
       flex: 2;
@@ -345,14 +402,8 @@
       transition: all 0.2s ease;
     }
 
-    button[type="submit"]:hover {
-      background-color: var(--accent-hover);
-    }
-
-    button[type="submit"]:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    button[type="submit"]:hover:not(:disabled) { background-color: var(--accent-hover); }
+    button[type="submit"]:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .clear-form-btn {
       flex: 1;
@@ -367,20 +418,12 @@
       transition: all 0.2s ease;
     }
 
-    .clear-form-btn:hover {
-      background-color: #26161a;
-      border-color: var(--danger);
-    }
+    .clear-form-btn:hover { background-color: #26161a; border-color: var(--danger); }
 
-    #status {
-      margin-top: 12px;
-      text-align: center;
-      font-weight: 600;
-      font-size: 14px;
-    }
-
+    #status { margin-top: 12px; text-align: center; font-weight: 600; font-size: 13.5px; line-height: 1.4; }
     .success { color: #4ade80; }
     .error { color: var(--danger); }
+    .pending-txt { color: var(--warn); }
 
     .wa-receipt-card {
       display: none;
@@ -391,9 +434,7 @@
       padding: 14px;
     }
 
-    .wa-receipt-card.visible {
-      display: block;
-    }
+    .wa-receipt-card.visible { display: block; }
 
     .wa-receipt-header {
       display: flex;
@@ -447,9 +488,7 @@
       transition: background 0.2s;
     }
 
-    .wa-send-btn:hover {
-      background-color: var(--wa-green-hover);
-    }
+    .wa-send-btn:hover { background-color: var(--wa-green-hover); }
 
     .wa-send-btn.sent {
       background-color: #1e3a29;
@@ -495,10 +534,7 @@
       cursor: pointer;
     }
 
-    .refresh-receipts-btn:hover {
-      border-color: var(--accent);
-      background: var(--bg-elevated);
-    }
+    .refresh-receipts-btn:hover { border-color: var(--accent); background: var(--bg-elevated); }
 
     .empty-receipts-msg {
       font-size: 12px;
@@ -510,11 +546,7 @@
       border-radius: 8px;
     }
 
-    .mini-receipt-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .mini-receipt-list { display: flex; flex-direction: column; gap: 6px; }
 
     .mini-receipt-item {
       display: flex;
@@ -527,26 +559,10 @@
       gap: 8px;
     }
 
-    .mini-receipt-info {
-      font-size: 12px;
-      line-height: 1.35;
-    }
-
-    .mini-receipt-name {
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .mini-receipt-meta {
-      color: var(--text-muted);
-    }
-
-    .mini-receipt-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .mini-receipt-info { font-size: 12px; line-height: 1.35; }
+    .mini-receipt-name { font-weight: 700; color: var(--text-main); }
+    .mini-receipt-meta { color: var(--text-muted); }
+    .mini-receipt-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .mini-wa-btn {
       background: var(--wa-green);
@@ -559,10 +575,7 @@
       white-space: nowrap;
     }
 
-    .mini-wa-btn.sent {
-      background: #1e3a29;
-      color: #86efac;
-    }
+    .mini-wa-btn.sent { background: #1e3a29; color: #86efac; }
 
     .mini-dismiss-btn {
       background: none;
@@ -580,10 +593,7 @@
       padding: 0;
     }
 
-    .mini-dismiss-btn:hover {
-      border-color: var(--danger);
-      color: #fb7185;
-    }
+    .mini-dismiss-btn:hover { border-color: var(--danger); color: #fb7185; }
 
     @media (max-width: 460px) {
       body { padding: 16px 12px; }
@@ -596,6 +606,9 @@
 
 <div class="card">
   <div class="welcome-banner" id="welcomeBanner"></div>
+  <div class="readonly-banner" id="readonlyBanner">
+    Read-Only Partner View — Viewing loans and receipts only; adding or changing payments is disabled.
+  </div>
 
   <div class="page-header-row">
     <div class="header-left">
@@ -639,44 +652,52 @@
       </select>
     </div>
 
-    <div class="form-group">
-      <label for="customerName">Customer Name</label>
-      <input type="text" id="customerName" readonly placeholder="Auto-filled">
-    </div>
+    <details class="helper-details" id="loanHelperDetails">
+      <summary class="helper-summary">
+        <span>Loan &amp; Customer Details</span>
+        <span class="helper-summary-meta" id="helperSummaryMeta">Tap to expand</span>
+      </summary>
+      <div class="helper-body">
+        <div class="form-group">
+          <label for="customerName">Customer Name</label>
+          <input type="text" id="customerName" readonly placeholder="Auto-filled">
+        </div>
 
-    <div class="two-col-row">
-      <div class="form-group">
-        <label for="customerNickname">Nickname</label>
-        <input type="text" id="customerNickname" readonly placeholder="Auto-filled">
-      </div>
-      <div class="form-group">
-        <label for="guarantorName">Guarantor</label>
-        <input type="text" id="guarantorName" readonly placeholder="Auto-filled">
-      </div>
-    </div>
+        <div class="two-col-row">
+          <div class="form-group">
+            <label for="customerNickname">Nickname</label>
+            <input type="text" id="customerNickname" readonly placeholder="Auto-filled">
+          </div>
+          <div class="form-group">
+            <label for="guarantorName">Guarantor</label>
+            <input type="text" id="guarantorName" readonly placeholder="Auto-filled">
+          </div>
+        </div>
 
-    <div class="two-col-row">
-      <div class="form-group">
-        <label for="loanAmount">Total Loan Amount</label>
-        <input type="text" id="loanAmount" readonly placeholder="Auto-filled">
+        <div class="two-col-row">
+          <div class="form-group">
+            <label for="loanAmount">Total Loan Amount</label>
+            <input type="text" id="loanAmount" readonly placeholder="Auto-filled">
+          </div>
+          <div class="form-group">
+            <label for="nextDueDate">Next Due Date</label>
+            <input type="text" id="nextDueDate" readonly placeholder="Auto-filled">
+          </div>
+        </div>
       </div>
-      <div class="form-group">
-        <label for="nextDueDate">Next Due Date</label>
-        <input type="text" id="nextDueDate" readonly placeholder="Auto-filled">
-      </div>
-    </div>
+    </details>
 
     <div class="form-group">
       <label for="instalmentAmount">Instalment Amount</label>
       <div class="input-with-actions">
         <input type="number" step="100" id="instalmentAmount" required placeholder="Auto-filled weekly instalment">
-        <button type="button" class="action-sub-btn" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
-        <button type="button" class="action-sub-btn" onclick="clearInstalment()" title="Clear instalment amount">Clear</button>
+        <button type="button" class="action-sub-btn write-ctrl" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
+        <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Clear instalment amount">Clear</button>
       </div>
       <div class="quick-amounts">
-        <button type="button" class="quick-btn" onclick="addAmount(500)">+500</button>
-        <button type="button" class="quick-btn" onclick="addAmount(1000)">+1000</button>
-        <button type="button" class="quick-btn" onclick="addAmount(1500)">+1500</button>
+        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(500)">+500</button>
+        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(1000)">+1000</button>
+        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(1500)">+1500</button>
       </div>
     </div>
 
@@ -687,19 +708,19 @@
       </div>
       <div class="input-with-actions">
         <input type="number" step="10" min="0" id="fineAmount" placeholder="0 (click to add fine)">
-        <button type="button" class="action-sub-btn" id="fillPendingFineBtn" onclick="fillPendingFine()" title="Fill full pending fine">Pending</button>
-        <button type="button" class="action-sub-btn" onclick="clearFineAmount()" title="Clear fine amount">Clear</button>
+        <button type="button" class="action-sub-btn write-ctrl" id="fillPendingFineBtn" onclick="fillPendingFine()" title="Fill full pending fine">Pending</button>
+        <button type="button" class="action-sub-btn write-ctrl" onclick="clearFineAmount()" title="Clear fine amount">Clear</button>
       </div>
       <div class="quick-amounts">
-        <button type="button" class="quick-btn" onclick="addFineAmount(100)">+100</button>
-        <button type="button" class="quick-btn" onclick="addFineAmount(200)">+200</button>
-        <button type="button" class="quick-btn" onclick="addFineAmount(400)">+400</button>
+        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(100)">+100</button>
+        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(200)">+200</button>
+        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(400)">+400</button>
       </div>
     </div>
 
     <div class="form-group">
       <label for="displayDate">Date Received</label>
-      <div class="date-container" onclick="document.getElementById('hiddenDateInput').showPicker ? document.getElementById('hiddenDateInput').showPicker() : document.getElementById('hiddenDateInput').click();">
+      <div class="date-container" id="datePickerBox" onclick="openCollectionDatePicker()">
         <input type="text" id="displayDate" readonly placeholder="Select Date">
         <input type="date" id="hiddenDateInput">
       </div>
@@ -707,16 +728,17 @@
 
     <div class="two-col-row">
       <div class="form-group">
-        <label for="paymentMode">Payment Mode</label>
-        <select id="paymentMode" required>
-          <option value="UPI">UPI</option>
-          <option value="Cash">Cash</option>
-        </select>
+        <label>Payment Mode</label>
+        <input type="hidden" id="paymentMode" value="">
+        <div class="mode-option-group" role="group" aria-label="Payment Mode">
+          <button type="button" id="modeBtnCash" class="mode-option-btn write-ctrl" onclick="selectPaymentMode('Cash')">Cash</button>
+          <button type="button" id="modeBtnUpi" class="mode-option-btn write-ctrl" onclick="selectPaymentMode('UPI')">UPI</button>
+        </div>
       </div>
       <div class="form-group">
-        <label>Sheet Row</label>
+        <label>Ledger Status</label>
         <div class="info-box" id="rowIndicator">
-          Checking row...
+          Server Locked
         </div>
       </div>
     </div>
@@ -725,7 +747,7 @@
 
     <div class="button-group">
       <button type="button" class="clear-form-btn" onclick="clearForm()">Clear All</button>
-      <button type="submit" id="submitBtn">Submit Collection</button>
+      <button type="submit" id="submitBtn" class="write-ctrl">Submit Collection</button>
     </div>
   </form>
 
@@ -753,7 +775,6 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
 
   let loansData = [];
-  let targetRow = null;
   let rawDateValue = "";
   let baseInstalment = 0;
   let currentPendingFine = 0;
@@ -761,36 +782,29 @@
   let liveSheetReceipts = [];
   let isInteractingWithList = false;
   let pendingBackgroundLoans = null;
-  let pendingBackgroundNextRow = null;
+  let isPartnerReadOnly = false;
+
+  function getAuthSessionObj() {
+    try {
+      if (typeof window.getStarwayUser === "function") {
+        const u = window.getStarwayUser();
+        if (u) return u;
+      }
+      const raw = sessionStorage.getItem("starway_auth_session") || localStorage.getItem("starway_auth_session") || localStorage.getItem("starway_user");
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   function getAuthCredentials() {
-    try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-      if (session && (session.username || session.user)) {
-        return {
-          user: session.username || session.user || "",
-          pin: session.pin || ""
-        };
-      }
-      if (typeof getCurrentUser === "function") {
-        const u = getCurrentUser();
-        if (u) return { user: u.username || u.user || "", pin: u.pin || "" };
-      }
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.toLowerCase().includes("user") || k.toLowerCase().includes("auth"))) {
-          const parsed = JSON.parse(localStorage.getItem(k) || "null");
-          if (parsed && (parsed.username || parsed.user)) {
-            return {
-              user: parsed.username || parsed.user || "",
-              pin: parsed.pin || ""
-            };
-          }
-        }
-      }
-    } catch (_) {}
+    const session = getAuthSessionObj();
+    if (session && (session.username || session.user)) {
+      return {
+        user: session.username || session.user || "",
+        pin: session.pin || ""
+      };
+    }
     return { user: "", pin: "" };
   }
 
@@ -804,60 +818,79 @@
     return url;
   }
 
+  function generateUniqueTxnId() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+    return `TXN_${stamp}_${rand}`;
+  }
+
+  function selectPaymentMode(mode) {
+    if (isPartnerReadOnly) return;
+    const normalized = mode === "Cash" || mode === "UPI" ? mode : "";
+    document.getElementById("paymentMode").value = normalized;
+    document.getElementById("modeBtnCash").classList.toggle("active", normalized === "Cash");
+    document.getElementById("modeBtnUpi").classList.toggle("active", normalized === "UPI");
+  }
+
+  function updateHelperSummaryMeta(loan) {
+    const metaEl = document.getElementById("helperSummaryMeta");
+    if (!metaEl) return;
+    if (!loan) {
+      metaEl.textContent = "Tap to expand";
+      return;
+    }
+    const dueText = resolveLoanNextDueDisplay(loan);
+    metaEl.textContent = dueText && dueText !== "-" ? `Due: ${dueText}` : "Details ready";
+  }
+
+  function applyPartnerReadOnlyState() {
+    const session = getAuthSessionObj();
+    const role = session && session.role ? String(session.role).trim().toLowerCase() : "";
+    const urlParams = new URLSearchParams(window.location.search);
+    isPartnerReadOnly = role === "partner" || urlParams.get("readonly") === "1";
+
+    const banner = document.getElementById("readonlyBanner");
+    if (banner) banner.classList.toggle("visible", isPartnerReadOnly);
+
+    document.querySelectorAll(".write-ctrl").forEach(btn => {
+      btn.disabled = isPartnerReadOnly;
+      if (isPartnerReadOnly && btn.type === "submit") {
+        btn.style.display = "none";
+      }
+    });
+
+    const instInput = document.getElementById("instalmentAmount");
+    const fineInput = document.getElementById("fineAmount");
+    const hiddenDate = document.getElementById("hiddenDateInput");
+
+    if (instInput) instInput.readOnly = isPartnerReadOnly;
+    if (fineInput) fineInput.readOnly = isPartnerReadOnly;
+    if (hiddenDate) hiddenDate.disabled = isPartnerReadOnly;
+  }
+
+  function openCollectionDatePicker() {
+    if (isPartnerReadOnly) return;
+    const picker = document.getElementById('hiddenDateInput');
+    if (picker.showPicker) picker.showPicker();
+    else picker.click();
+  }
+
   function renderLoggedInUser() {
     const el = document.getElementById('welcomeBanner');
     if (!el) return;
-
-    let displayName = "";
-    try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-      if (session) {
-        displayName = (session.name || session.user || session.username || "").trim();
-      }
-      if (!displayName && typeof getCurrentUser === "function") {
-        const u = getCurrentUser();
-        if (u) displayName = (u.name || u.username || "").trim();
-      }
-      if (!displayName) {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.toLowerCase().includes("user")) {
-            const raw = localStorage.getItem(k);
-            try {
-              const parsed = JSON.parse(raw);
-              if (parsed && (parsed.name || parsed.username)) {
-                displayName = parsed.name || parsed.username;
-                break;
-              }
-            } catch (_) {
-              if (raw && raw.length < 30 && !raw.startsWith("{")) {
-                displayName = raw;
-                break;
-              }
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn("Could not read logged-in user:", e);
-    }
-
-    el.textContent = displayName ? `Welcome ${displayName}` : "";
+    const session = getAuthSessionObj();
+    const displayName = session ? (session.name || session.user || session.username || "").trim() : "";
+    const roleSuffix = isPartnerReadOnly ? " • Read-Only Partner" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roleSuffix}` : "";
   }
 
   function handleLogout() {
     try {
-      if (typeof logoutUser === "function") {
-        logoutUser();
-        return;
-      }
-      if (typeof clearAuth === "function") {
-        clearAuth();
-      }
+      if (typeof logoutUser === "function") { logoutUser(); return; }
+      if (typeof clearAuth === "function") { clearAuth(); }
     } catch (_) {}
-
     sessionStorage.clear();
     localStorage.removeItem("starway_user");
     localStorage.removeItem("sw_auth_user");
@@ -910,8 +943,7 @@
     const month = months[date.getMonth()];
     const year = date.getFullYear();
     const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const dayOfWeek = daysOfWeek[date.getDay()];
-    return `${day} ${month} ${year} (${dayOfWeek})`;
+    return `${day} ${month} ${year} (${daysOfWeek[date.getDay()]})`;
   }
 
   function resolveLoanNextDueDisplay(loan) {
@@ -942,21 +974,24 @@
   document.getElementById('displayDate').value = formatDateDisplay(todayIso);
 
   document.getElementById('hiddenDateInput').addEventListener('change', function() {
+    if (isPartnerReadOnly) return;
     rawDateValue = this.value;
     document.getElementById('displayDate').value = formatDateDisplay(rawDateValue);
   });
 
   function addAmount(val) {
+    if (isPartnerReadOnly) return;
     const input = document.getElementById('instalmentAmount');
-    const cleanVal = parseFloat(input.value) || 0;
-    input.value = cleanVal + val;
+    input.value = (parseFloat(input.value) || 0) + val;
   }
 
   function resetInstalment() {
+    if (isPartnerReadOnly) return;
     document.getElementById('instalmentAmount').value = baseInstalment;
   }
 
   function clearInstalment() {
+    if (isPartnerReadOnly) return;
     document.getElementById('instalmentAmount').value = "";
   }
 
@@ -983,17 +1018,18 @@
   }
 
   function addFineAmount(val) {
+    if (isPartnerReadOnly) return;
     const input = document.getElementById('fineAmount');
-    const cur = parseFloat(input.value) || 0;
-    input.value = cur + val;
+    input.value = (parseFloat(input.value) || 0) + val;
   }
 
   function fillPendingFine() {
-    const input = document.getElementById('fineAmount');
-    input.value = currentPendingFine > 0 ? currentPendingFine : 0;
+    if (isPartnerReadOnly) return;
+    document.getElementById('fineAmount').value = currentPendingFine > 0 ? currentPendingFine : 0;
   }
 
   function clearFineAmount() {
+    if (isPartnerReadOnly) return;
     document.getElementById('fineAmount').value = "";
   }
 
@@ -1010,6 +1046,10 @@
     document.getElementById('guarantorName').value = "";
     document.getElementById('nextDueDate').value = "";
     document.getElementById('fineAmount').value = "";
+    const helperDetails = document.getElementById('loanHelperDetails');
+    if (helperDetails) helperDetails.open = false;
+    updateHelperSummaryMeta(null);
+    selectPaymentMode("");
     selectedLoanId = "";
     baseInstalment = 0;
     updatePendingFineUI(0);
@@ -1020,6 +1060,7 @@
     document.getElementById('hiddenDateInput').value = resetIso;
     document.getElementById('displayDate').value = formatDateDisplay(resetIso);
     document.getElementById('status').innerText = "";
+    applyPartnerReadOnlyState();
   }
 
   function buildWaUrl(mobile, message) {
@@ -1086,20 +1127,12 @@
 
   function getSentReceiptIds() {
     const key = "npe_sent_ids_" + getTodayLocalIso();
-    try {
-      return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-    } catch (e) {
-      return new Set();
-    }
+    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
   }
 
   function getDismissedReceiptIds() {
     const key = "npe_dismissed_ids_" + getTodayLocalIso();
-    try {
-      return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-    } catch (e) {
-      return new Set();
-    }
+    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
   }
 
   function markReceiptSent(receiptId) {
@@ -1136,12 +1169,13 @@
       const hasPhone = Boolean(String(item.mobile || "").replace(/\D/g, ""));
       const isSent = sentSet.has(item.id);
       const fineTag = (parseFloat(item.finePaid) || 0) > 0 ? ` • Fine ₹${msgData.finePaidStr}` : "";
+      const byTag = item.collectedBy ? ` • ${item.collectedBy}` : "";
 
       return `
         <div class="mini-receipt-item">
           <div class="mini-receipt-info">
             <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div>
-            <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode} • ${msgData.isClosed ? 'Closed' : msgData.instDisplay + '/10 • ' + msgData.remPaymentsDisplay + ' ' + msgData.paymentWord + ' left'}</div>
+            <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode}${byTag} • ${msgData.isClosed ? 'Closed' : msgData.instDisplay + '/10 • ' + msgData.remPaymentsDisplay + ' ' + msgData.paymentWord + ' left'}</div>
           </div>
           <div class="mini-receipt-actions">
             ${hasPhone
@@ -1185,7 +1219,7 @@
     card.classList.add('visible');
   }
 
-  function syncTodayReceiptsFromSheet(highlightLoanId) {
+  function syncTodayReceiptsFromSheet(highlightTxnId, highlightLoanId) {
     const todayStr = getTodayLocalIso();
     return fetch(buildApiUrl(`?action=today_receipts&date=${encodeURIComponent(todayStr)}`))
       .then(res => res.json())
@@ -1194,11 +1228,10 @@
           liveSheetReceipts = data.items;
           renderTodayReceipts();
 
-          if (highlightLoanId) {
-            const matched = liveSheetReceipts.find(r => r.loanId === highlightLoanId);
-            if (matched) {
-              showInstantReceiptCard(matched);
-            }
+          const matched = (highlightTxnId && liveSheetReceipts.find(r => r.txnId === highlightTxnId))
+            || (highlightLoanId && liveSheetReceipts.find(r => r.loanId === highlightLoanId));
+          if (matched) {
+            showInstantReceiptCard(matched);
           }
           return true;
         }
@@ -1248,13 +1281,9 @@
       const opt = document.createElement('option');
       opt.value = loan.loanId;
       const hasFine = (Number(loan.pendingFine) || 0) > 0;
-      const fineSuffix = hasFine
-        ? ` • Fine ₹${formatCleanNumber(loan.pendingFine)}`
-        : "";
+      const fineSuffix = hasFine ? ` • Fine ₹${formatCleanNumber(loan.pendingFine)}` : "";
       opt.textContent = `${loan.borrowerName} (${loan.loanId})${fineSuffix}`;
-      if (hasFine) {
-        opt.className = "opt-has-fine";
-      }
+      if (hasFine) opt.className = "opt-has-fine";
       if (loan.loanId === selectedLoanId) {
         opt.selected = true;
         matchedSelectedLoan = loan;
@@ -1271,14 +1300,11 @@
     loanSelect.scrollTop = prevScrollTop;
   }
 
-  function applyLoanListUpdate(loans, nextRowVal) {
+  function applyLoanListUpdate(loans) {
     loansData = (loans || []).slice().sort((a, b) =>
       (a.borrowerName || "").localeCompare(b.borrowerName || "")
     );
-    if (nextRowVal !== undefined && nextRowVal !== null && !selectedLoanId) {
-      targetRow = nextRowVal;
-      document.getElementById('rowIndicator').innerHTML = `&#128190; Target Row: ${targetRow}`;
-    }
+    document.getElementById('rowIndicator').textContent = isPartnerReadOnly ? "Read-Only" : "Server Assigned";
     renderFilteredLoans();
   }
 
@@ -1286,31 +1312,28 @@
     const opts = options || {};
     if (opts.fromBackground && (isInteractingWithList || document.activeElement === document.getElementById('loanSelect'))) {
       pendingBackgroundLoans = loans;
-      if (opts.nextRow !== undefined) pendingBackgroundNextRow = opts.nextRow;
       return;
     }
-    applyLoanListUpdate(loans, opts.nextRow);
+    applyLoanListUpdate(loans);
   }
 
   function flushDeferredBackgroundUpdate() {
     if (pendingBackgroundLoans && !isInteractingWithList && document.activeElement !== document.getElementById('loanSelect')) {
       const loansToApply = pendingBackgroundLoans;
-      const nextRowToApply = pendingBackgroundNextRow;
       pendingBackgroundLoans = null;
-      pendingBackgroundNextRow = null;
-      applyLoanListUpdate(loansToApply, nextRowToApply);
+      applyLoanListUpdate(loansToApply);
     }
   }
 
   window.addEventListener('DOMContentLoaded', () => {
+    applyPartnerReadOnlyState();
     renderLoggedInUser();
+    selectPaymentMode("");
 
     const searchInput = document.getElementById('customerSearch');
     const loanSelect = document.getElementById('loanSelect');
 
-    searchInput.addEventListener('input', () => {
-      renderFilteredLoans();
-    });
+    searchInput.addEventListener('input', () => renderFilteredLoans());
 
     loanSelect.addEventListener('mousedown', () => { isInteractingWithList = true; });
     loanSelect.addEventListener('touchstart', () => { isInteractingWithList = true; }, { passive: true });
@@ -1338,25 +1361,14 @@
     fetch(buildApiUrl("?mode=npe"))
       .then(res => res.json())
       .then(response => {
-        if (response && response.nextRow) {
-          if (!targetRow) {
-            targetRow = response.nextRow;
-            document.getElementById('rowIndicator').innerHTML = `&#128190; Target Row: ${targetRow}`;
-          }
-        }
-
         if (response && response.loans) {
           localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
-          populateLoanDropdown(response.loans, { fromBackground: true, nextRow: response.nextRow });
+          populateLoanDropdown(response.loans, { fromBackground: true });
         }
       })
       .catch(err => {
         console.error(err);
-        if (!targetRow) {
-          document.getElementById('rowIndicator').innerHTML = '&#9888;&#65039; Sheet Error';
-          document.getElementById('rowIndicator').style.backgroundColor = '#450a0a';
-          document.getElementById('rowIndicator').style.color = '#fca5a5';
-        }
+        document.getElementById('rowIndicator').textContent = 'Sync Warning';
       });
 
     syncTodayReceiptsFromSheet();
@@ -1377,6 +1389,7 @@
       const rawLoanAmt = parseFloat(selectedLoan.loanAmt || selectedLoan.loanAmount || 0);
       document.getElementById('loanAmount').value = formatCurrency(rawLoanAmt);
       document.getElementById('nextDueDate').value = resolveLoanNextDueDisplay(selectedLoan);
+      updateHelperSummaryMeta(selectedLoan);
 
       baseInstalment = parseFloat(selectedLoan.pendingAmt || 0);
       document.getElementById('instalmentAmount').value = baseInstalment;
@@ -1389,6 +1402,7 @@
       document.getElementById('guarantorName').value = "";
       document.getElementById('loanAmount').value = "";
       document.getElementById('nextDueDate').value = "";
+      updateHelperSummaryMeta(null);
       document.getElementById('instalmentAmount').value = "";
       document.getElementById('fineAmount').value = "";
       baseInstalment = 0;
@@ -1399,6 +1413,13 @@
   document.getElementById('collectionForm').addEventListener('submit', function (e) {
     e.preventDefault();
 
+    const status = document.getElementById('status');
+    if (isPartnerReadOnly) {
+      status.className = "error";
+      status.innerText = "Read-only partner accounts cannot record or modify payments.";
+      return;
+    }
+
     const chosenId = document.getElementById('loanSelect').value;
     if (!chosenId) return;
 
@@ -1407,19 +1428,37 @@
 
     const selectedLoan = { ...loansData[loanIdx] };
     const submitBtn = document.getElementById('submitBtn');
-    const status = document.getElementById('status');
-
-    submitBtn.disabled = true;
-    submitBtn.innerText = "Submitting...";
-    status.innerText = "";
-
-    const savedRow = targetRow;
     const rawInstalmentVal = parseFloat(document.getElementById('instalmentAmount').value) || 0;
     const rawFineVal = Math.max(0, parseFloat(document.getElementById('fineAmount').value) || 0);
     const chosenMode = document.getElementById('paymentMode').value;
+
+    if (!chosenMode) {
+      status.className = "error";
+      status.innerText = "Please select Cash or UPI before submitting.";
+      return;
+    }
+
+    if (rawInstalmentVal <= 0 && rawFineVal <= 0) {
+      status.className = "error";
+      status.innerText = "Enter an instalment amount or fine amount greater than 0.";
+      return;
+    }
+
     const creds = getAuthCredentials();
+    if (!creds.user) {
+      status.className = "error";
+      status.innerText = "Session missing. Please sign in again.";
+      return;
+    }
+
+    const txnId = generateUniqueTxnId();
+    submitBtn.disabled = true;
+    submitBtn.innerText = "Verifying...";
+    status.className = "pending-txt";
+    status.innerText = `Verifying transaction ${txnId} with Google Sheet...`;
 
     const payload = {
+      txnId: txnId,
       cltnDate: rawDateValue,
       amtRcvd: rawInstalmentVal,
       finePaid: rawFineVal,
@@ -1431,63 +1470,62 @@
 
     fetch(SCRIPT_URL, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     })
-    .then(() => {
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then(serverResp => {
+      if (!serverResp || serverResp.result !== "success") {
+        throw new Error((serverResp && serverResp.message) || "Server did not confirm save.");
+      }
+
+      const confirmedTxnId = serverResp.txnId || txnId;
+      const confirmedRow = serverResp.row || "";
       const updatedTotal = (parseFloat(selectedLoan.totalCollected) || 0) + rawInstalmentVal;
       const prevPendingFine = Math.max(0, parseFloat(selectedLoan.pendingFine) || 0);
-      const updatedPendingFine = Math.max(0, Math.round((prevPendingFine - rawFineVal) * 100) / 100);
+      const updatedPendingFine = serverResp.remainingFine !== undefined
+        ? Number(serverResp.remainingFine) || 0
+        : Math.max(0, Math.round((prevPendingFine - rawFineVal) * 100) / 100);
 
       loansData[loanIdx].totalCollected = updatedTotal;
       loansData[loanIdx].pendingFine = updatedPendingFine;
 
-      showInstantReceiptCard({
-        id: savedRow ? `row_${savedRow}_${selectedLoan.loanId}_${rawInstalmentVal}` : "",
+      const receiptItem = {
+        id: confirmedTxnId || (confirmedRow ? `row_${confirmedRow}_${selectedLoan.loanId}_${rawInstalmentVal}` : ""),
+        txnId: confirmedTxnId,
+        sheetRow: confirmedRow,
         loanId: selectedLoan.loanId,
         name: selectedLoan.borrowerName,
         mobile: selectedLoan.mobileNum || "",
         paidNow: rawInstalmentVal,
         finePaid: rawFineVal,
         pendingFine: updatedPendingFine,
+        collectedBy: serverResp.collectedBy || "",
         mode: chosenMode,
         loanAmt: selectedLoan.loanAmt,
         instalmentAmt: selectedLoan.instalmentAmt || selectedLoan.pendingAmt,
         totalCollected: updatedTotal
-      });
+      };
 
-      status.className = "success";
-      status.innerText = "Collection saved — syncing receipt list...";
+      showInstantReceiptCard(receiptItem);
       clearForm();
+      status.className = "success";
+      status.innerText = serverResp.duplicateIgnored
+        ? `Already recorded (${confirmedTxnId}) — no duplicate added.`
+        : `Payment Successful! Confirmed (${confirmedTxnId})${confirmedRow ? " • Row " + confirmedRow : ""}`;
 
-      if (targetRow !== null && rawInstalmentVal > 0) {
-        targetRow++;
-        document.getElementById('rowIndicator').innerHTML = `&#128190; Saved: ${savedRow} | Next: ${targetRow}`;
-      }
-
-      setTimeout(() => {
-        syncTodayReceiptsFromSheet(selectedLoan.loanId).then(() => {
-          const confirmed = liveSheetReceipts.some(r => r.loanId === selectedLoan.loanId);
-          if (confirmed) {
-            status.className = "success";
-            status.innerText = "Recorded & synced with Google Sheet!";
-          } else {
-            setTimeout(() => syncTodayReceiptsFromSheet(selectedLoan.loanId), 2300);
-          }
-        });
-      }, 1200);
+      syncTodayReceiptsFromSheet(confirmedTxnId, selectedLoan.loanId);
     })
     .catch(err => {
-      console.error(err);
+      console.error("Save verification error:", err);
       status.className = "error";
-      status.innerText = "Failed to submit entry.";
-      if (targetRow !== null) {
-        document.getElementById('rowIndicator').innerHTML = `&#128190; Target Row: ${targetRow}`;
-      }
+      status.innerText = `Save not confirmed (${txnId}): ${err.message || "Network/timeout error"}. Tap Sync to check if already saved before retrying.`;
     })
     .finally(() => {
-      submitBtn.disabled = false;
+      submitBtn.disabled = isPartnerReadOnly;
       submitBtn.innerText = "Submit Collection";
     });
   });
