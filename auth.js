@@ -1,9 +1,10 @@
-// auth.js - Shared Login, Role Guard & Request Interceptor for Starway
+// auth.js - Unified Login, Role Guard & Request Interceptor for Starway
 (function () {
   const AUTH_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
   const SESSION_KEY = "starway_auth_session";
+  const EXPIRED_FLAG_KEY = "starway_session_expired";
   const LEGACY_KEYS = ["starway_user", "sw_auth_user"];
-  const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
+  const DEFAULT_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
   let pendingRedirectUrl = null;
 
@@ -26,9 +27,12 @@
     const explicitExp = Number(parsed.expiresAt || 0);
     const isExpired = explicitExp
       ? Date.now() > explicitExp
-      : (!createdTs || Date.now() - createdTs > SESSION_TTL_MS);
+      : (!createdTs || Date.now() - createdTs > DEFAULT_SESSION_TTL_MS);
 
     if (!parsed.user || !parsed.pin || isExpired) {
+      if (isExpired && parsed.user) {
+        try { localStorage.setItem(EXPIRED_FLAG_KEY, "1"); } catch (e) {}
+      }
       return null;
     }
 
@@ -38,8 +42,8 @@
       pin: String(parsed.pin).trim(),
       name: String(parsed.name || parsed.user).trim(),
       role: String(parsed.role || "partner").trim().toLowerCase(),
-      ts: createdTs,
-      expiresAt: explicitExp || (createdTs + SESSION_TTL_MS)
+      ts: createdTs || Date.now(),
+      expiresAt: explicitExp || ((createdTs || Date.now()) + DEFAULT_SESSION_TTL_MS)
     };
   }
 
@@ -52,11 +56,12 @@
       name: String(sessionObj.name || sessionObj.user || "").trim(),
       role: String(sessionObj.role || "partner").trim().toLowerCase(),
       ts: Number(sessionObj.ts || sessionObj.loginAt || now),
-      expiresAt: Number(sessionObj.expiresAt || (now + SESSION_TTL_MS))
+      expiresAt: Number(sessionObj.expiresAt || (now + DEFAULT_SESSION_TTL_MS))
     };
     const serialized = JSON.stringify(normalized);
     try { localStorage.setItem(SESSION_KEY, serialized); } catch (e) {}
     try { sessionStorage.setItem(SESSION_KEY, serialized); } catch (e) {}
+    try { localStorage.removeItem(EXPIRED_FLAG_KEY); } catch (e) {}
     return normalized;
   }
 
@@ -64,17 +69,13 @@
     try {
       let parsed = null;
       const localRaw = localStorage.getItem(SESSION_KEY);
-      if (localRaw) {
-        parsed = parseSessionObject(localRaw);
-      }
+      if (localRaw) parsed = parseSessionObject(localRaw);
 
       if (!parsed) {
         const sessionRaw = sessionStorage.getItem(SESSION_KEY);
         if (sessionRaw) {
           parsed = parseSessionObject(sessionRaw);
-          if (parsed) {
-            writeSession(parsed);
-          }
+          if (parsed) writeSession(parsed);
         }
       }
 
@@ -82,7 +83,6 @@
         clearAllSessionStorage();
         return null;
       }
-
       return parsed;
     } catch (e) {
       return null;
@@ -94,10 +94,7 @@
     return s && s.role ? String(s.role).trim().toLowerCase() : "";
   }
 
-  function isAdmin() {
-    return getRole() === "admin";
-  }
-
+  function isAdmin() { return getRole() === "admin"; }
   function isStaffOrAdmin() {
     const r = getRole();
     return r === "admin" || r === "staff";
@@ -119,23 +116,12 @@
     const role = String(session.role || "").trim().toLowerCase();
     const p = String(pageName || "").toLowerCase();
 
-    if (p === "pdl.html" || p === "llu.html" || p === "all.html" || p === "glv.html") {
-      return role === "admin" || role === "partner" || role === "staff";
+    if (role === "admin") return true;
+    if (role === "partner") return true; // Partner can open pages in read-only mode
+    if (role === "staff") {
+      return p === "npe.html" || p === "nfe.html" || p === "pdl.html" || p === "llu.html" || p === "all.html" || p === "glv.html";
     }
-    if (p === "npe.html" || p === "nfe.html") {
-      return role === "admin" || role === "staff";
-    }
-    if (
-      p === "ecu.html" ||
-      p === "ece.html" ||
-      p === "pre.html" ||
-      p === "wam.html" ||
-      p === "npr.html" ||
-      p === "nle.html"
-    ) {
-      return role === "admin";
-    }
-    return role === "admin";
+    return false;
   }
 
   function ensureOverlayExists() {
@@ -147,7 +133,8 @@
     overlay.style.cssText = [
       "position:fixed",
       "inset:0",
-      "background:#15191e",
+      "background:rgba(12, 15, 20, 0.88)",
+      "backdrop-filter:blur(4px)",
       "z-index:99999",
       "display:none",
       "align-items:center",
@@ -157,33 +144,36 @@
     ].join(";");
 
     overlay.innerHTML = `
-      <div style="background:#1e232a; border:1px solid #2b323b; border-radius:16px; padding:28px 24px; width:100%; max-width:360px; box-shadow:0 12px 32px rgba(0,0,0,0.65); color:#ffffff; box-sizing:border-box; position:relative;">
+      <div style="background:#1e232a; border:1px solid #2b323b; border-radius:16px; padding:26px 22px; width:100%; max-width:360px; box-shadow:0 14px 36px rgba(0,0,0,0.65); color:#ffffff; box-sizing:border-box; position:relative;">
         <button id="swCloseLoginBtn" type="button" aria-label="Close login"
-          style="position:absolute; top:14px; right:14px; background:transparent; border:1px solid #2b323b; color:#94a3b8; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:16px; line-height:1;">
+          style="position:absolute; top:14px; right:14px; background:#15191e; border:1px solid #2b323b; color:#94a3b8; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:16px; line-height:1;">
           &times;
         </button>
-        <h2 style="margin:0 0 6px 0; color:#00bcd4; text-align:center; font-size:22px; font-weight:700; letter-spacing:0.8px;">STARWAY LOGIN</h2>
-        <p style="margin:0 0 22px 0; color:#94a3b8; text-align:center; font-size:13px;">Authorized Personnel Only</p>
+        <h2 style="margin:0 0 6px 0; color:#00bcd4; text-align:center; font-size:21px; font-weight:800; letter-spacing:0.6px;">STARWAY SIGN IN</h2>
+        <p style="margin:0 0 16px 0; color:#94a3b8; text-align:center; font-size:12.5px;">Authorized Personnel Only</p>
+        <div id="swExpiredBanner" style="display:none; margin-bottom:14px; padding:8px 10px; border-radius:8px; background:rgba(244,63,94,0.14); border:1px solid rgba(244,63,94,0.5); color:#fda4af; font-size:12px; font-weight:600; text-align:center;">
+          Your session has expired. Please sign in again.
+        </div>
 
         <form id="swLoginForm">
-          <div style="margin-bottom:14px;">
-            <label for="swUser" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;">Username</label>
+          <div style="margin-bottom:13px;">
+            <label for="swUser" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:5px;">Username</label>
             <input id="swUser" type="text" required autocomplete="username" placeholder="Enter username"
-              style="width:100%; padding:11px 12px; border-radius:8px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:14px; box-sizing:border-box; outline:none;">
+              style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:14px; box-sizing:border-box; outline:none;">
           </div>
 
-          <div style="margin-bottom:20px;">
-            <label for="swPin" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;">Security PIN</label>
+          <div style="margin-bottom:18px;">
+            <label for="swPin" style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:5px;">PIN</label>
             <input id="swPin" type="password" inputmode="numeric" required autocomplete="current-password" placeholder="••••"
-              style="width:100%; padding:11px 12px; border-radius:8px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:16px; letter-spacing:3px; box-sizing:border-box; outline:none;">
+              style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid #2b323b; background:#15191e; color:#ffffff; font-size:16px; letter-spacing:3px; box-sizing:border-box; outline:none;">
           </div>
 
           <button id="swLoginBtn" type="submit"
-            style="width:100%; padding:12px; background:#00bcd4; color:#0f172a; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer;">
-            Unlock System
+            style="width:100%; padding:11px; background:#00bcd4; color:#0b1320; border:none; border-radius:10px; font-size:14.5px; font-weight:800; cursor:pointer;">
+            Sign In
           </button>
 
-          <div id="swLoginErr" style="margin-top:12px; text-align:center; font-size:13px; color:#f87171; font-weight:600; min-height:18px;"></div>
+          <div id="swLoginErr" style="margin-top:11px; text-align:center; font-size:12.5px; color:#f87171; font-weight:600; min-height:18px;"></div>
         </form>
       </div>
     `;
@@ -196,12 +186,6 @@
         overlay.style.display = "none";
         document.documentElement.style.overflow = "";
       } else {
-        // Keep overlay visible with a "Returning to menu..." message while redirecting
-        const errEl = document.getElementById("swLoginErr");
-        if (errEl) {
-          errEl.style.color = "#94a3b8";
-          errEl.textContent = "Returning to menu...";
-        }
         window.location.replace("index.html");
       }
     });
@@ -221,9 +205,18 @@
       try {
         const loginUrl = `${AUTH_SCRIPT_URL}?action=login&user=${encodeURIComponent(user)}&pin=${encodeURIComponent(pin)}`;
         const res = await originalFetch(loginUrl);
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          err.textContent = "Server returned non-JSON response. Check Apps Script deployment.";
+          console.error("Login raw response:", rawText);
+          return;
+        }
 
-        if (data && data.ok) {
+        if (data && data.ok && data.user) {
+          const ttlMs = (Number(data.sessionHours) > 0 ? Number(data.sessionHours) : 8) * 60 * 60 * 1000;
           const newSession = writeSession({
             user: user,
             username: user,
@@ -231,20 +224,27 @@
             name: data.user.name,
             role: data.user.role,
             ts: Date.now(),
-            expiresAt: Date.now() + SESSION_TTL_MS
+            expiresAt: Date.now() + ttlMs
           });
 
           const target = pendingRedirectUrl;
           pendingRedirectUrl = null;
+          overlay.style.display = "none";
+          document.documentElement.style.overflow = "";
 
           if (target) {
             const targetFile = target.split("?")[0].split("/").pop();
             if (canAccessPage(targetFile, newSession)) {
-              window.location.href = target;
+              const sep = target.includes("?") ? "&" : "?";
+              window.location.href = newSession.role === "partner" && !target.includes("readonly=1")
+                ? `${target}${sep}readonly=1`
+                : target;
               return;
             }
           }
-          location.reload();
+
+          if (typeof window.renderSessionBar === "function") window.renderSessionBar();
+          if (typeof window.applyRoleMenuVisibility === "function") window.applyRoleMenuVisibility();
         } else {
           err.textContent = (data && data.error) ? data.error : "Invalid Username or PIN.";
         }
@@ -252,16 +252,21 @@
         err.textContent = "Network error. Check connection and try again.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "Unlock System";
+        btn.textContent = "Sign In";
       }
     });
 
     return overlay;
   }
 
-  function openLoginModal(targetUrl) {
+  function openLoginModal(targetUrl, showExpiredMsg) {
     pendingRedirectUrl = targetUrl || null;
     const overlay = ensureOverlayExists();
+    const expBanner = document.getElementById("swExpiredBanner");
+    if (expBanner) {
+      const wasExpired = showExpiredMsg || localStorage.getItem(EXPIRED_FLAG_KEY) === "1";
+      expBanner.style.display = wasExpired ? "block" : "none";
+    }
     document.documentElement.style.overflow = "hidden";
     overlay.style.display = "flex";
     const userInput = document.getElementById("swUser");
@@ -271,36 +276,13 @@
     }
   }
 
-  function showRestrictedNotice(message) {
-    const notice = document.createElement("div");
-    notice.style.cssText = [
-      "position:fixed",
-      "inset:0",
-      "background:#15191e",
-      "z-index:99999",
-      "display:flex",
-      "align-items:center",
-      "justify-content:center",
-      "padding:16px",
-      "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
-    ].join(";");
-
-    notice.innerHTML = `
-      <div style="background:#1e232a; border:1px solid #2b323b; border-radius:16px; padding:28px 24px; width:100%; max-width:360px; text-align:center; color:#ffffff; box-sizing:border-box;">
-        <h2 style="margin:0 0 10px 0; color:#f43f5e; font-size:20px;">Access Restricted</h2>
-        <p style="margin:0 0 20px 0; color:#94a3b8; font-size:13.5px;">${message}</p>
-        <a href="index.html" style="display:inline-block; padding:11px 18px; background:#00bcd4; color:#0b1320; border-radius:8px; font-weight:700; text-decoration:none;">Back to Menu</a>
-      </div>
-    `;
-    (document.body || document.documentElement).appendChild(notice);
-  }
-
   window.getStarwayUser = getSession;
   window.getStarwayRole = getRole;
   window.isStarwayAdmin = isAdmin;
   window.isStarwayStaffOrAdmin = isStaffOrAdmin;
   window.openStarwayLogin = openLoginModal;
   window.starwayLogout = function () {
+    try { localStorage.removeItem(EXPIRED_FLAG_KEY); } catch (e) {}
     clearAllSessionStorage();
     location.reload();
   };
@@ -333,20 +315,19 @@
     const session = getSession();
     if (!session) {
       document.documentElement.style.overflow = "hidden";
-      if (document.body) {
-        document.body.style.visibility = "hidden";
-      }
+      if (document.body) document.body.style.visibility = "hidden";
       window.addEventListener("DOMContentLoaded", function () {
-        if (document.body) {
-          document.body.style.visibility = "visible";
-        }
-        openLoginModal(window.location.href);
+        if (document.body) document.body.style.visibility = "visible";
+        openLoginModal(window.location.href, false);
       });
     } else if (!canAccessPage(getCurrentPageName(), session)) {
-      document.documentElement.style.overflow = "hidden";
-      window.addEventListener("DOMContentLoaded", function () {
-        showRestrictedNotice("Your account role does not have permission to open this page.");
-      });
+      window.location.replace("index.html");
     }
+  } else {
+    window.addEventListener("DOMContentLoaded", function () {
+      if (!getSession() && localStorage.getItem(EXPIRED_FLAG_KEY) === "1") {
+        openLoginModal(null, true);
+      }
+    });
   }
 })();
