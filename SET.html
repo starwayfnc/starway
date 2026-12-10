@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starway Settings</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="auth.js"></script>
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+      --page-max-width: 480px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px 14px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      padding: 22px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      width: 100%;
+      max-width: var(--page-max-width);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .welcome-banner {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+
+    .page-header-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      min-height: 36px;
+    }
+
+    .header-left { display: flex; align-items: center; justify-content: flex-start; }
+    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+    .sw-home-btn, .sw-logout-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .sw-home-btn:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 6px rgba(0, 188, 212, 0.45));
+    }
+
+    .sw-logout-btn:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--accent);
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .section-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group:last-child { margin-bottom: 0; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 14px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+
+    .toggle-row:last-child { border-bottom: none; }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .add-ex-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr auto;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .btn-sm {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent-hover); }
+
+    .ex-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .ex-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+
+    .ex-meta { min-width: 0; }
+    .ex-id { font-weight: 800; color: var(--warn); }
+    .ex-note { color: var(--text-muted); font-size: 11.5px; }
+
+    .ex-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .btn-remove {
+      background: #26161a;
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #0b1320;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    #statusMsg {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 20px;
+    }
+
+    .ok { color: var(--ok); }
+    .err { color: var(--danger); }
+    .info { color: var(--warn); }
+
+    #settingsPanel { display: none; }
+    #settingsPanel.unlocked { display: block; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="welcome-banner" id="welcomeBanner"></div>
+
+  <div class="page-header-row">
+    <div class="header-left">
+      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+        <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <h2>Settings</h2>
+
+    <div class="header-right">
+      <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+          <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+          <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 1: Unlock with DELETE_PIN -->
+  <div class="section-box" id="unlockBox">
+    <div class="section-title">Security PIN Unlock</div>
+    <div class="form-group">
+      <label for="unlockDeletePin">Enter Delete / Security PIN to View &amp; Edit Settings</label>
+      <div style="display:flex; gap:8px;">
+        <input type="password" id="unlockDeletePin" inputmode="numeric" placeholder="Enter Delete PIN">
+        <button type="button" class="btn-sm" id="unlockBtn" onclick="unlockSettings()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Editable Settings Panel -->
+  <form id="settingsPanel" onsubmit="saveSettings(event)">
+    <div class="section-box">
+      <div class="section-title">Penalty Rules</div>
+      <div class="two-col form-group">
+        <div>
+          <label for="penaltyGraceDays">Penalty Trigger Day (Days)</label>
+          <input type="number" id="penaltyGraceDays" min="0" max="60" required>
+        </div>
+        <div>
+          <label for="penaltyRatePercent">Fine Percentage (%)</label>
+          <input type="number" id="penaltyRatePercent" min="0" max="100" step="0.5" required>
+        </div>
+      </div>
+      <div class="two-col form-group">
+        <div>
+          <label for="penaltyStartDate">Penalty Start Date</label>
+          <input type="date" id="penaltyStartDate" required>
+        </div>
+        <div>
+          <label for="testDateOverride">Test Date Override (Optional)</label>
+          <input type="date" id="testDateOverride">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <span>Post-10-Week Weekly Compounding</span>
+        <input type="checkbox" id="post10wCompounding">
+      </div>
+      <div class="toggle-row">
+        <span>Day-4 WhatsApp Warning</span>
+        <input type="checkbox" id="day4WarningEnabled">
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">Excluded Loans (No Fine)</div>
+      <div class="add-ex-row">
+        <input type="text" id="newExLoanId" placeholder="Loan ID (e.g. SW_L0020)">
+        <input type="text" id="newExNote" placeholder="Reason / Note">
+        <button type="button" class="btn-sm" onclick="addExcludedLoan()">+ Add</button>
+      </div>
+      <div class="ex-list" id="excludedLoansList"></div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">Session, Duplicate Guard &amp; PIN</div>
+      <div class="two-col form-group">
+        <div>
+          <label for="sessionHours">Session Duration (Hours)</label>
+          <input type="number" id="sessionHours" min="1" max="72" required>
+        </div>
+        <div>
+          <label for="suspiciousDupMinutes">Duplicate Alert Window (Mins)</label>
+          <input type="number" id="suspiciousDupMinutes" min="1" max="1440" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="newDeletePin">Update Delete / Security PIN (Optional, 4+ digits)</label>
+        <input type="password" id="newDeletePin" inputmode="numeric" placeholder="Leave blank to keep current PIN">
+      </div>
+    </div>
+
+    <button type="submit" class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+  </form>
+
+  <div id="statusMsg"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+  let verifiedDeletePin = "";
+  let excludedLoansState = [];
+
+  function getSession() {
+    try {
+      const raw = sessionStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_user");
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed) return null;
+      if (parsed.expiresAt && Date.now() > Number(parsed.expiresAt)) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setStatus(msg, cls) {
+    const el = document.getElementById("statusMsg");
+    el.textContent = msg || "";
+    el.className = cls || "";
+  }
+
+  function handleLogout() {
+    try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
+    sessionStorage.clear();
+    localStorage.removeItem("starway_auth_session");
+    localStorage.removeItem("starway_user");
+    window.location.href = "index.html";
+  }
+
+  function renderExcludedLoans() {
+    const box = document.getElementById("excludedLoansList");
+    if (!excludedLoansState.length) {
+      box.innerHTML = `<div style="color:var(--text-muted);font-size:12px;text-align:center;padding:6px;">No loans excluded from penalties.</div>`;
+      return;
+    }
+    box.innerHTML = excludedLoansState.map((item, idx) => `
+      <div class="ex-item">
+        <div class="ex-meta">
+          <div class="ex-id">${item.loanId}</div>
+          <div class="ex-note">${item.note || "Exempt loan"}</div>
+        </div>
+        <div class="ex-actions">
+          <label style="display:flex;align-items:center;gap:4px;margin:0;font-size:11.5px;color:var(--text-main);">
+            <input type="checkbox" ${item.active !== false ? "checked" : ""} onchange="toggleExcludedActive(${idx}, this.checked)">
+            Active
+          </label>
+          <button type="button" class="btn-remove" onclick="removeExcludedLoan(${idx})">Remove</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function addExcludedLoan() {
+    const idInp = document.getElementById("newExLoanId");
+    const noteInp = document.getElementById("newExNote");
+    const lid = (idInp.value || "").trim().toUpperCase();
+    if (!lid) {
+      setStatus("Enter a Loan ID to exclude.", "err");
+      return;
+    }
+    const note = (noteInp.value || "").trim();
+    const existingIdx = excludedLoansState.findIndex(x => x.loanId === lid);
+    if (existingIdx !== -1) {
+      excludedLoansState[existingIdx].note = note || excludedLoansState[existingIdx].note;
+      excludedLoansState[existingIdx].active = true;
+    } else {
+      excludedLoansState.push({ loanId: lid, note: note, active: true });
+    }
+    idInp.value = "";
+    noteInp.value = "";
+    renderExcludedLoans();
+    setStatus("", "");
+  }
+
+  function toggleExcludedActive(idx, checked) {
+    if (excludedLoansState[idx]) excludedLoansState[idx].active = Boolean(checked);
+  }
+
+  function removeExcludedLoan(idx) {
+    excludedLoansState.splice(idx, 1);
+    renderExcludedLoans();
+  }
+
+  async function unlockSettings() {
+    const session = getSession();
+    if (!session) {
+      setStatus("Please sign in first.", "err");
+      return;
+    }
+    const role = String(session.role || "").trim().toLowerCase();
+    if (role !== "admin") {
+      setStatus("Admin access required for Settings.", "err");
+      return;
+    }
+
+    const pin = (document.getElementById("unlockDeletePin").value || "").trim();
+    if (!pin) {
+      setStatus("Enter your Delete / Security PIN.", "err");
+      return;
+    }
+
+    const btn = document.getElementById("unlockBtn");
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+    setStatus("Verifying Security PIN...", "info");
+
+    try {
+      const u = encodeURIComponent(session.username || session.user || "");
+      const p = encodeURIComponent(session.pin || "");
+      const dp = encodeURIComponent(pin);
+      const url = `${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}&deletePin=${dp}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (!data || !data.ok || !data.settings) {
+        setStatus((data && data.error) || "Could not unlock settings.", "err");
+        return;
+      }
+
+      verifiedDeletePin = pin;
+      const s = data.settings;
+      document.getElementById("penaltyGraceDays").value = s.penaltyGraceDays ?? 5;
+      document.getElementById("penaltyRatePercent").value = s.penaltyRatePercent ?? 10;
+      document.getElementById("penaltyStartDate").value = s.penaltyStartDate || "2026-11-20";
+      document.getElementById("testDateOverride").value = s.testDateOverride || "";
+      document.getElementById("post10wCompounding").checked = Boolean(s.post10wCompounding);
+      document.getElementById("day4WarningEnabled").checked = Boolean(s.day4WarningEnabled);
+      document.getElementById("sessionHours").value = s.sessionHours ?? 8;
+      document.getElementById("suspiciousDupMinutes").value = s.suspiciousDupMinutes ?? 15;
+      document.getElementById("newDeletePin").value = "";
+
+      excludedLoansState = Array.isArray(s.excludedDetails) ? s.excludedDetails.slice() : [];
+      renderExcludedLoans();
+
+      document.getElementById("unlockBox").style.display = "none";
+      document.getElementById("settingsPanel").classList.add("unlocked");
+      setStatus("Settings unlocked.", "ok");
+    } catch (err) {
+      setStatus("Network error while unlocking settings.", "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Unlock";
+    }
+  }
+
+  async function saveSettings(evt) {
+    evt.preventDefault();
+    const session = getSession();
+    if (!session || String(session.role || "").toLowerCase() !== "admin") {
+      setStatus("Admin login required.", "err");
+      return;
+    }
+    if (!verifiedDeletePin) {
+      setStatus("Unlock settings with Security PIN first.", "err");
+      return;
+    }
+
+    const btn = document.getElementById("saveSettingsBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    setStatus("Saving settings to Google Sheet...", "info");
+
+    const payload = {
+      type: "save_settings",
+      authUser: session.username || session.user || "",
+      authPin: session.pin || "",
+      deletePin: verifiedDeletePin,
+      newDeletePin: (document.getElementById("newDeletePin").value || "").trim(),
+      settings: {
+        penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
+        penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value),
+        penaltyStartDate: document.getElementById("penaltyStartDate").value,
+        testDateOverride: document.getElementById("testDateOverride").value || "",
+        post10wCompounding: document.getElementById("post10wCompounding").checked,
+        day4WarningEnabled: document.getElementById("day4WarningEnabled").checked,
+        sessionHours: Number(document.getElementById("sessionHours").value),
+        suspiciousDupMinutes: Number(document.getElementById("suspiciousDupMinutes").value)
+      },
+      excludedLoans: excludedLoansState
+    };
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      if (!out || out.result !== "success") {
+        setStatus((out && out.message) || "Failed to save settings.", "err");
+        return;
+      }
+      if (payload.newDeletePin && payload.newDeletePin.length >= 4) {
+        verifiedDeletePin = payload.newDeletePin;
+        document.getElementById("newDeletePin").value = "";
+      }
+      setStatus("Settings saved and applied immediately!", "ok");
+    } catch (err) {
+      setStatus("Error saving settings. Please retry.", "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Settings";
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const session = getSession();
+    const banner = document.getElementById("welcomeBanner");
+    if (session && banner) {
+      banner.textContent = `Welcome ${session.name || session.user || session.username || ""}`;
+    }
+    if (!session) {
+      setStatus("Please sign in from the main menu first.", "err");
+      document.getElementById("unlockBox").style.display = "none";
+      return;
+    }
+    if (String(session.role || "").trim().toLowerCase() !== "admin") {
+      setStatus("Settings is restricted to Admin accounts.", "err");
+      document.getElementById("unlockBox").style.display = "none";
+    }
+  });
+</script>
+
+</body>
+</html>

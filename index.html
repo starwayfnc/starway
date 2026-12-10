@@ -14,12 +14,16 @@
             --bg-elevated: #242b33;
             --border-subtle: #2b323b;
             --logo-offwhite: #e2e8f0;
+            --accent: #00bcd4;
+            --accent-hover: #38bdf8;
             --row1-bg: #c84b31;
             --row1-hover: #e05a3e;
             --row2-bg: #d97706;
             --row2-hover: #f59e0b;
             --row3-bg: #15803d;
             --row3-hover: #16a34a;
+            --util-bg: #334155;
+            --util-hover: #475569;
             --text-main: #ffffff;
             --text-muted: #94a3b8;
             --danger: #f43f5e;
@@ -123,18 +127,51 @@
 
         .sw-login-btn:hover {
             background-color: var(--bg-elevated);
-            border-color: var(--row1-bg);
+            border-color: var(--accent);
+        }
+
+        .sw-logout-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .sw-logout-btn:hover {
+            transform: scale(1.06);
+            filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
         }
 
         .card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: 18px;
-            padding: 18px 8px;
+            padding: 18px 8px 16px;
             box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
         }
 
         .ops-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px 2px;
+            width: 100%;
+        }
+
+        .section-divider {
+            border: 0;
+            border-top: 1px solid var(--border-subtle);
+            margin: 16px 8px 14px;
+        }
+
+        .bottom-utility-row {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 14px 2px;
@@ -172,36 +209,19 @@
             transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .menu-tile.row-1 .circle-badge {
-            background-color: var(--row1-bg);
-        }
+        .menu-tile.row-1 .circle-badge { background-color: var(--row1-bg); }
+        .menu-tile.row-1:hover .circle-badge { background-color: var(--row1-hover); transform: translateY(-2px) scale(1.04); }
 
-        .menu-tile.row-1:hover .circle-badge {
-            background-color: var(--row1-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
+        .menu-tile.row-2 .circle-badge { background-color: var(--row2-bg); }
+        .menu-tile.row-2:hover .circle-badge { background-color: var(--row2-hover); transform: translateY(-2px) scale(1.04); }
 
-        .menu-tile.row-2 .circle-badge {
-            background-color: var(--row2-bg);
-        }
+        .menu-tile.row-3 .circle-badge { background-color: var(--row3-bg); }
+        .menu-tile.row-3:hover .circle-badge { background-color: var(--row3-hover); transform: translateY(-2px) scale(1.04); }
 
-        .menu-tile.row-2:hover .circle-badge {
-            background-color: var(--row2-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
+        .menu-tile.row-util .circle-badge { background-color: var(--util-bg); }
+        .menu-tile.row-util:hover .circle-badge { background-color: var(--util-hover); transform: translateY(-2px) scale(1.04); }
 
-        .menu-tile.row-3 .circle-badge {
-            background-color: var(--row3-bg);
-        }
-
-        .menu-tile.row-3:hover .circle-badge {
-            background-color: var(--row3-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
-
-        .menu-tile:active .circle-badge {
-            transform: scale(0.96);
-        }
+        .menu-tile:active .circle-badge { transform: scale(0.96); }
 
         .btn-icon {
             width: 34px;
@@ -226,33 +246,155 @@
             max-width: 100%;
         }
 
+        .role-note {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 12px;
+            padding: 0 8px;
+        }
+
+        /* Starway Dark Theme Login Modal */
+        .sw-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 10, 13, 0.78);
+            backdrop-filter: blur(3px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .sw-modal-backdrop.open {
+            display: flex;
+        }
+
+        .sw-modal-card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+            color: var(--text-main);
+        }
+
+        .sw-modal-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .sw-modal-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .sw-modal-close {
+            background: var(--bg-page);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .sw-modal-close:hover {
+            color: var(--text-main);
+            border-color: var(--accent);
+        }
+
+        .sw-session-notice {
+            display: none;
+            margin-bottom: 12px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(244, 63, 94, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.5);
+            color: #fda4af;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .sw-session-notice.visible {
+            display: block;
+        }
+
+        .sw-field {
+            margin-bottom: 12px;
+        }
+
+        .sw-field label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .sw-field input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-page);
+            color: var(--text-main);
+            font-size: 14px;
+        }
+
+        .sw-field input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.22);
+        }
+
+        .sw-modal-err {
+            color: #fb7185;
+            font-size: 12.5px;
+            font-weight: 600;
+            min-height: 18px;
+            margin-bottom: 10px;
+        }
+
+        .sw-modal-submit {
+            width: 100%;
+            padding: 11px;
+            border-radius: 10px;
+            border: none;
+            background: var(--accent);
+            color: #0b1320;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .sw-modal-submit:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .sw-modal-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         @media (max-width: 390px) {
-            body {
-                padding: 14px 8px;
-            }
-            .card {
-                padding: 16px 6px;
-            }
-            .ops-grid {
-                gap: 13px 1px;
-            }
-            .brand-logo {
-                width: 48px;
-            }
-            h1 {
-                font-size: 19px;
-            }
-            .circle-badge {
-                width: 54px;
-                height: 54px;
-            }
-            .btn-icon {
-                width: 30px;
-                height: 30px;
-            }
-            .btn-title {
-                font-size: 10.5px;
-            }
+            body { padding: 14px 8px; }
+            .card { padding: 16px 6px 14px; }
+            .ops-grid, .bottom-utility-row { gap: 13px 1px; }
+            .brand-logo { width: 48px; }
+            h1 { font-size: 19px; }
+            .circle-badge { width: 54px; height: 54px; }
+            .btn-icon { width: 30px; height: 30px; }
+            .btn-title { font-size: 10.5px; }
         }
     </style>
 </head>
@@ -271,7 +413,7 @@
             </div>
 
             <div class="session-controls">
-                <button type="button" class="sw-login-btn" id="loginBtn" onclick="window.openStarwayLogin()">Sign In</button>
+                <button type="button" class="sw-login-btn" id="loginBtn" onclick="openThemedLoginModal(null, false)">Sign In</button>
                 <button type="button" class="sw-logout-btn" id="logoutBtn" onclick="handleLogout()" title="Logout" aria-label="Logout" style="display:none;">
                     <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
@@ -284,8 +426,8 @@
 
         <div class="card">
             <div class="ops-grid">
-                <!-- Row 1: Payment Entry, New Loan, New Person, Whatsapp Reminder -->
-                <button type="button" class="menu-tile row-1" data-role="admin,staff" onclick="navigateProtected('NPE.html')">
+                <!-- Row 1 -->
+                <button type="button" class="menu-tile row-1" data-role="admin,staff,partner" onclick="navigateProtected('NPE.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <rect x="2.5" y="5" width="19" height="14" rx="2.5"></rect>
@@ -295,7 +437,7 @@
                     <span class="btn-title">Payment<br>Entry</span>
                 </button>
 
-                <button type="button" class="menu-tile row-1" data-role="admin" onclick="navigateProtected('NLE.html')">
+                <button type="button" class="menu-tile row-1" data-role="admin,staff,partner" onclick="navigateProtected('NLE.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"></path>
@@ -306,7 +448,7 @@
                     <span class="btn-title">New<br>Loan</span>
                 </button>
 
-                <button type="button" class="menu-tile row-1" data-role="admin" onclick="navigateProtected('NPR.html')">
+                <button type="button" class="menu-tile row-1" data-role="admin,staff,partner" onclick="navigateProtected('NPR.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <circle cx="10.5" cy="8.5" r="3.5"></circle>
@@ -318,7 +460,7 @@
                     <span class="btn-title">New<br>Person</span>
                 </button>
 
-                <button type="button" class="menu-tile row-1" data-role="admin" onclick="navigateProtected('WAM.html')">
+                <button type="button" class="menu-tile row-1" data-role="admin,staff,partner" onclick="navigateProtected('WAM.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z"></path>
@@ -327,7 +469,7 @@
                     <span class="btn-title">Whatsapp<br>Reminder</span>
                 </button>
 
-                <!-- Row 2: Loan Lookup, Payment Due, Guarantor Loans, Active Loans -->
+                <!-- Row 2 -->
                 <button type="button" class="menu-tile row-2" data-role="admin,partner,staff" onclick="navigateProtected('LLU.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
@@ -370,8 +512,8 @@
                     <span class="btn-title">Active<br>Loans</span>
                 </button>
 
-                <!-- Row 3: Edit Role and Status, Edit Customer, Database, Edit Collection Entry -->
-                <button type="button" class="menu-tile row-3" data-role="admin" onclick="navigateProtected('PRE.html')">
+                <!-- Row 3 -->
+                <button type="button" class="menu-tile row-3" data-role="admin,staff,partner" onclick="navigateProtected('PRE.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <circle cx="9.5" cy="8.5" r="3.5"></circle>
@@ -383,7 +525,7 @@
                     <span class="btn-title">Edit Role<br>&amp; Status</span>
                 </button>
 
-                <button type="button" class="menu-tile row-3" data-role="admin" onclick="navigateProtected('ECU.html')">
+                <button type="button" class="menu-tile row-3" data-role="admin,staff,partner" onclick="navigateProtected('ECU.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <circle cx="10" cy="8" r="3.5"></circle>
@@ -394,7 +536,21 @@
                     <span class="btn-title">Edit<br>Customer</span>
                 </button>
 
-                <button type="button" class="menu-tile row-3" data-role="admin" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
+                <button type="button" class="menu-tile row-3" data-role="admin,staff,partner" onclick="navigateProtected('ECE.html')">
+                    <span class="circle-badge">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                        </svg>
+                    </span>
+                    <span class="btn-title">Edit Collection<br>Entry</span>
+                </button>
+            </div>
+
+            <hr class="section-divider">
+
+            <!-- Bottom Utility Section: Database & Settings -->
+            <div class="bottom-utility-row">
+                <button type="button" class="menu-tile row-util" data-role="admin,staff,partner" onclick="openProtectedExternal('https://docs.google.com/spreadsheets/d/1SQrW3L_PI-g_4bQgy0VTx0SGovs154zpTIpv3SaHKF4/edit?pli=1&gid=226142206#gid=226142206')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
                             <ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"></ellipse>
@@ -404,21 +560,59 @@
                     <span class="btn-title">Database</span>
                 </button>
 
-                <button type="button" class="menu-tile row-3" data-role="admin" onclick="navigateProtected('ECE.html')">
+                <button type="button" class="menu-tile row-util" data-role="admin,staff,partner" onclick="navigateProtected('SET.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
-                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                         </svg>
                     </span>
-                    <span class="btn-title">Edit Collection<br>Entry</span>
+                    <span class="btn-title">Settings</span>
                 </button>
             </div>
+
+            <div class="role-note" id="roleHint"></div>
+        </div>
+    </div>
+
+    <!-- Starway Dark Theme Login Modal -->
+    <div id="swLoginModal" class="sw-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="swLoginTitle">
+        <div class="sw-modal-card">
+            <div class="sw-modal-top">
+                <h2 class="sw-modal-title" id="swLoginTitle">Starway Sign In</h2>
+                <button type="button" class="sw-modal-close" onclick="closeThemedLoginModal()" aria-label="Close">&times;</button>
+            </div>
+            <div id="swSessionNotice" class="sw-session-notice">
+                Your 8-hour session has expired. Please sign in again to continue.
+            </div>
+            <form id="swModalLoginForm" onsubmit="submitThemedLogin(event)">
+                <div class="sw-field">
+                    <label for="swLoginUser">Username</label>
+                    <input type="text" id="swLoginUser" required autocomplete="username" placeholder="Enter username">
+                </div>
+                <div class="sw-field">
+                    <label for="swLoginPin">PIN</label>
+                    <input type="password" id="swLoginPin" required inputmode="numeric" autocomplete="current-password" placeholder="Enter PIN">
+                </div>
+                <div id="swModalErr" class="sw-modal-err"></div>
+                <button type="submit" class="sw-modal-submit" id="swModalSubmitBtn">Sign In</button>
+            </form>
         </div>
     </div>
 
     <script>
         const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
         const SESSION_STORAGE_KEY = "starway_auth_session";
+        const EXPIRED_FLAG_KEY = "starway_session_expired";
+        const LOGIN_API_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+
+        let pendingRedirectUrl = null;
+
+        function clearSessionStorageOnly() {
+            try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+            try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+            try { localStorage.removeItem("starway_user"); } catch (e) {}
+        }
 
         function parseStoredSession(rawStr) {
             if (!rawStr) return null;
@@ -426,6 +620,7 @@
                 const parsed = JSON.parse(rawStr);
                 if (!parsed || typeof parsed !== "object") return null;
                 if (parsed.expiresAt && Date.now() > Number(parsed.expiresAt)) {
+                    try { localStorage.setItem(EXPIRED_FLAG_KEY, "1"); } catch (e) {}
                     return null;
                 }
                 return parsed;
@@ -448,6 +643,7 @@
             try { sessionStorage.setItem(SESSION_STORAGE_KEY, serialized); } catch (e) {}
             try { localStorage.setItem(SESSION_STORAGE_KEY, serialized); } catch (e) {}
             try { localStorage.setItem("starway_user", serialized); } catch (e) {}
+            try { localStorage.removeItem(EXPIRED_FLAG_KEY); } catch (e) {}
             return enriched;
         }
 
@@ -455,7 +651,14 @@
             let session = null;
             try {
                 if (typeof window.getStarwayUser === "function") {
-                    session = window.getStarwayUser();
+                    const u = window.getStarwayUser();
+                    if (u && (!u.expiresAt || Date.now() <= Number(u.expiresAt))) {
+                        session = u;
+                    } else if (u && u.expiresAt && Date.now() > Number(u.expiresAt)) {
+                        try { localStorage.setItem(EXPIRED_FLAG_KEY, "1"); } catch (e) {}
+                        clearSessionStorageOnly();
+                        return null;
+                    }
                 }
             } catch (e) {}
 
@@ -475,21 +678,107 @@
             return null;
         }
 
+        function isPartnerSession(session) {
+            return Boolean(session && String(session.role || "").trim().toLowerCase() === "partner");
+        }
+
+        function openThemedLoginModal(redirectUrl, isExpiredPrompt) {
+            pendingRedirectUrl = redirectUrl || null;
+            const notice = document.getElementById("swSessionNotice");
+            const errEl = document.getElementById("swModalErr");
+            if (errEl) errEl.textContent = "";
+            if (notice) {
+                notice.classList.toggle("visible", Boolean(isExpiredPrompt));
+            }
+            const modal = document.getElementById("swLoginModal");
+            if (modal) modal.classList.add("open");
+            setTimeout(() => {
+                const userInp = document.getElementById("swLoginUser");
+                if (userInp) userInp.focus();
+            }, 50);
+        }
+
+        function closeThemedLoginModal() {
+            const modal = document.getElementById("swLoginModal");
+            if (modal) modal.classList.remove("open");
+            pendingRedirectUrl = null;
+        }
+
+        async function submitThemedLogin(evt) {
+            evt.preventDefault();
+            const uInp = document.getElementById("swLoginUser");
+            const pInp = document.getElementById("swLoginPin");
+            const errEl = document.getElementById("swModalErr");
+            const btn = document.getElementById("swModalSubmitBtn");
+
+            const username = (uInp.value || "").trim();
+            const pin = (pInp.value || "").trim();
+            if (!username || !pin) {
+                errEl.textContent = "Enter both Username and PIN.";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+            errEl.textContent = "";
+
+            try {
+                const url = `${LOGIN_API_URL}?action=login&user=${encodeURIComponent(username)}&pin=${encodeURIComponent(pin)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!data || !data.ok || !data.user) {
+                    errEl.textContent = (data && data.error) || "Invalid Username or PIN.";
+                    return;
+                }
+
+                const hours = Number(data.sessionHours) > 0 ? Number(data.sessionHours) : 8;
+                const now = Date.now();
+                const sessionPayload = Object.assign({}, data.user, {
+                    pin: pin,
+                    loginAt: now,
+                    expiresAt: now + hours * 60 * 60 * 1000
+                });
+
+                persistSession8Hours(sessionPayload);
+                renderSessionBar();
+                applyRoleMenuVisibility();
+
+                const target = pendingRedirectUrl;
+                closeThemedLoginModal();
+                if (target) {
+                    navigateProtected(target);
+                }
+            } catch (err) {
+                errEl.textContent = "Could not connect to server. Please try again.";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sign In";
+            }
+        }
+
         function renderSessionBar() {
             const welcomeEl = document.getElementById("welcomeBanner");
             const loginBtn = document.getElementById("loginBtn");
             const logoutBtn = document.getElementById("logoutBtn");
+            const hintEl = document.getElementById("roleHint");
             const session = getActiveSession();
 
             if (session) {
                 const displayName = (session.name || session.user || session.username || "").trim();
-                if (welcomeEl) welcomeEl.textContent = displayName ? `Welcome ${displayName}` : "";
+                const roleLabel = isPartnerSession(session) ? " • Read-Only Partner" : "";
+                if (welcomeEl) welcomeEl.textContent = displayName ? `Welcome ${displayName}${roleLabel}` : "";
                 if (loginBtn) loginBtn.style.display = "none";
                 if (logoutBtn) logoutBtn.style.display = "";
+                if (hintEl) {
+                    hintEl.textContent = isPartnerSession(session)
+                        ? "Partner view: all menu items are visible in read-only mode (viewing only; no add/edit)."
+                        : "";
+                }
             } else {
                 if (welcomeEl) welcomeEl.textContent = "";
                 if (loginBtn) loginBtn.style.display = "";
                 if (logoutBtn) logoutBtn.style.display = "none";
+                if (hintEl) hintEl.textContent = "";
             }
         }
 
@@ -516,27 +805,27 @@
         function navigateProtected(url) {
             const session = getActiveSession();
             if (!session) {
-                if (typeof window.openStarwayLogin === "function") {
-                    window.openStarwayLogin(url);
-                }
+                const wasExpired = localStorage.getItem(EXPIRED_FLAG_KEY) === "1";
+                openThemedLoginModal(url, wasExpired);
                 return;
             }
             persistSession8Hours(session);
+            if (isPartnerSession(session)) {
+                const sep = url.includes("?") ? "&" : "?";
+                window.location.href = `${url}${sep}readonly=1`;
+                return;
+            }
             window.location.href = url;
         }
 
         function openProtectedExternal(url) {
             const session = getActiveSession();
             if (!session) {
-                if (typeof window.openStarwayLogin === "function") {
-                    window.openStarwayLogin();
-                }
+                const wasExpired = localStorage.getItem(EXPIRED_FLAG_KEY) === "1";
+                openThemedLoginModal(null, wasExpired);
                 return;
             }
             persistSession8Hours(session);
-            const isAdmin = (typeof window.isStarwayAdmin === "function" && window.isStarwayAdmin())
-                || String(session.role || "").toLowerCase() === "admin";
-            if (!isAdmin) return;
             window.open(url, "_blank", "noopener,noreferrer");
         }
 
@@ -548,15 +837,17 @@
             } catch (e) {
                 console.warn("Logout helper error:", e);
             }
-            try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
-            try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
-            try { localStorage.removeItem("starway_user"); } catch (e) {}
+            try { localStorage.removeItem(EXPIRED_FLAG_KEY); } catch (e) {}
+            clearSessionStorageOnly();
             location.reload();
         }
 
         window.addEventListener("DOMContentLoaded", () => {
             renderSessionBar();
             applyRoleMenuVisibility();
+            if (!getActiveSession() && localStorage.getItem(EXPIRED_FLAG_KEY) === "1") {
+                openThemedLoginModal(null, true);
+            }
         });
     </script>
 </body>
