@@ -323,6 +323,44 @@
   const CACHE_PEOPLE_KEY = "npr_cached_people_v1";
 
   let peopleOptions = [];
+  let isPartnerReadOnly = false;
+
+  function isPartnerSession() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("readonly") === "1") return true;
+      const user = typeof window.getStarwayUser === "function" ? window.getStarwayUser() : null;
+      if (user && String(user.role || "").trim().toLowerCase() === "partner") return true;
+      const raw = sessionStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_user");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && String(parsed.role || "").trim().toLowerCase() === "partner") return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function applyPartnerReadOnlyLock() {
+    isPartnerReadOnly = isPartnerSession();
+    if (!isPartnerReadOnly) return;
+
+    const saveBtn = document.getElementById("submitBtn");
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.style.opacity = "0.45";
+      saveBtn.style.cursor = "not-allowed";
+    }
+
+    document.querySelectorAll("#personForm input, #personForm select").forEach(el => {
+      if (el.tagName === "SELECT") {
+        el.disabled = true;
+      } else {
+        el.readOnly = true;
+      }
+    });
+  }
 
   function getAuthCredentials() {
     try {
@@ -364,7 +402,8 @@
       console.warn("Could not read Starway session:", e);
     }
 
-    el.textContent = displayName ? `Welcome ${displayName}` : "";
+    const roTag = isPartnerSession() ? " • Read-Only" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roTag}` : "";
   }
 
   function handleLogout() {
@@ -416,6 +455,7 @@
     document.getElementById('guarantorPhone').value = "";
     document.getElementById('dobAgeHint').textContent = "";
     document.getElementById('status').innerText = "";
+    applyPartnerReadOnlyLock();
   }
 
   function populateIntroducerDropdown(list) {
@@ -436,10 +476,12 @@
       }
       sel.appendChild(opt);
     });
+    applyPartnerReadOnlyLock();
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     renderWelcomeUser();
+    applyPartnerReadOnlyLock();
     const todayIso = getTodayLocalIso();
     document.getElementById('joinDate').value = todayIso;
     document.getElementById('dob').max = todayIso;
@@ -459,9 +501,11 @@
           localStorage.setItem(CACHE_PEOPLE_KEY, JSON.stringify(list));
           populateIntroducerDropdown(list);
         }
+        applyPartnerReadOnlyLock();
       })
       .catch(err => {
         console.warn("Could not load introducer list", err);
+        applyPartnerReadOnlyLock();
       });
   });
 
@@ -474,6 +518,7 @@
   });
 
   document.getElementById('aadhaar').addEventListener('input', function () {
+    if (isPartnerReadOnly) return;
     const val = this.value.replace(/\D/g, '').substring(0, 12);
     const parts = [];
     for (let i = 0; i < val.length; i += 4) {
@@ -483,6 +528,7 @@
   });
 
   document.getElementById('pinCode').addEventListener('input', function () {
+    if (isPartnerReadOnly) return;
     this.value = this.value.replace(/\D/g, '').substring(0, 6);
   });
 
@@ -490,6 +536,13 @@
     e.preventDefault();
     const status = document.getElementById('status');
     status.innerText = "";
+
+    if (isPartnerReadOnly || isPartnerSession()) {
+      applyPartnerReadOnlyLock();
+      status.className = "error";
+      status.innerText = "Read-only partner accounts cannot save new people.";
+      return;
+    }
 
     const dobVal = document.getElementById('dob').value;
     if (!dobVal) {
@@ -571,7 +624,7 @@
       status.innerText = "Failed to save person.";
     })
     .finally(() => {
-      submitBtn.disabled = false;
+      submitBtn.disabled = isPartnerReadOnly;
       submitBtn.innerText = "Save Person";
     });
   });

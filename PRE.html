@@ -298,6 +298,45 @@
 
   let allPeople = [];
   let selectedPerson = null;
+  let isPartnerReadOnly = false;
+
+  function isPartnerSession() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("readonly") === "1") return true;
+      const user = typeof window.getStarwayUser === "function" ? window.getStarwayUser() : null;
+      if (user && String(user.role || "").trim().toLowerCase() === "partner") return true;
+      const raw = sessionStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_user");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && String(parsed.role || "").trim().toLowerCase() === "partner") return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function applyPartnerReadOnlyLock() {
+    isPartnerReadOnly = isPartnerSession();
+    if (!isPartnerReadOnly) return;
+
+    const updateBtn = document.getElementById("saveBtn");
+    if (updateBtn) {
+      updateBtn.disabled = true;
+      updateBtn.style.opacity = "0.45";
+      updateBtn.style.cursor = "not-allowed";
+    }
+
+    document.querySelectorAll("#roleForm input, #roleForm select").forEach(el => {
+      if (el.id === "personSearch") return;
+      if (el.tagName === "SELECT") {
+        el.disabled = true;
+      } else {
+        el.readOnly = true;
+      }
+    });
+  }
 
   function renderWelcomeUser() {
     const el = document.getElementById('welcomeBanner');
@@ -314,7 +353,8 @@
       }
     } catch (e) {}
 
-    el.textContent = displayName ? `Welcome ${displayName}` : "";
+    const roTag = isPartnerSession() ? " • Read-Only" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roTag}` : "";
   }
 
   function handleLogout() {
@@ -396,6 +436,7 @@
     document.getElementById("editStatus").value = normalizedStatus;
     toggleBlacklistNote();
     document.getElementById("status").innerText = "";
+    applyPartnerReadOnlyLock();
   }
 
   function toggleBlacklistNote() {
@@ -416,6 +457,7 @@
     if (!keepStatusMessage) {
       document.getElementById("status").innerText = "";
     }
+    applyPartnerReadOnlyLock();
   }
 
   document.getElementById("personSearch").addEventListener("focus", function () {
@@ -428,10 +470,12 @@
   });
 
   document.getElementById("editPhone").addEventListener("input", function () {
+    if (isPartnerReadOnly) return;
     this.value = this.value.replace(/\D/g, "").slice(0, 10);
   });
 
   document.getElementById("editWa").addEventListener("input", function () {
+    if (isPartnerReadOnly) return;
     this.value = this.value.replace(/\D/g, "").slice(0, 10);
   });
 
@@ -447,6 +491,13 @@
     e.preventDefault();
     const statusEl = document.getElementById("status");
     statusEl.innerText = "";
+
+    if (isPartnerReadOnly || isPartnerSession()) {
+      applyPartnerReadOnlyLock();
+      statusEl.className = "error";
+      statusEl.innerText = "Read-only partner accounts cannot update person details.";
+      return;
+    }
 
     if (!selectedPerson || !selectedPerson.personId) {
       statusEl.className = "error";
@@ -509,13 +560,14 @@
       statusEl.innerText = "Failed to update person.";
     })
     .finally(() => {
-      btn.disabled = false;
+      btn.disabled = isPartnerReadOnly;
       btn.innerText = "Update Person";
     });
   });
 
   window.addEventListener("DOMContentLoaded", () => {
     renderWelcomeUser();
+    applyPartnerReadOnlyLock();
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) {
       try {
@@ -530,8 +582,12 @@
           allPeople = data.people;
           localStorage.setItem(CACHE_KEY, JSON.stringify(allPeople));
         }
+        applyPartnerReadOnlyLock();
       })
-      .catch(err => console.warn("Could not load people list", err));
+      .catch(err => {
+        console.warn("Could not load people list", err);
+        applyPartnerReadOnlyLock();
+      });
   });
 </script>
 
