@@ -85,6 +85,11 @@
       box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
     }
 
+    input[readonly], input:disabled, select:disabled {
+      background-color: #12151a;
+      color: var(--text-muted);
+    }
+
     input[type="date"]::-webkit-calendar-picker-indicator {
       filter: invert(1);
       cursor: pointer;
@@ -110,10 +115,15 @@
       transition: all 0.15s ease;
     }
 
-    .quick-btn:hover {
+    .quick-btn:hover:not(:disabled) {
       background-color: var(--bg-elevated);
       border-color: var(--accent);
       color: var(--accent-hover);
+    }
+
+    .quick-btn:disabled, .action-sm-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .action-btn-row {
@@ -134,7 +144,7 @@
       transition: all 0.15s ease;
     }
 
-    .action-sm-btn:hover {
+    .action-sm-btn:hover:not(:disabled) {
       background-color: var(--bg-elevated);
       color: var(--text-main);
       border-color: var(--accent);
@@ -162,7 +172,7 @@
       color: #0b1320;
     }
 
-    button[type="submit"]:hover {
+    button[type="submit"]:hover:not(:disabled) {
       background-color: var(--accent-hover);
     }
 
@@ -179,7 +189,7 @@
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -383,19 +393,27 @@
   let baseAmount = 0;
   let isPartnerReadOnly = false;
 
-  function isPartnerSession() {
+  function getAuthSessionObj() {
     try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("readonly") === "1") return true;
-      const user = typeof window.getStarwayUser === "function" ? window.getStarwayUser() : null;
-      if (user && String(user.role || "").trim().toLowerCase() === "partner") return true;
+      if (typeof window.getStarwayUser === "function") {
+        const u = window.getStarwayUser();
+        if (u) return u;
+      }
       const raw = sessionStorage.getItem("starway_auth_session")
         || localStorage.getItem("starway_auth_session")
         || localStorage.getItem("starway_user");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && String(parsed.role || "").trim().toLowerCase() === "partner") return true;
-      }
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isPartnerSession() {
+    const session = getAuthSessionObj();
+    if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("readonly") === "1") return true;
     } catch (_) {}
     return false;
   }
@@ -407,8 +425,6 @@
     const saveBtn = document.getElementById("submitBtn");
     if (saveBtn) {
       saveBtn.disabled = true;
-      saveBtn.style.opacity = "0.45";
-      saveBtn.style.cursor = "not-allowed";
     }
 
     document.querySelectorAll("#loanForm input, #loanForm select").forEach(el => {
@@ -429,21 +445,10 @@
     const el = document.getElementById('welcomeBanner');
     if (!el) return;
 
-    let displayName = "";
-    try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-
-      if (session) {
-        displayName = (session.name || session.user || "").trim();
-      }
-    } catch (e) {
-      console.warn("Could not read Starway session:", e);
-    }
-
-    const roTag = isPartnerSession() ? " • Read-Only" : "";
-    el.textContent = displayName ? `Welcome ${displayName}${roTag}` : "";
+    const session = getAuthSessionObj();
+    const displayName = session ? (session.name || session.user || session.username || "").trim() : "";
+    const roleTag = isPartnerSession() ? " (Partner)" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roleTag}` : "";
   }
 
   function handleLogout() {
@@ -729,7 +734,7 @@
     if (isPartnerReadOnly || isPartnerSession()) {
       applyPartnerReadOnlyLock();
       status.className = "error";
-      status.innerText = "Read-only partner accounts cannot save new loans.";
+      status.innerText = "Read-only for Partner.";
       return;
     }
 

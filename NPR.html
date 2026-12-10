@@ -115,9 +115,12 @@
       cursor: pointer;
     }
 
-    input[readonly] {
+    input[readonly], input:disabled, select:disabled {
       background-color: #12151a;
       color: var(--text-muted);
+    }
+
+    input[readonly] {
       cursor: not-allowed;
     }
 
@@ -143,7 +146,7 @@
       color: #0b1320;
     }
 
-    button[type="submit"]:hover {
+    button[type="submit"]:hover:not(:disabled) {
       background-color: var(--accent-hover);
     }
 
@@ -160,7 +163,7 @@
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -325,19 +328,27 @@
   let peopleOptions = [];
   let isPartnerReadOnly = false;
 
-  function isPartnerSession() {
+  function getAuthSessionObj() {
     try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("readonly") === "1") return true;
-      const user = typeof window.getStarwayUser === "function" ? window.getStarwayUser() : null;
-      if (user && String(user.role || "").trim().toLowerCase() === "partner") return true;
+      if (typeof window.getStarwayUser === "function") {
+        const u = window.getStarwayUser();
+        if (u) return u;
+      }
       const raw = sessionStorage.getItem("starway_auth_session")
         || localStorage.getItem("starway_auth_session")
         || localStorage.getItem("starway_user");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && String(parsed.role || "").trim().toLowerCase() === "partner") return true;
-      }
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isPartnerSession() {
+    const session = getAuthSessionObj();
+    if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("readonly") === "1") return true;
     } catch (_) {}
     return false;
   }
@@ -349,8 +360,6 @@
     const saveBtn = document.getElementById("submitBtn");
     if (saveBtn) {
       saveBtn.disabled = true;
-      saveBtn.style.opacity = "0.45";
-      saveBtn.style.cursor = "not-allowed";
     }
 
     document.querySelectorAll("#personForm input, #personForm select").forEach(el => {
@@ -363,17 +372,13 @@
   }
 
   function getAuthCredentials() {
-    try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || localStorage.getItem("starway_auth_session") || "null");
-      if (session && (session.username || session.user)) {
-        return {
-          user: session.username || session.user || "",
-          pin: session.pin || ""
-        };
-      }
-    } catch (_) {}
+    const session = getAuthSessionObj();
+    if (session && (session.username || session.user)) {
+      return {
+        user: session.username || session.user || "",
+        pin: session.pin || ""
+      };
+    }
     return { user: "", pin: "" };
   }
 
@@ -389,21 +394,10 @@
     const el = document.getElementById('welcomeBanner');
     if (!el) return;
 
-    let displayName = "";
-    try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-
-      if (session) {
-        displayName = (session.name || session.user || "").trim();
-      }
-    } catch (e) {
-      console.warn("Could not read Starway session:", e);
-    }
-
-    const roTag = isPartnerSession() ? " • Read-Only" : "";
-    el.textContent = displayName ? `Welcome ${displayName}${roTag}` : "";
+    const session = getAuthSessionObj();
+    const displayName = session ? (session.name || session.user || session.username || "").trim() : "";
+    const roleTag = isPartnerSession() ? " (Partner)" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roleTag}` : "";
   }
 
   function handleLogout() {
@@ -540,7 +534,7 @@
     if (isPartnerReadOnly || isPartnerSession()) {
       applyPartnerReadOnlyLock();
       status.className = "error";
-      status.innerText = "Read-only partner accounts cannot save new people.";
+      status.innerText = "Read-only for Partner.";
       return;
     }
 
