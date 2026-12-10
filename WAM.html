@@ -606,27 +606,36 @@
     OVERDUE: 3
   };
 
-  function getAuthCredentials() {
+  function getAuthSession() {
     try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-      if (session && (session.username || session.user)) {
-        return {
-          user: session.username || session.user || "",
-          pin: session.pin || ""
-        };
+      if (typeof window.getStarwayUser === "function") {
+        const u = window.getStarwayUser();
+        if (u) return u;
       }
+      const raw = sessionStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_user");
+      if (raw) return JSON.parse(raw);
       if (typeof getCurrentUser === "function") {
-        const u = getCurrentUser();
-        if (u && (u.username || u.user)) {
-          return {
-            user: u.username || u.user || "",
-            pin: u.pin || ""
-          };
-        }
+        return getCurrentUser();
       }
     } catch (_) {}
+    return null;
+  }
+
+  function isPartnerSession() {
+    const session = getAuthSession();
+    return Boolean(session && String(session.role || "").trim().toLowerCase() === "partner");
+  }
+
+  function getAuthCredentials() {
+    const session = getAuthSession();
+    if (session && (session.username || session.user)) {
+      return {
+        user: session.username || session.user || "",
+        pin: session.pin || ""
+      };
+    }
     return { user: "", pin: "" };
   }
 
@@ -653,18 +662,16 @@
 
     let displayName = "";
     try {
-      const session = typeof window.getStarwayUser === "function"
-        ? window.getStarwayUser()
-        : JSON.parse(sessionStorage.getItem("starway_auth_session") || "null");
-
+      const session = getAuthSession();
       if (session) {
-        displayName = (session.name || session.user || "").trim();
+        displayName = (session.name || session.user || session.username || "").trim();
       }
     } catch (e) {
       console.warn("Could not read Starway session:", e);
     }
 
-    el.textContent = displayName ? `Welcome ${displayName}` : "";
+    const roleTag = isPartnerSession() ? " (Partner)" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roleTag}` : "";
   }
 
   function setActiveView(view) {
@@ -970,7 +977,7 @@
   function fetchWaList(forceRefresh) {
     const dueContainer = document.getElementById("dueList");
     const penaltyContainer = document.getElementById("penaltyList");
-    if (forceRefresh) {
+    if (forceRefresh && !allItems.length && !penaltyItems.length) {
       dueContainer.innerHTML = '<div class="state-msg">Refreshing WA Msg data...</div>';
       penaltyContainer.innerHTML = '<div class="state-msg">Refreshing penalties...</div>';
     }
@@ -979,6 +986,11 @@
       .then(res => res.json())
       .then(data => {
         if (!data.ok) {
+          if (allItems.length || penaltyItems.length) {
+            updateCounts();
+            renderLists();
+            return;
+          }
           const errHtml = `<div class="state-msg" style="color:#fb7185;">${data.error || "Failed to load WA Msg"}</div>`;
           dueContainer.innerHTML = errHtml;
           penaltyContainer.innerHTML = errHtml;

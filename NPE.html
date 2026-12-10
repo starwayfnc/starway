@@ -55,21 +55,6 @@
       min-height: 18px;
     }
 
-    .readonly-banner {
-      display: none;
-      margin-bottom: 14px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px solid rgba(251, 191, 36, 0.55);
-      color: var(--warn);
-      font-size: 12.5px;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .readonly-banner.visible { display: block; }
-
     .page-header-row {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -403,7 +388,7 @@
     }
 
     button[type="submit"]:hover:not(:disabled) { background-color: var(--accent-hover); }
-    button[type="submit"]:disabled { opacity: 0.55; cursor: not-allowed; }
+    button[type="submit"]:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .clear-form-btn {
       flex: 1;
@@ -606,9 +591,6 @@
 
 <div class="card">
   <div class="welcome-banner" id="welcomeBanner"></div>
-  <div class="readonly-banner" id="readonlyBanner">
-    Read-Only Partner View — Viewing loans and receipts only; adding or changing payments is disabled.
-  </div>
 
   <div class="page-header-row">
     <div class="header-left">
@@ -790,11 +772,23 @@
         const u = window.getStarwayUser();
         if (u) return u;
       }
-      const raw = sessionStorage.getItem("starway_auth_session") || localStorage.getItem("starway_auth_session") || localStorage.getItem("starway_user");
+      const raw = sessionStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_user");
       return raw ? JSON.parse(raw) : null;
     } catch (_) {
       return null;
     }
+  }
+
+  function isPartnerSession() {
+    const session = getAuthSessionObj();
+    if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("readonly") === "1") return true;
+    } catch (_) {}
+    return false;
   }
 
   function getAuthCredentials() {
@@ -846,19 +840,10 @@
   }
 
   function applyPartnerReadOnlyState() {
-    const session = getAuthSessionObj();
-    const role = session && session.role ? String(session.role).trim().toLowerCase() : "";
-    const urlParams = new URLSearchParams(window.location.search);
-    isPartnerReadOnly = role === "partner" || urlParams.get("readonly") === "1";
-
-    const banner = document.getElementById("readonlyBanner");
-    if (banner) banner.classList.toggle("visible", isPartnerReadOnly);
+    isPartnerReadOnly = isPartnerSession();
 
     document.querySelectorAll(".write-ctrl").forEach(btn => {
       btn.disabled = isPartnerReadOnly;
-      if (isPartnerReadOnly && btn.type === "submit") {
-        btn.style.display = "none";
-      }
     });
 
     const instInput = document.getElementById("instalmentAmount");
@@ -882,8 +867,8 @@
     if (!el) return;
     const session = getAuthSessionObj();
     const displayName = session ? (session.name || session.user || session.username || "").trim() : "";
-    const roleSuffix = isPartnerReadOnly ? " • Read-Only Partner" : "";
-    el.textContent = displayName ? `Welcome ${displayName}${roleSuffix}` : "";
+    const roleTag = isPartnerSession() ? " (Partner)" : "";
+    el.textContent = displayName ? `Welcome ${displayName}${roleTag}` : "";
   }
 
   function handleLogout() {
@@ -1414,9 +1399,10 @@
     e.preventDefault();
 
     const status = document.getElementById('status');
-    if (isPartnerReadOnly) {
+    if (isPartnerReadOnly || isPartnerSession()) {
+      applyPartnerReadOnlyState();
       status.className = "error";
-      status.innerText = "Read-only partner accounts cannot record or modify payments.";
+      status.innerText = "Read-only for Partner.";
       return;
     }
 

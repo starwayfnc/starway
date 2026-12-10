@@ -508,12 +508,6 @@
             return null;
         }
 
-        function withReadOnlyParam(url, isPartner) {
-            if (!isPartner) return url;
-            const sep = url.includes("?") ? "&" : "?";
-            return `${url}${sep}readonly=1`;
-        }
-
         function renderSessionBar() {
             const welcomeEl = document.getElementById("welcomeBanner");
             const loginBtn = document.getElementById("loginBtn");
@@ -525,7 +519,7 @@
                 const isPartner = String(session.role || "").trim().toLowerCase() === "partner";
                 if (welcomeEl) {
                     welcomeEl.textContent = displayName
-                        ? `Welcome ${displayName}${isPartner ? " (Read-Only)" : ""}`
+                        ? `Welcome ${displayName}${isPartner ? " (Partner)" : ""}`
                         : "";
                 }
                 if (loginBtn) loginBtn.style.display = "none";
@@ -571,8 +565,7 @@
                 return;
             }
             persistSession8Hours(session);
-            const isPartner = String(session.role || "").trim().toLowerCase() === "partner";
-            window.location.href = withReadOnlyParam(url, isPartner);
+            window.location.href = url;
         }
 
         function openProtectedExternal(url) {
