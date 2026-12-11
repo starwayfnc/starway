@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard (DBD)</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="auth.js"></script>
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --wa-green: #25d366;
+      --wa-green-hover: #4ade80;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+      --page-max-width: 480px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 18px 12px 44px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      padding: 20px 16px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      max-width: var(--page-max-width);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .welcome-banner {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      min-height: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .page-header-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      min-height: 36px;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sw-home-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .sw-home-btn:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 6px rgba(0, 188, 212, 0.45));
+    }
+
+    .sw-logout-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .sw-logout-btn:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--accent);
+      text-align: center;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .sub-nav-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .sub-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .sub-nav-link:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+      background-color: var(--bg-elevated);
+    }
+
+    .sub-nav-link.active {
+      background-color: rgba(0, 188, 212, 0.15);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .sync-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 8px 10px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sync-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-elevated);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sync-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .sync-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ro-banner {
+      display: none;
+      background-color: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--warn);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .two-col-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .two-col-row .form-group { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+      outline: none;
+    }
+
+    input[readonly], input:disabled, select:disabled {
+      background-color: #12151a;
+      color: var(--text-muted);
+    }
+
+    .auto-head-box {
+      background-color: rgba(0, 188, 212, 0.08);
+      border: 1px solid rgba(0, 188, 212, 0.35);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .auto-head-sub { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .auto-head-val { font-size: 12.5px; color: var(--accent-hover); font-weight: 800; margin-top: 2px; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background-color: var(--accent);
+      color: #0b1320;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border-subtle);
+      margin: 16px 0 14px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .period-card {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+
+    .period-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .period-badge {
+      font-size: 10px;
+      color: var(--accent);
+      background-color: rgba(0, 188, 212, 0.14);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .split-boxes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .box-in, .box-out {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 8px 9px;
+    }
+
+    .box-in { border-left: 3px solid var(--wa-green); }
+    .box-out { border-left: 3px solid var(--danger); }
+
+    .box-title-in { font-size: 10px; font-weight: 800; color: var(--wa-green-hover); text-transform: uppercase; }
+    .box-title-out { font-size: 10px; font-weight: 800; color: #fb7185; text-transform: uppercase; }
+    .box-amt { font-size: 15px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .box-meta { font-size: 10px; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
+
+    .liq-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .liq-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    .liq-val { font-size: 14.5px; font-weight: 800; color: var(--warn); font-variant-numeric: tabular-nums; }
+
+    .ledger-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ledger-item {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ledger-main { min-width: 0; flex: 1; }
+    .ledger-title { font-size: 12.5px; font-weight: 700; color: var(--text-main); line-height: 1.3; }
+    .ledger-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
+    .ledger-side { text-align: right; flex-shrink: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .amt-in { color: var(--wa-green-hover); font-weight: 800; }
+    .amt-out { color: #fb7185; font-weight: 800; }
+
+    .stmt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stmt-table th, .stmt-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .stmt-table th {
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      background-color: var(--bg-page);
+    }
+
+    .stmt-table td.num, .stmt-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .stmt-table tr.sub td { font-weight: 700; background-color: var(--bg-elevated); }
+    .stmt-table tr.tot td { font-weight: 800; color: var(--warn); background-color: rgba(251, 191, 36, 0.1); }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+      min-height: 18px;
+    }
+    .ok-txt { color: var(--wa-green-hover); }
+    .err-txt { color: #fb7185; }
+
+    @media (max-width: 380px) {
+      body { padding: 12px 8px 36px; }
+      .card { padding: 16px 12px; }
+      h2 { font-size: 17px; }
+      .box-amt { font-size: 13.5px; }
+      .two-col-row { grid-template-columns: 1fr; }
+    }
+
+    .section-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .btn-sm {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sm:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .btn-sm:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #protectedView {
+      display: none;
+    }
+
+    #protectedView.unlocked {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="welcome-banner" id="welcomeBanner"></div>
+    <div class="page-header-row">
+      <div class="header-left">
+        <a href="index.html" class="sw-home-btn" title="Home" aria-label="Home">
+          <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+            <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+            <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+          </svg>
+        </a>
+      </div>
+      <h2>Dashboard (DBD)</h2>
+      <div class="header-right">
+        <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+          <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+            <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+            <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sub-nav-bar">
+      <a href="DBE.html" class="sub-nav-link">DBE Entry</a>
+      <a href="DBD.html" class="sub-nav-link active">DBD Dashboard</a>
+      <a href="SBS.html" class="sub-nav-link admin-only-ctrl">SBS P&amp;L / BS</a>
+    </div>
+
+    <div class="sync-strip admin-only-ctrl">
+      <span id="syncMeta">Starway Daybook</span>
+      <button type="button" class="sync-btn" id="syncBtn" onclick="syncDatabase()">Sync</button>
+    </div>
+
+    <div class="ro-banner" id="roBanner">Read-only for Partner.</div>
+    <div class="section-box" id="unlockBox">
+      <div class="section-title">Security PIN Unlock</div>
+      <div class="form-group">
+        <label for="unlockStepPin">Enter Security PIN to View</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="unlockStepPin" inputmode="numeric" placeholder="Enter Security PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockStepUpView();}">
+          <button type="button" class="btn-sm" id="unlockStepBtn" onclick="unlockStepUpView()">Unlock</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="protectedView">
+    <div class="two-col-row">
+      <div class="form-group">
+        <label for="asOfDate">As-Of Date</label>
+        <input type="date" id="asOfDate">
+      </div>
+      <div class="form-group">
+        <label for="fyFilter">Financial Year</label>
+        <select id="fyFilter">
+          <option value="ALL" selected>All Time</option>
+          <option value="FY_2025_26">FY 2025-26</option>
+          <option value="FY_2026_27">FY 2026-27</option>
+          <option value="FY_2027_28">FY 2027-28</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="period-card">
+      <div class="period-card-head">
+        <span>Today</span>
+        <span class="period-badge" id="todayBadge">Date</span>
+      </div>
+      <div class="split-boxes">
+        <div class="box-in">
+          <div class="box-title-in">Collection</div>
+          <div class="box-amt" id="colToday">₹0</div>
+          <div class="box-meta" id="colTodaySub">Cash ₹0 • UPI ₹0</div>
+        </div>
+        <div class="box-out">
+          <div class="box-title-out">Loans Given</div>
+          <div class="box-amt" id="loanToday">₹0</div>
+          <div class="box-meta" id="loanTodaySub">Gross ₹0 • Cash ₹0 • UPI Net ₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="period-card">
+      <div class="period-card-head">
+        <span>This Week</span>
+        <span class="period-badge" id="weekBadge">Mon–Sun</span>
+      </div>
+      <div class="split-boxes">
+        <div class="box-in">
+          <div class="box-title-in">Collection</div>
+          <div class="box-amt" id="colWeek">₹0</div>
+          <div class="box-meta" id="colWeekSub">0 receipts</div>
+        </div>
+        <div class="box-out">
+          <div class="box-title-out">Loans Given</div>
+          <div class="box-amt" id="loanWeek">₹0</div>
+          <div class="box-meta" id="loanWeekSub">0 loans • Gross ₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="period-card">
+      <div class="period-card-head">
+        <span>This Month</span>
+        <span class="period-badge" id="monthBadge">Month</span>
+      </div>
+      <div class="split-boxes">
+        <div class="box-in">
+          <div class="box-title-in">Collection</div>
+          <div class="box-amt" id="colMonth">₹0</div>
+          <div class="box-meta" id="colMonthSub">0 receipts</div>
+        </div>
+        <div class="box-out">
+          <div class="box-title-out">Loans Given</div>
+          <div class="box-amt" id="loanMonth">₹0</div>
+          <div class="box-meta" id="loanMonthSub">0 loans • Gross ₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="liq-box">
+      <span class="liq-label">Closing Cash in Hand</span>
+      <span class="liq-val" id="closingCash">-₹2,65,732</span>
+    </div>
+    <div class="liq-box">
+      <span class="liq-label">Closing Bank / UPI</span>
+      <span class="liq-val" id="closingBank">₹4,26,350</span>
+    </div>
+    <div class="liq-box">
+      <span class="liq-label">Total Net Balance</span>
+      <span class="liq-val" id="totalLiquidity">₹1,60,618</span>
+    </div>
+
+    </div>
+    <div class="status-msg" id="statusMsg"></div>
+  </div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+  const LOAN_CASH_DEDUCTION_RATE = 0.10;
+
+  const HEAD_RULES = [
+    { head: "Office Rent", kw: ["rent", "shop rent", "building rent", "filfila", "room tax"] },
+    { head: "Electricity & Utilities", kw: ["electricity", "kseb", "current bill", "power", "water", "internet", "wifi", "broadband", "jio", "airtel"] },
+    { head: "Printing & Stationery", kw: ["print", "stationery", "paper", "ink", "toner", "stamp", "seal", "book", "receipt", "file", "pen", "glue", "photo", "padlock"] },
+    { head: "Travelling & Fuel", kw: ["petrol", "diesel", "fuel", "travel", "bus", "auto", "toll", "parking", "bike", "car"] },
+    { head: "Tea, Refreshments & Staff Welfare", kw: ["tea", "coffee", "snacks", "water bottle", "food", "lunch", "refreshment"] },
+    { head: "Software, IT & Hosting", kw: ["software", "domain", "hosting", "app", "subscription", "cloud", "google", "recharge", "sim", "mobile"] },
+    { head: "Salaries, Wages & Office Charges", kw: ["salary", "wages", "kooli", "office charges", "staff", "naveen"] },
+    { head: "Repairs & Maintenance", kw: ["repair", "maintenance", "service", "cleaning", "electrical", "plumbing", "ac", "paint", "fabrication", "ceiling", "cupboard", "door frame", "shelf", "led light"] },
+    { head: "Marketing & Advertising", kw: ["poster", "flex", "board", "banner", "ad", "advertisement", "promotion", "notice", "card", "square pipe"] },
+    { head: "Legal, Audit & Documentation", kw: ["legal", "lawyer", "advocate", "audit", "notary", "agreement", "stamp paper", "paper work", "documentation", "deed"] },
+    { head: "Office Furniture & Equipment", kw: ["chair", "table", "fan", "pc", "computer", "printer", "cctv", "camera", "monitor", "inverter", "furniture", "locker", "weighing", "floor mat"] },
+    { head: "Security & License Deposits", kw: ["deposit", "license", "treasury", "fd", "security deposit", "advance"] },
+    { head: "Partner Capital / Drawings", kw: ["partner", "capital", "share", "drawing", "profit share", "pradeesh", "sanad", "madhu", "manju", "sijin"] }
+  ];
+
+  const OPEX_HEADS = [
+    "Office Rent",
+    "Electricity & Utilities",
+    "Printing & Stationery",
+    "Travelling & Fuel",
+    "Tea, Refreshments & Staff Welfare",
+    "Software, IT & Hosting",
+    "Salaries, Wages & Office Charges",
+    "Repairs & Maintenance",
+    "Marketing & Advertising",
+    "Legal, Audit & Documentation",
+    "Miscellaneous Office Expense"
+  ];
+
+  const SEED_ENTRIES = [
+    { id:"DB-2026-0001", date:"2025-12-20", type:"Capital", head:"Partner Capital / Drawings", details:"Sanad K D - Partner Initial Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:60000, bankOut:0, ref:"MAIN-AC-#64" },
+    { id:"DB-2026-0002", date:"2025-12-23", type:"Expense", head:"Security & License Deposits", details:"Security Deposit for Room", mode:"Cash", cashIn:0, cashOut:40000, bankIn:0, bankOut:0, ref:"MAIN-AC-#63" },
+    { id:"DB-2026-0003", date:"2025-12-23", type:"Expense", head:"Legal, Audit & Documentation", details:"Documentation Charge for agreement", mode:"Cash", cashIn:0, cashOut:310, bankIn:0, bankOut:0, ref:"MAIN-AC-#62" },
+    { id:"DB-2026-0004", date:"2025-12-26", type:"Capital", head:"Partner Capital / Drawings", details:"Madhu - Partner Initial Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:50000, bankOut:0, ref:"MAIN-AC-#61" },
+    { id:"DB-2026-0005", date:"2025-12-26", type:"Expense", head:"Printing & Stationery", details:"PadLock for Room", mode:"Cash", cashIn:0, cashOut:165, bankIn:0, bankOut:0, ref:"MAIN-AC-#60" },
+    { id:"DB-2026-0006", date:"2025-12-26", type:"Capital", head:"Partner Capital / Drawings", details:"Manju K N - Partner Initial Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:50000, bankOut:0, ref:"MAIN-AC-#59" },
+    { id:"DB-2026-0007", date:"2026-01-23", type:"Expense", head:"Security & License Deposits", details:"Room Cancelled, Cash Returned by room Owner", mode:"Cash", cashIn:40000, cashOut:0, bankIn:0, bankOut:0, ref:"MAIN-AC-#58" },
+    { id:"DB-2026-0008", date:"2026-01-27", type:"Expense", head:"Printing & Stationery", details:"Stamp Paper purchased for New Room Agreement", mode:"Cash", cashIn:0, cashOut:500, bankIn:0, bankOut:0, ref:"MAIN-AC-#57" },
+    { id:"DB-2026-0009", date:"2026-01-28", type:"Expense", head:"Legal, Audit & Documentation", details:"Documentation Charges Paid to Document Point SS Nagar", mode:"Cash", cashIn:0, cashOut:200, bankIn:0, bankOut:0, ref:"MAIN-AC-#56" },
+    { id:"DB-2026-0010", date:"2026-02-02", type:"Expense", head:"Security & License Deposits", details:"Security deposit for Filfila Complex", mode:"Bank", cashIn:0, cashOut:0, bankIn:0, bankOut:50000, ref:"MAIN-AC-#55" },
+    { id:"DB-2026-0011", date:"2026-03-04", type:"Expense", head:"Office Rent", details:"Room Rent for the Month of March", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#54" },
+    { id:"DB-2026-0012", date:"2026-03-19", type:"Expense", head:"Legal, Audit & Documentation", details:"Partnership Deed created by Naveen lifeway", mode:"Cash", cashIn:0, cashOut:10000, bankIn:0, bankOut:0, ref:"MAIN-AC-#53" },
+    { id:"DB-2026-0013", date:"2026-05-02", type:"Expense", head:"Office Rent", details:"room rent for the month of April 2026", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#52" },
+    { id:"DB-2026-0014", date:"2026-05-09", type:"Expense", head:"Printing & Stationery", details:"Self Ink Stamp with Address of Starway", mode:"Cash", cashIn:0, cashOut:400, bankIn:0, bankOut:0, ref:"MAIN-AC-#51" },
+    { id:"DB-2026-0015", date:"2026-05-21", type:"Expense", head:"Office Furniture & Equipment", details:"Gold Weighing Machine from Ashlyn Chemmannur", mode:"Cash", cashIn:0, cashOut:10500, bankIn:0, bankOut:0, ref:"MAIN-AC-#50" },
+    { id:"DB-2026-0016", date:"2026-05-26", type:"Expense", head:"Office Furniture & Equipment", details:"Godrej Locker for Gold Storage", mode:"Cash", cashIn:0, cashOut:36500, bankIn:0, bankOut:0, ref:"MAIN-AC-#49" },
+    { id:"DB-2026-0017", date:"2026-06-01", type:"Expense", head:"Office Rent", details:"Room rent for the month of May 2026", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#48" },
+    { id:"DB-2026-0018", date:"2026-06-04", type:"Capital", head:"Partner Capital / Drawings", details:"Sijin Partnership Amount out of 2,50,000", mode:"Bank", cashIn:0, cashOut:0, bankIn:190000, bankOut:0, ref:"MAIN-AC-#47" },
+    { id:"DB-2026-0019", date:"2026-06-08", type:"Capital", head:"Partner Capital / Drawings", details:"Pradeesh Paid Room Tax", mode:"Cash", cashIn:416, cashOut:0, bankIn:0, bankOut:0, ref:"MAIN-AC-#46" },
+    { id:"DB-2026-0020", date:"2026-06-08", type:"Expense", head:"Office Rent", details:"Room Tax for Filfila Paid by Pradeesh", mode:"Cash", cashIn:0, cashOut:416, bankIn:0, bankOut:0, ref:"MAIN-AC-#45" },
+    { id:"DB-2026-0021", date:"2026-06-12", type:"Expense", head:"Repairs & Maintenance", details:"Door frame advance for Biju", mode:"Cash", cashIn:0, cashOut:20000, bankIn:0, bankOut:0, ref:"MAIN-AC-#44" },
+    { id:"DB-2026-0022", date:"2026-06-12", type:"Capital", head:"Partner Capital / Drawings", details:"Madhu Balance", mode:"Bank", cashIn:0, cashOut:0, bankIn:200000, bankOut:0, ref:"MAIN-AC-#43" },
+    { id:"DB-2026-0023", date:"2026-06-15", type:"Expense", head:"Printing & Stationery", details:"Photo of 4 Partners 2 each", mode:"Cash", cashIn:0, cashOut:200, bankIn:0, bankOut:0, ref:"MAIN-AC-#42" },
+    { id:"DB-2026-0024", date:"2026-06-18", type:"Capital", head:"Partner Capital / Drawings", details:"Manju Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:50000, bankOut:0, ref:"MAIN-AC-#41" },
+    { id:"DB-2026-0025", date:"2026-06-18", type:"Expense", head:"Security & License Deposits", details:"FD at Thriprayar Tressury", mode:"Bank", cashIn:0, cashOut:0, bankIn:0, bankOut:200000, ref:"MAIN-AC-#40" },
+    { id:"DB-2026-0026", date:"2026-06-23", type:"Expense", head:"Office Furniture & Equipment", details:"Exhaust Fan", mode:"Cash", cashIn:0, cashOut:1200, bankIn:0, bankOut:0, ref:"MAIN-AC-#39" },
+    { id:"DB-2026-0027", date:"2026-06-24", type:"Expense", head:"Repairs & Maintenance", details:"Balance for Aluminium Fabrication", mode:"Cash", cashIn:0, cashOut:20000, bankIn:0, bankOut:0, ref:"MAIN-AC-#38" },
+    { id:"DB-2026-0028", date:"2026-06-25", type:"Expense", head:"Miscellaneous Office Expense", details:"Vyapari (Donation 1000+100)", mode:"Cash", cashIn:0, cashOut:1100, bankIn:0, bankOut:0, ref:"MAIN-AC-#37" },
+    { id:"DB-2026-0029", date:"2026-06-25", type:"Expense", head:"Repairs & Maintenance", details:"Shelf Fittings", mode:"Cash", cashIn:0, cashOut:237, bankIn:0, bankOut:0, ref:"MAIN-AC-#36" },
+    { id:"DB-2026-0030", date:"2026-06-26", type:"Expense", head:"Office Furniture & Equipment", details:"BLDC Wall fan", mode:"Cash", cashIn:0, cashOut:3200, bankIn:0, bankOut:0, ref:"MAIN-AC-#35" },
+    { id:"DB-2026-0031", date:"2026-06-26", type:"Expense", head:"Repairs & Maintenance", details:"Shelf Fitting - Reji (Pradeesh Paid on 23 Jun 2026)", mode:"Cash", cashIn:0, cashOut:1200, bankIn:0, bankOut:0, ref:"MAIN-AC-#34" },
+    { id:"DB-2026-0032", date:"2026-06-26", type:"Expense", head:"Office Furniture & Equipment", details:"Advance for Table and Chair at Purnami Furniture", mode:"Cash", cashIn:0, cashOut:1000, bankIn:0, bankOut:0, ref:"MAIN-AC-#33" },
+    { id:"DB-2026-0033", date:"2026-06-30", type:"Expense", head:"Marketing & Advertising", details:"Flex and Sticker Print", mode:"Cash", cashIn:0, cashOut:1500, bankIn:0, bankOut:0, ref:"MAIN-AC-#32" },
+    { id:"DB-2026-0034", date:"2026-06-30", type:"Expense", head:"Salaries, Wages & Office Charges", details:"Reji Electrical work Kooli", mode:"Cash", cashIn:0, cashOut:5800, bankIn:0, bankOut:0, ref:"MAIN-AC-#31" },
+    { id:"DB-2026-0035", date:"2026-07-01", type:"Expense", head:"Repairs & Maintenance", details:"LED Light for Office 4 Nos", mode:"Cash", cashIn:0, cashOut:1280, bankIn:0, bankOut:0, ref:"MAIN-AC-#30" },
+    { id:"DB-2026-0036", date:"2026-07-02", type:"Expense", head:"Office Rent", details:"Rent Paid for June", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#29" },
+    { id:"DB-2026-0037", date:"2026-07-03", type:"Expense", head:"Office Furniture & Equipment", details:"Pournami Table and Chair 8300 Advance 1000 Paid, Balance 7300 and 200 for Unloading Paid", mode:"Cash", cashIn:0, cashOut:7500, bankIn:0, bankOut:0, ref:"MAIN-AC-#28" },
+    { id:"DB-2026-0038", date:"2026-07-03", type:"Expense", head:"Repairs & Maintenance", details:"Paint, Brush, Primer, Paper etc.", mode:"Cash", cashIn:0, cashOut:3585, bankIn:0, bankOut:0, ref:"MAIN-AC-#27" },
+    { id:"DB-2026-0039", date:"2026-07-03", type:"Expense", head:"Repairs & Maintenance", details:"Electrical items Purchased from Kunjikili", mode:"Cash", cashIn:0, cashOut:8353, bankIn:0, bankOut:0, ref:"MAIN-AC-#26" },
+    { id:"DB-2026-0040", date:"2026-07-03", type:"Expense", head:"Salaries, Wages & Office Charges", details:"2 Day kooli for Paint work", mode:"Cash", cashIn:0, cashOut:4000, bankIn:0, bankOut:0, ref:"MAIN-AC-#25" },
+    { id:"DB-2026-0041", date:"2026-07-04", type:"Expense", head:"Repairs & Maintenance", details:"Paid to Soman for Ceiling and Cupboard", mode:"Cash", cashIn:0, cashOut:4000, bankIn:0, bankOut:0, ref:"MAIN-AC-#24" },
+    { id:"DB-2026-0042", date:"2026-07-07", type:"Expense", head:"Salaries, Wages & Office Charges", details:"office charges paid to Naveen (C/A)", mode:"Cash", cashIn:0, cashOut:20000, bankIn:0, bankOut:0, ref:"MAIN-AC-#23" },
+    { id:"DB-2026-0043", date:"2026-07-10", type:"Expense", head:"Software, IT & Hosting", details:"internet for 6 months", mode:"Cash", cashIn:0, cashOut:3200, bankIn:0, bankOut:0, ref:"MAIN-AC-#22" },
+    { id:"DB-2026-0044", date:"2026-07-14", type:"Capital", head:"Partner Capital / Drawings", details:"Manju Balance", mode:"Bank", cashIn:0, cashOut:0, bankIn:90000, bankOut:0, ref:"MAIN-AC-#21" },
+    { id:"DB-2026-0045", date:"2026-07-16", type:"Expense", head:"Marketing & Advertising", details:"3/4 inch square pipe for Flex Frame", mode:"Cash", cashIn:0, cashOut:950, bankIn:0, bankOut:0, ref:"MAIN-AC-#20" },
+    { id:"DB-2026-0046", date:"2026-07-17", type:"Capital", head:"Partner Capital / Drawings", details:"Manju Final Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:60000, bankOut:0, ref:"MAIN-AC-#19" },
+    { id:"DB-2026-0047", date:"2026-07-17", type:"Capital", head:"Partner Capital / Drawings", details:"Sanad Part 2", mode:"Bank", cashIn:0, cashOut:0, bankIn:30000, bankOut:0, ref:"MAIN-AC-#18" },
+    { id:"DB-2026-0048", date:"2026-07-21", type:"Capital", head:"Partner Capital / Drawings", details:"Sanad 3rd Payment", mode:"Bank", cashIn:0, cashOut:0, bankIn:90000, bankOut:0, ref:"MAIN-AC-#17" },
+    { id:"DB-2026-0049", date:"2026-07-22", type:"Expense", head:"Printing & Stationery", details:"Loan request form printing (Akshara Offset) 500Nos Double sided", mode:"Cash", cashIn:0, cashOut:930, bankIn:0, bankOut:0, ref:"MAIN-AC-#16" },
+    { id:"DB-2026-0050", date:"2026-07-22", type:"Expense", head:"Printing & Stationery", details:"Revenue Stamp", mode:"Cash", cashIn:0, cashOut:20, bankIn:0, bankOut:0, ref:"MAIN-AC-#15" },
+    { id:"DB-2026-0051", date:"2026-07-23", type:"Capital", head:"Partner Capital / Drawings", details:"Sanad Final Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:70000, bankOut:0, ref:"MAIN-AC-#14" },
+    { id:"DB-2026-0052", date:"2026-07-24", type:"Expense", head:"Printing & Stationery", details:"Glue Stick", mode:"Cash", cashIn:0, cashOut:15, bankIn:0, bankOut:0, ref:"MAIN-AC-#13" },
+    { id:"DB-2026-0053", date:"2026-08-03", type:"Expense", head:"Office Rent", details:"Room Rent (Cash Paid)", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#12" },
+    { id:"DB-2026-0054", date:"2026-08-06", type:"Contra", head:"Bank / Cash Transfer (Contra)", details:"Deposited to Current Account SIB", mode:"Contra", cashIn:0, cashOut:10000, bankIn:10000, bankOut:0, ref:"MAIN-AC-#11" },
+    { id:"DB-2026-0055", date:"2026-08-10", type:"Expense", head:"Salaries, Wages & Office Charges", details:"Salary (Madhu)", mode:"Cash", cashIn:0, cashOut:15000, bankIn:0, bankOut:0, ref:"MAIN-AC-#10" },
+    { id:"DB-2026-0056", date:"2026-08-15", type:"Expense", head:"Software, IT & Hosting", details:"Office Mobile Recharge for 1 year", mode:"Cash", cashIn:0, cashOut:1499, bankIn:0, bankOut:0, ref:"MAIN-AC-#9" },
+    { id:"DB-2026-0057", date:"2026-08-20", type:"Expense", head:"Miscellaneous Office Expense", details:"Donation to School (22Kg rice x ₹44)", mode:"Cash", cashIn:0, cashOut:968, bankIn:0, bankOut:0, ref:"MAIN-AC-#8" },
+    { id:"DB-2026-0058", date:"2026-09-09", type:"Expense", head:"Printing & Stationery", details:"Revenue Stamp 20 Nos", mode:"Cash", cashIn:0, cashOut:20, bankIn:0, bankOut:0, ref:"MAIN-AC-#7" },
+    { id:"DB-2026-0059", date:"2026-09-10", type:"Expense", head:"Salaries, Wages & Office Charges", details:"Salary for Madhu", mode:"Cash", cashIn:0, cashOut:15000, bankIn:0, bankOut:0, ref:"MAIN-AC-#6" },
+    { id:"DB-2026-0060", date:"2026-09-11", type:"Expense", head:"Office Rent", details:"Room Rent", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#5" },
+    { id:"DB-2026-0061", date:"2026-09-11", type:"Expense", head:"Office Furniture & Equipment", details:"Floor Mat for office door (outside)", mode:"Cash", cashIn:0, cashOut:400, bankIn:0, bankOut:0, ref:"MAIN-AC-#4" },
+    { id:"DB-2026-0062", date:"2026-10-02", type:"Expense", head:"Office Rent", details:"Rent for Sep 2026", mode:"Cash", cashIn:0, cashOut:5000, bankIn:0, bankOut:0, ref:"MAIN-AC-#3" },
+    { id:"DB-2026-0063", date:"2026-10-12", type:"Expense", head:"Salaries, Wages & Office Charges", details:"Salary for Madhu", mode:"Cash", cashIn:0, cashOut:15000, bankIn:0, bankOut:0, ref:"MAIN-AC-#2" },
+    { id:"DB-2026-0064", date:"2026-10-21", type:"Contra", head:"Bank / Cash Transfer (Contra)", details:"Deposited to SIB C.A/C", mode:"Contra", cashIn:0, cashOut:5000, bankIn:5000, bankOut:0, ref:"MAIN-AC-#1" },
+    { id:"DB-2026-0065", date:"2026-01-23", type:"Expense", head:"Miscellaneous Office Expense", details:"Room Cancelled, Cash Returned by room Owner", mode:"Cash", cashIn:40000, cashOut:0, bankIn:0, bankOut:0, ref:"MAIN-AC-#65" },
+    { id:"DB-2026-0066", date:"2025-12-26", type:"Capital", head:"Partner Capital / Drawings", details:"Manju K N - Partner Initial Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:50000, bankOut:0, ref:"MAIN-AC-#66" },
+    { id:"DB-2026-0067", date:"2025-12-26", type:"Expense", head:"Printing & Stationery", details:"PadLock for Room", mode:"Cash", cashIn:0, cashOut:165, bankIn:0, bankOut:0, ref:"MAIN-AC-#67" },
+    { id:"DB-2026-0068", date:"2025-12-26", type:"Capital", head:"Partner Capital / Drawings", details:"Madhu - Partner Initial Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:50000, bankOut:0, ref:"MAIN-AC-#68" },
+    { id:"DB-2026-0069", date:"2025-12-23", type:"Expense", head:"Legal, Audit & Documentation", details:"Documentation Charge for agreement", mode:"Cash", cashIn:0, cashOut:310, bankIn:0, bankOut:0, ref:"MAIN-AC-#69" },
+    { id:"DB-2026-0070", date:"2025-12-23", type:"Expense", head:"Security & License Deposits", details:"Security Deposit for Room", mode:"Cash", cashIn:0, cashOut:40000, bankIn:0, bankOut:0, ref:"MAIN-AC-#70" },
+    { id:"DB-2026-0071", date:"2025-12-20", type:"Capital", head:"Partner Capital / Drawings", details:"Sanad K D - Partner Initial Share", mode:"Bank", cashIn:0, cashOut:0, bankIn:60000, bankOut:0, ref:"MAIN-AC-#71" }
+  ];
+
+  let allEntries = SEED_ENTRIES.map(function(e) { return Object.assign({}, e, { isoDate: e.date }); });
+  let openingBalances = { cash: 0, bank: 0 };
+  const loanSyncTotals = { loansDisbursed: 855000, collectionsGross: 576350 };
+  let isPartnerReadOnly = false;
+  let currentAuthCreds = { user: "", pin: "" };
+
+  function readStarwaySession_() {
+    let rawUser = "";
+    try {
+      if (typeof window.getStarwayUser === "function") {
+        const u = window.getStarwayUser();
+        if (u && typeof u === "object") return u;
+      }
+    } catch (_) {}
+    try {
+      rawUser = sessionStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_auth_session")
+        || localStorage.getItem("starway_user")
+        || sessionStorage.getItem("starway_user")
+        || "";
+    } catch (_) {}
+    if (!rawUser) return null;
+    try { return JSON.parse(rawUser); } catch (_) { return null; }
+  }
+
+  function enforceStarwayAuth() {
+    const user = readStarwaySession_();
+    const banner = document.getElementById("welcomeBanner");
+    if (!user || (!user.username && !user.user && !user.name && !user.displayName && !user.role)) {
+      if (banner) banner.textContent = "Sign in on Starway Menu to sync live data";
+      document.querySelectorAll(".admin-only-ctrl").forEach(function(el) { el.style.display = "none"; });
+      return null;
+    }
+
+    currentAuthCreds = {
+      user: (user.username || user.user || "").toString().trim(),
+      pin: (user.pin || user.authPin || "").toString().trim()
+    };
+
+    const displayName = (user.displayName || user.name || user.username || user.user || "User").toString().trim();
+    const role = (user.role || "Partner").toString().trim().toLowerCase();
+    const isAdmin = role === "admin" || role === "administrator";
+    const isPartner = role === "partner";
+
+    if (banner) {
+      banner.textContent = "Welcome " + displayName + (isPartner ? " (Partner)" : "");
+    }
+
+    if (!isAdmin) {
+      document.querySelectorAll(".admin-only-ctrl").forEach(function(el) { el.style.display = "none"; });
+      const pageFile = (window.location.pathname.split("/").pop() || "").toLowerCase();
+      if (pageFile === "dbd.html" || pageFile === "sbs.html") {
+        window.location.replace("DBE.html");
+        return null;
+      }
+    } else {
+      document.querySelectorAll(".admin-only-ctrl").forEach(function(el) { el.style.display = ""; });
+    }
+
+    if (isPartner) {
+      isPartnerReadOnly = true;
+      const ro = document.getElementById("roBanner");
+      if (ro) ro.style.display = "block";
+      const saveBtn = document.getElementById("saveBtn");
+      if (saveBtn) saveBtn.disabled = true;
+      const syncBtn = document.getElementById("syncBtn");
+      if (syncBtn) syncBtn.disabled = true;
+    }
+    return user;
+  }
+
+  function toISODate(d) {
+    const dt = (d instanceof Date) ? d : new Date(d);
+    if (isNaN(dt.getTime())) return "";
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const day = String(dt.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+
+  function parseSheetDate(raw) {
+    if (!raw) return null;
+    if (raw instanceof Date) return raw;
+    const parsed = new Date(raw.toString().trim());
+    return isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  function fmtWholeINR(val) {
+    const n = Number(val) || 0;
+    const sign = n < 0 ? "-" : "";
+    return sign + "₹" + Math.abs(Math.round(n)).toLocaleString("en-IN");
+  }
+
+  function setStatusText(msg, isError) {
+    const el = document.getElementById("statusMsg");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "status-msg " + (isError ? "err-txt" : "ok-txt");
+  }
+
+  function normalizeLoanEntry(entry) {
+    if (!entry || entry.type !== "Loan Given") return entry;
+    const cIn = Number(entry.cashIn) || 0;
+    const cOut = Number(entry.cashOut) || 0;
+    const bIn = Number(entry.bankIn) || 0;
+    const bOut = Number(entry.bankOut) || 0;
+    const modeStr = (entry.mode || "UPI").toString().trim().toLowerCase();
+
+    if (modeStr === "cash") {
+      const baseAmt = cOut > 0 ? cOut : (bOut > 0 ? bOut : cIn);
+      const cashDisb = (cOut > 0 && bOut === 0)
+        ? cOut
+        : Math.round(baseAmt * (1 - LOAN_CASH_DEDUCTION_RATE) * 100) / 100;
+      return Object.assign({}, entry, { mode: "Cash", cashIn: 0, cashOut: cashDisb, bankIn: 0, bankOut: 0 });
+    }
+    const enteredAmt = bOut > 0 ? bOut : (cOut > 0 ? Math.round((cOut / (1 - LOAN_CASH_DEDUCTION_RATE)) * 100) / 100 : 0);
+    const cashCollected = cIn > 0
+      ? cIn
+      : Math.round(enteredAmt * LOAN_CASH_DEDUCTION_RATE * 100) / 100;
+    return Object.assign({}, entry, { mode: "UPI", cashIn: cashCollected, cashOut: 0, bankIn: bIn, bankOut: enteredAmt });
+  }
+
+  function getLoanNetDisbursed(entry) {
+    const n = normalizeLoanEntry(entry);
+    if ((n.mode || "").toLowerCase() === "cash") return Number(n.cashOut) || 0;
+    const bankOut = Number(n.bankOut) || 0;
+    const cashIn = Number(n.cashIn) || 0;
+    return Math.max(0, Math.round((bankOut - cashIn) * 100) / 100);
+  }
+
+  function getPeriodBounds(asOfStr) {
+    const base = new Date(asOfStr + "T00:00:00");
+    const dayOfWeek = base.getDay();
+    const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+    const weekStart = new Date(base);
+    weekStart.setDate(base.getDate() + diffToMon);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+
+    const monthStart = new Date(base.getFullYear(), base.getMonth(), 1);
+    const monthEnd = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+
+    return {
+      asOf: toISODate(base),
+      todayLabel: base.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+      weekStart: toISODate(weekStart),
+      weekEnd: toISODate(weekEnd),
+      monthStart: toISODate(monthStart),
+      monthEnd: toISODate(monthEnd),
+      monthName: base.toLocaleString("en-IN", { month: "short", year: "numeric" })
+    };
+  }
+
+  function computeFinancials() {
+    const interestShare = 1 / 11;
+    let grossCollections = 0;
+    let loansDisbursed = 0;
+    let furnitureAsset = 0;
+    let depositsAsset = 0;
+    let partnerCapital = 0;
+    let totCashIn = 0, totCashOut = 0, totBankIn = 0, totBankOut = 0;
+    const opexMap = {};
+    OPEX_HEADS.forEach(function(h) { opexMap[h] = 0; });
+
+    for (let i = 0; i < allEntries.length; i++) {
+      const e = normalizeLoanEntry(allEntries[i]);
+      const cIn = Number(e.cashIn) || 0;
+      const cOut = Number(e.cashOut) || 0;
+      const bIn = Number(e.bankIn) || 0;
+      const bOut = Number(e.bankOut) || 0;
+
+      totCashIn += cIn;
+      totCashOut += cOut;
+      totBankIn += bIn;
+      totBankOut += bOut;
+
+      if (e.type === "Instalment Collection") {
+        grossCollections += (cIn + bIn);
+      } else if (e.type === "Loan Given") {
+        loansDisbursed += getLoanNetDisbursed(e);
+      } else if (e.head === "Office Furniture & Equipment") {
+        furnitureAsset += (cOut + bOut) - (cIn + bIn);
+      } else if (e.head === "Security & License Deposits") {
+        depositsAsset += (cOut + bOut) - (cIn + bIn);
+      } else if (e.head === "Partner Capital / Drawings") {
+        partnerCapital += (cIn + bIn) - (cOut + bOut);
+      } else if (e.type === "Expense") {
+        const headKey = OPEX_HEADS.indexOf(e.head) !== -1 ? e.head : "Miscellaneous Office Expense";
+        opexMap[headKey] += (cOut + bOut) - (cIn + bIn);
+      }
+    }
+
+    const hasSyncedLoanRows = allEntries.some(function(e) {
+      return e.type === "Loan Given" || e.type === "Instalment Collection";
+    });
+    if (!hasSyncedLoanRows) {
+      grossCollections = loanSyncTotals.collectionsGross;
+      loansDisbursed = loanSyncTotals.loansDisbursed;
+      totBankIn += loanSyncTotals.collectionsGross;
+      totBankOut += loanSyncTotals.loansDisbursed;
+    }
+
+    const realizedInterest = grossCollections * interestShare;
+    const principalRecovered = grossCollections * (1 - interestShare);
+    const totalOpex = Object.keys(opexMap).reduce(function(acc, k) { return acc + (opexMap[k] || 0); }, 0);
+    const netPnl = realizedInterest - totalOpex;
+
+    const closeCash = openingBalances.cash + totCashIn - totCashOut;
+    const closeBank = openingBalances.bank + totBankIn - totBankOut;
+    const loansReceivable = Math.max(0, loansDisbursed - principalRecovered);
+    const totalCurrentAssets = closeCash + closeBank + loansReceivable;
+    const totalNonCurrentAssets = furnitureAsset + depositsAsset;
+    const totalAssets = totalCurrentAssets + totalNonCurrentAssets;
+    const totalLiabEquity = partnerCapital + netPnl;
+    const diff = totalAssets - totalLiabEquity;
+
+    return {
+      grossCollections: grossCollections,
+      loansDisbursed: loansDisbursed,
+      realizedInterest: realizedInterest,
+      principalRecovered: principalRecovered,
+      opexMap: opexMap,
+      totalOpex: totalOpex,
+      netPnl: netPnl,
+      totCashIn: totCashIn,
+      totCashOut: totCashOut,
+      totBankIn: totBankIn,
+      totBankOut: totBankOut,
+      closeCash: closeCash,
+      closeBank: closeBank,
+      loansReceivable: loansReceivable,
+      totalCurrentAssets: totalCurrentAssets,
+      furnitureAsset: furnitureAsset,
+      depositsAsset: depositsAsset,
+      totalNonCurrentAssets: totalNonCurrentAssets,
+      totalAssets: totalAssets,
+      partnerCapital: partnerCapital,
+      totalLiabEquity: totalLiabEquity,
+      diff: diff
+    };
+  }
+
+  async function fetchLiveDaybook() {
+    if (!currentAuthCreds.user) return;
+    try {
+      const qs = new URLSearchParams({
+        action: "getDaybook",
+        user: currentAuthCreds.user,
+        pin: currentAuthCreds.pin
+      });
+      const res = await fetch(SCRIPT_URL + "?" + qs.toString());
+      const data = await res.json();
+      if (data && data.ok === false) {
+        setStatusText(data.error || "Session check failed.", true);
+        return;
+      }
+      if (data && data.opening) openingBalances = data.opening;
+      if (data && Array.isArray(data.entries) && data.entries.length > 0) {
+        allEntries = data.entries.map(function(e) {
+          const dt = parseSheetDate(e.date);
+          return normalizeLoanEntry(Object.assign({}, e, { isoDate: dt ? toISODate(dt) : (e.date || "") }));
+        });
+      }
+    } catch (_) {}
+  }
+
+  async function syncDatabase() {
+    if (isPartnerReadOnly) {
+      setStatusText("Read-only for Partner.", true);
+      return;
+    }
+    const btn = document.getElementById("syncBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "Syncing..."; }
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "syncDatabase",
+          user: currentAuthCreds.user,
+          pin: currentAuthCreds.pin,
+          authUser: currentAuthCreds.user,
+          authPin: currentAuthCreds.pin
+        })
+      });
+      const data = await res.json();
+      if (data && (data.ok === false || data.result === "error")) {
+        setStatusText(data.error || data.message || "Sync denied.", true);
+        return;
+      }
+      setStatusText("Synced " + (data.syncedCount || 0) + " new entries.", false);
+      await fetchLiveDaybook();
+      if (typeof refreshPage === "function") refreshPage();
+    } catch (err) {
+      setStatusText("Sync failed: " + (err.message || err), true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Sync"; }
+    }
+  }
+
+  function handleLogout() {
+    try { if (typeof logoutUser === "function") { logoutUser(); return; } } catch (_) {}
+    try {
+      sessionStorage.clear();
+      localStorage.removeItem("starway_user");
+      localStorage.removeItem("starway_auth_session");
+    } catch (_) {}
+    window.location.href = "index.html";
+  }
+
+
+
+  let isStepUpUnlocked = false;
+  let verifiedStepUpPin = "";
+
+  function lockStepUpView_() {
+    isStepUpUnlocked = false;
+    verifiedStepUpPin = "";
+    const pv = document.getElementById("protectedView");
+    const ub = document.getElementById("unlockBox");
+    const inp = document.getElementById("unlockStepPin");
+    if (pv) pv.classList.remove("unlocked");
+    if (ub) ub.style.display = "block";
+    if (inp) inp.value = "";
+  }
+
+  async function unlockStepUpView() {
+    const session = readStarwaySession_();
+    if (!session) {
+      setStatusText("Please sign in first.", true);
+      return;
+    }
+    const role = String(session.role || "").trim().toLowerCase();
+    if (role !== "admin" && role !== "administrator") {
+      setStatusText("Admin access required.", true);
+      return;
+    }
+
+    const pinInp = document.getElementById("unlockStepPin");
+    const pin = pinInp ? String(pinInp.value || "").trim() : "";
+    if (!pin) {
+      setStatusText("Enter your Security PIN.", true);
+      return;
+    }
+
+    const btn = document.getElementById("unlockStepBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "Checking..."; }
+    setStatusText("Verifying Security PIN...", false);
+
+    try {
+      const u = encodeURIComponent(session.username || session.user || "");
+      const p = encodeURIComponent(session.pin || session.authPin || "");
+      const dp = encodeURIComponent(pin);
+      const url = `${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}&deletePin=${dp}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (!data || !data.ok) {
+        setStatusText((data && data.error) || "Invalid Security PIN.", true);
+        return;
+      }
+
+      verifiedStepUpPin = pin;
+      isStepUpUnlocked = true;
+      const ub = document.getElementById("unlockBox");
+      const pv = document.getElementById("protectedView");
+      if (ub) ub.style.display = "none";
+      if (pv) pv.classList.add("unlocked");
+      setStatusText("", false);
+      if (typeof refreshPage === "function") refreshPage();
+    } catch (_) {
+      setStatusText("Network error while verifying PIN.", true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Unlock"; }
+    }
+  }
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden && isStepUpUnlocked) {
+      lockStepUpView_();
+    }
+  });
+
+  function getLoanGrossAmount(entry) {
+    const n = normalizeLoanEntry(entry);
+    const modeStr = (n.mode || "UPI").toString().trim().toLowerCase();
+    if (modeStr === "cash") {
+      const cOut = Number(n.cashOut) || 0;
+      return Math.round((cOut / (1 - LOAN_CASH_DEDUCTION_RATE)) * 100) / 100;
+    }
+    const bOut = Number(n.bankOut) || 0;
+    if (bOut > 0) return bOut;
+    const cIn = Number(n.cashIn) || 0;
+    return cIn > 0 ? Math.round((cIn / LOAN_CASH_DEDUCTION_RATE) * 100) / 100 : 0;
+  }
+
+  function getFinancialYearBounds(fyKey, fallbackAsOfStr) {
+    if (fyKey === "FY_2025_26") {
+      return { key: fyKey, label: "FY 2025-26", start: "2025-04-01", end: "2026-03-31", isCumulative: false };
+    }
+    if (fyKey === "FY_2026_27") {
+      return { key: fyKey, label: "FY 2026-27", start: "2026-04-01", end: "2027-03-31", isCumulative: true };
+    }
+    if (fyKey === "FY_2027_28") {
+      return { key: fyKey, label: "FY 2027-28", start: "2027-04-01", end: "2028-03-31", isCumulative: true };
+    }
+    return { key: "ALL", label: "All Time", start: "0000-01-01", end: fallbackAsOfStr || "9999-12-31", isCumulative: true };
+  }
+
+  function refreshPage() {
+    const asOfStr = document.getElementById("asOfDate").value || toISODate(new Date());
+    const fySel = document.getElementById("fyFilter");
+    const fy = getFinancialYearBounds(fySel ? fySel.value : "ALL", asOfStr);
+    const p = getPeriodBounds(asOfStr);
+    document.getElementById("todayBadge").textContent = p.todayLabel;
+    document.getElementById("weekBadge").textContent = p.weekStart.slice(5) + " – " + p.weekEnd.slice(5);
+    document.getElementById("monthBadge").textContent = p.monthName;
+
+    let colToday = 0, colTodayCash = 0, colTodayUpi = 0, colWeek = 0, colWeekCnt = 0, colMonth = 0, colMonthCnt = 0;
+    let loanToday = 0, loanTodayGross = 0, loanTodayCash = 0, loanTodayUpiNet = 0;
+    let loanWeek = 0, loanWeekGross = 0, loanWeekCnt = 0;
+    let loanMonth = 0, loanMonthGross = 0, loanMonthCnt = 0;
+
+    for (let i = 0; i < allEntries.length; i++) {
+      const item = normalizeLoanEntry(allEntries[i]);
+      const iso = item.isoDate;
+      const cIn = Number(item.cashIn) || 0, cOut = Number(item.cashOut) || 0, bIn = Number(item.bankIn) || 0;
+      if (!iso) continue;
+      if (fy.key !== "ALL" && (iso < fy.start || iso > fy.end)) continue;
+
+      if (item.type === "Instalment Collection") {
+        const amt = cIn + bIn;
+        if (iso === p.asOf) { colToday += amt; colTodayCash += cIn; colTodayUpi += bIn; }
+        if (iso >= p.weekStart && iso <= p.weekEnd) { colWeek += amt; colWeekCnt++; }
+        if (iso >= p.monthStart && iso <= p.monthEnd) { colMonth += amt; colMonthCnt++; }
+      } else if (item.type === "Loan Given") {
+        const netAmt = getLoanNetDisbursed(item);
+        const grossAmt = getLoanGrossAmount(item);
+        const isCashLoan = (item.mode || "").toLowerCase() === "cash";
+        if (iso === p.asOf) {
+          loanToday += netAmt;
+          loanTodayGross += grossAmt;
+          if (isCashLoan) loanTodayCash += cOut;
+          else loanTodayUpiNet += netAmt;
+        }
+        if (iso >= p.weekStart && iso <= p.weekEnd) { loanWeek += netAmt; loanWeekGross += grossAmt; loanWeekCnt++; }
+        if (iso >= p.monthStart && iso <= p.monthEnd) { loanMonth += netAmt; loanMonthGross += grossAmt; loanMonthCnt++; }
+      }
+    }
+
+    document.getElementById("colToday").textContent = fmtWholeINR(colToday);
+    document.getElementById("colTodaySub").textContent = "Cash " + fmtWholeINR(colTodayCash) + " • UPI " + fmtWholeINR(colTodayUpi);
+    document.getElementById("colWeek").textContent = fmtWholeINR(colWeek);
+    document.getElementById("colWeekSub").textContent = colWeekCnt + " receipts";
+    document.getElementById("colMonth").textContent = fmtWholeINR(colMonth);
+    document.getElementById("colMonthSub").textContent = colMonthCnt + " receipts";
+
+    document.getElementById("loanToday").textContent = "Net " + fmtWholeINR(loanToday);
+    document.getElementById("loanTodaySub").textContent = "Gross " + fmtWholeINR(loanTodayGross) + " • Cash " + fmtWholeINR(loanTodayCash) + " • UPI Net " + fmtWholeINR(loanTodayUpiNet);
+    document.getElementById("loanWeek").textContent = "Net " + fmtWholeINR(loanWeek);
+    document.getElementById("loanWeekSub").textContent = loanWeekCnt + " loans • Gross " + fmtWholeINR(loanWeekGross);
+    document.getElementById("loanMonth").textContent = "Net " + fmtWholeINR(loanMonth);
+    document.getElementById("loanMonthSub").textContent = loanMonthCnt + " loans • Gross " + fmtWholeINR(loanMonthGross);
+
+    const f = computeFinancials();
+    document.getElementById("closingCash").textContent = fmtWholeINR(f.closeCash);
+    document.getElementById("closingBank").textContent = fmtWholeINR(f.closeBank);
+    document.getElementById("totalLiquidity").textContent = fmtWholeINR(f.closeCash + f.closeBank);
+  }
+
+  window.addEventListener("DOMContentLoaded", async function() {
+    enforceStarwayAuth();
+    document.getElementById("asOfDate").value = toISODate(new Date());
+    document.getElementById("asOfDate").addEventListener("change", refreshPage);
+    const fySel = document.getElementById("fyFilter");
+    if (fySel) fySel.addEventListener("change", refreshPage);
+    refreshPage();
+    await fetchLiveDaybook();
+    refreshPage();
+  });
+
+</script>
+</body>
+</html>

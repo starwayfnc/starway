@@ -180,46 +180,16 @@
             transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .menu-tile.row-1 .circle-badge {
-            background-color: var(--row1-bg);
-        }
+        .menu-tile.row-1 .circle-badge { background-color: var(--row1-bg); }
+        .menu-tile.row-1:hover .circle-badge { background-color: var(--row1-hover); transform: translateY(-2px) scale(1.04); }
+        .menu-tile.row-2 .circle-badge { background-color: var(--row2-bg); }
+        .menu-tile.row-2:hover .circle-badge { background-color: var(--row2-hover); transform: translateY(-2px) scale(1.04); }
+        .menu-tile.row-3 .circle-badge { background-color: var(--row3-bg); }
+        .menu-tile.row-3:hover .circle-badge { background-color: var(--row3-hover); transform: translateY(-2px) scale(1.04); }
+        .menu-tile.row-4 .circle-badge { background-color: var(--row4-bg); border: 1px solid #475569; }
+        .menu-tile.row-4:hover .circle-badge { background-color: var(--row4-hover); transform: translateY(-2px) scale(1.04); }
 
-        .menu-tile.row-1:hover .circle-badge {
-            background-color: var(--row1-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
-
-        .menu-tile.row-2 .circle-badge {
-            background-color: var(--row2-bg);
-        }
-
-        .menu-tile.row-2:hover .circle-badge {
-            background-color: var(--row2-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
-
-        .menu-tile.row-3 .circle-badge {
-            background-color: var(--row3-bg);
-        }
-
-        .menu-tile.row-3:hover .circle-badge {
-            background-color: var(--row3-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
-
-        .menu-tile.row-4 .circle-badge {
-            background-color: var(--row4-bg);
-            border: 1px solid #475569;
-        }
-
-        .menu-tile.row-4:hover .circle-badge {
-            background-color: var(--row4-hover);
-            transform: translateY(-2px) scale(1.04);
-        }
-
-        .menu-tile:active .circle-badge {
-            transform: scale(0.96);
-        }
+        .menu-tile:active .circle-badge { transform: scale(0.96); }
 
         .btn-icon {
             width: 34px;
@@ -245,32 +215,14 @@
         }
 
         @media (max-width: 390px) {
-            body {
-                padding: 14px 8px;
-            }
-            .card {
-                padding: 16px 6px;
-            }
-            .ops-grid {
-                gap: 13px 1px;
-            }
-            .brand-logo {
-                width: 48px;
-            }
-            h1 {
-                font-size: 19px;
-            }
-            .circle-badge {
-                width: 54px;
-                height: 54px;
-            }
-            .btn-icon {
-                width: 30px;
-                height: 30px;
-            }
-            .btn-title {
-                font-size: 10.5px;
-            }
+            body { padding: 14px 8px; }
+            .card { padding: 16px 6px; }
+            .ops-grid { gap: 13px 1px; }
+            .brand-logo { width: 48px; }
+            h1 { font-size: 19px; }
+            .circle-badge { width: 54px; height: 54px; }
+            .btn-icon { width: 30px; height: 30px; }
+            .btn-title { font-size: 10.5px; }
         }
     </style>
 </head>
@@ -388,7 +340,7 @@
                     <span class="btn-title">Active<br>Loans</span>
                 </button>
 
-                <!-- Row 3: Edit Role and Status, Edit Customer, Edit Collection Entry -->
+                <!-- Row 3: Edit Role and Status, Edit Customer, Edit Collection Entry, Daybook (DBE) -->
                 <button type="button" class="menu-tile row-3" data-role="admin,partner" onclick="navigateProtected('PRE.html')">
                     <span class="circle-badge">
                         <svg class="btn-icon" viewBox="0 0 24 24">
@@ -419,6 +371,17 @@
                         </svg>
                     </span>
                     <span class="btn-title">Edit Collection<br>Entry</span>
+                </button>
+
+                <button type="button" class="menu-tile row-3" data-role="admin,partner,staff" onclick="navigateProtected('DBE.html')">
+                    <span class="circle-badge">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"></path>
+                            <line x1="8" y1="8" x2="16" y2="8"></line>
+                            <line x1="8" y1="12" x2="16" y2="12"></line>
+                        </svg>
+                    </span>
+                    <span class="btn-title">Daybook<br>(DBE)</span>
                 </button>
             </div>
 

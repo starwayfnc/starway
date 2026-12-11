@@ -278,6 +278,13 @@
       gap: 8px;
     }
 
+    .entry-kind-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
     .mode-option-btn {
       padding: 10px 12px;
       border-radius: 10px;
@@ -670,11 +677,17 @@
     </details>
 
     <div class="form-group">
+      <label>Collection Type</label>
+      <input type="hidden" id="collectionKind" value="standard">
+      <div class="entry-kind-group" role="group" aria-label="Collection Type">
+        <button type="button" id="kindBtnStandard" class="mode-option-btn write-ctrl active" onclick="setCollectionKind('standard')">Instalment + Fine</button>
+        <button type="button" id="kindBtnFineOnly" class="mode-option-btn write-ctrl" onclick="setCollectionKind('fine_only')">Fine Only</button>
+      </div>
       <label for="instalmentAmount">Instalment Amount</label>
       <div class="input-with-actions">
-        <input type="number" step="100" id="instalmentAmount" required placeholder="Auto-filled weekly instalment">
+        <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment (0 for fine only)">
         <button type="button" class="action-sub-btn write-ctrl" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
-        <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Clear instalment amount">Clear</button>
+        <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0 for fine-only">0 / Clear</button>
       </div>
       <div class="quick-amounts">
         <button type="button" class="quick-btn write-ctrl" onclick="addAmount(500)">+500</button>
@@ -820,6 +833,30 @@
     return `TXN_${stamp}_${rand}`;
   }
 
+  function setCollectionKind(kind) {
+    if (isPartnerReadOnly) return;
+    const isFineOnly = kind === "fine_only";
+    document.getElementById("collectionKind").value = isFineOnly ? "fine_only" : "standard";
+    document.getElementById("kindBtnStandard").classList.toggle("active", !isFineOnly);
+    document.getElementById("kindBtnFineOnly").classList.toggle("active", isFineOnly);
+
+    const instInput = document.getElementById("instalmentAmount");
+    const fineInput = document.getElementById("fineAmount");
+    if (isFineOnly) {
+      instInput.value = 0;
+      instInput.readOnly = true;
+      if (currentPendingFine > 0 && !(parseFloat(fineInput.value) > 0)) {
+        fineInput.value = currentPendingFine;
+      }
+      if (fineInput) fineInput.focus();
+    } else {
+      instInput.readOnly = false;
+      if ((parseFloat(instInput.value) || 0) === 0 && baseInstalment > 0) {
+        instInput.value = baseInstalment;
+      }
+    }
+  }
+
   function selectPaymentMode(mode) {
     if (isPartnerReadOnly) return;
     const normalized = mode === "Cash" || mode === "UPI" ? mode : "";
@@ -876,11 +913,14 @@
       if (typeof logoutUser === "function") { logoutUser(); return; }
       if (typeof clearAuth === "function") { clearAuth(); }
     } catch (_) {}
-    sessionStorage.clear();
-    localStorage.removeItem("starway_user");
-    localStorage.removeItem("sw_auth_user");
-    localStorage.removeItem("starway_auth_session");
-    window.location.reload();
+    try { sessionStorage.clear(); } catch (_) {}
+    try {
+      localStorage.removeItem("starway_user");
+      localStorage.removeItem("sw_auth_user");
+      localStorage.removeItem("starway_auth_session");
+      localStorage.removeItem("npe_cached_loans");
+    } catch (_) {}
+    window.location.href = "index.html";
   }
 
   function formatCurrency(num) {
@@ -977,7 +1017,7 @@
 
   function clearInstalment() {
     if (isPartnerReadOnly) return;
-    document.getElementById('instalmentAmount').value = "";
+    document.getElementById('instalmentAmount').value = 0;
   }
 
   function updatePendingFineUI(fineAmt) {
@@ -1031,6 +1071,10 @@
     document.getElementById('guarantorName').value = "";
     document.getElementById('nextDueDate').value = "";
     document.getElementById('fineAmount').value = "";
+    document.getElementById('collectionKind').value = "standard";
+    document.getElementById('kindBtnStandard').classList.add('active');
+    document.getElementById('kindBtnFineOnly').classList.remove('active');
+    document.getElementById('instalmentAmount').readOnly = isPartnerReadOnly;
     const helperDetails = document.getElementById('loanHelperDetails');
     if (helperDetails) helperDetails.open = false;
     updateHelperSummaryMeta(null);
@@ -1079,8 +1123,15 @@
     const finePaidStr = formatCleanNumber(finePaid);
     const pendingFineStr = formatCleanNumber(pendingFine);
 
+    const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
     let message = "";
-    if (isClosed) {
+    if (isFineOnlyReceipt) {
+      message =
+        `Dear ${name},\n` +
+        `Fine received: *₹${finePaidStr}* via *${mode}*\n` +
+        `Remaining pending fine: *₹${pendingFineStr}*\n` +
+        `Thank you for choosing Starway!`;
+    } else if (isClosed) {
       message =
         `Dear ${name},\n` +
         `Payment received: *₹${paidStr}* via *${mode}*\n` +
@@ -1276,10 +1327,36 @@
       loanSelect.appendChild(opt);
     });
 
-    if (matchedSelectedLoan) {
-      loanSelect.value = matchedSelectedLoan.loanId;
-      updatePendingFineUI(matchedSelectedLoan.pendingFine || 0);
-    } else if (!selectedLoanId) {
+    // When query narrows down to a single match, auto-select that loan;
+    // when backspacing widens back to multiple matches (or query is cleared), reset selection
+    // back to the placeholder ("-- Select from X matching loans --" / "-- Select Active Loan --").
+    if (query && filtered.length === 1) {
+      const onlyLoan = filtered[0];
+      selectedLoanId = onlyLoan.loanId;
+      loanSelect.value = onlyLoan.loanId;
+      document.getElementById('customerName').value = onlyLoan.borrowerName || "";
+      document.getElementById('customerNickname').value = onlyLoan.nickName || "";
+      document.getElementById('guarantorName').value = onlyLoan.guarantorName || "";
+      const rawLoanAmt = parseFloat(onlyLoan.loanAmt || onlyLoan.loanAmount || 0);
+      document.getElementById('loanAmount').value = formatCurrency(rawLoanAmt);
+      document.getElementById('nextDueDate').value = resolveLoanNextDueDisplay(onlyLoan);
+      updateHelperSummaryMeta(onlyLoan);
+      baseInstalment = parseFloat(onlyLoan.pendingAmt || 0);
+      document.getElementById('instalmentAmount').value = baseInstalment;
+      updatePendingFineUI(onlyLoan.pendingFine || 0);
+      document.getElementById('fineAmount').value = "";
+    } else {
+      selectedLoanId = "";
+      loanSelect.value = "";
+      document.getElementById('customerName').value = "";
+      document.getElementById('customerNickname').value = "";
+      document.getElementById('guarantorName').value = "";
+      document.getElementById('loanAmount').value = "";
+      document.getElementById('nextDueDate').value = "";
+      updateHelperSummaryMeta(null);
+      document.getElementById('instalmentAmount').value = "";
+      document.getElementById('fineAmount').value = "";
+      baseInstalment = 0;
       updatePendingFineUI(0);
     }
     loanSelect.scrollTop = prevScrollTop;
@@ -1424,6 +1501,12 @@
       return;
     }
 
+    const isFineOnlySubmit = document.getElementById('collectionKind').value === 'fine_only';
+    if (isFineOnlySubmit && rawFineVal <= 0) {
+      status.className = "error";
+      status.innerText = "Enter a fine amount greater than 0 for Fine Only.";
+      return;
+    }
     if (rawInstalmentVal <= 0 && rawFineVal <= 0) {
       status.className = "error";
       status.innerText = "Enter an instalment amount or fine amount greater than 0.";
@@ -1450,6 +1533,8 @@
       finePaid: rawFineVal,
       paymentMode: chosenMode,
       loanId: selectedLoan.loanId,
+      user: creds.user,
+      pin: creds.pin,
       authUser: creds.user,
       authPin: creds.pin
     };

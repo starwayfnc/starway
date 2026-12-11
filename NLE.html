@@ -461,8 +461,12 @@
       console.warn("Logout helper error:", e);
     }
 
-    sessionStorage.removeItem("starway_auth_session");
-    location.reload();
+    try { sessionStorage.removeItem("starway_auth_session"); } catch (_) {}
+    try {
+      localStorage.removeItem("starway_auth_session");
+      localStorage.removeItem("starway_user");
+    } catch (_) {}
+    window.location.href = "index.html";
   }
 
   function toLocalIsoDate(dateObj) {
@@ -610,9 +614,12 @@
 
     customersData.forEach((c, index) => {
       const pid = (c.personId || c.custId || "").trim();
+      const nick = (c.nickName || "").trim();
+      const intro = (c.introducedBy || c.defaultGuarantor || c.guarantorName || "").trim();
+      const bracketLabel = nick || intro;
       const opt = document.createElement('option');
       opt.value = index;
-      opt.textContent = pid ? `${c.name} (${pid})` : c.name;
+      opt.textContent = bracketLabel ? `${c.name} (${bracketLabel})` : c.name;
       if (pid && pid === currentPid) {
         opt.selected = true;
       }
@@ -657,9 +664,12 @@
 
     filtered.forEach(({ item: g, origIdx }) => {
       const gPersonId = (g.personId || g.id || "").trim();
+      const gNick = (g.nickName || "").trim();
+      const gIntro = (g.introducedBy || g.defaultGuarantor || "").trim();
+      const gBracket = gNick || gIntro;
       const opt = document.createElement('option');
       opt.value = origIdx;
-      opt.textContent = gPersonId ? `${g.name} (${gPersonId})` : g.name;
+      opt.textContent = gBracket ? `${g.name} (${gBracket})` : g.name;
       if (gPersonId && gPersonId === currentGId) {
         opt.selected = true;
       }
@@ -698,7 +708,25 @@
       }
     }
 
-    fetch(SCRIPT_URL)
+    function getAuthCredentials() {
+      const session = getAuthSessionObj();
+      if (session && (session.username || session.user)) {
+        return {
+          user: (session.username || session.user || "").toString().trim(),
+          pin: (session.pin || session.authPin || "").toString().trim()
+        };
+      }
+      return { user: "", pin: "" };
+    }
+
+    function buildApiUrl(queryString) {
+      const creds = getAuthCredentials();
+      if (!creds.user) return `${SCRIPT_URL}${queryString}`;
+      const sep = queryString.includes("?") ? "&" : "?";
+      return `${SCRIPT_URL}${queryString}${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
+    }
+
+    fetch(buildApiUrl("?mode=all"))
       .then(res => res.json())
       .then(response => {
         if (response.customers) {
@@ -770,16 +798,22 @@
     submitBtn.disabled = true;
     submitBtn.innerText = "Saving Loan...";
 
+    const creds = getAuthCredentials();
     const payload = {
       type: "loan",
       loanDate: loanDateVal,
       firstColDate: firstColDateVal,
       custId: customerPersonId,
+      borrowerName: selectedCustomer.name || "",
       guarantorId: guarantorPersonId,
       guarantorName: selectedGuarantor.name,
       loanAmt: loanAmtVal,
       paymentMode: paymentModeVal,
-      disbursalRef: document.getElementById('disbursalRef').value.trim()
+      disbursalRef: document.getElementById('disbursalRef').value.trim(),
+      user: creds.user,
+      pin: creds.pin,
+      authUser: creds.user,
+      authPin: creds.pin
     };
 
     fetch(SCRIPT_URL, {
