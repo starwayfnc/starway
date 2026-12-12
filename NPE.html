@@ -677,12 +677,11 @@
     </details>
 
     <div class="form-group">
-      <label>Collection Type</label>
-      <input type="hidden" id="collectionKind" value="standard">
-      <div class="entry-kind-group" role="group" aria-label="Collection Type">
-        <button type="button" id="kindBtnStandard" class="mode-option-btn write-ctrl active" onclick="setCollectionKind('standard')">Instalment + Fine</button>
-        <button type="button" id="kindBtnFineOnly" class="mode-option-btn write-ctrl" onclick="setCollectionKind('fine_only')">Fine Only</button>
-      </div>
+      <label for="collectionKind">Collection Type</label>
+      <select id="collectionKind" class="write-ctrl" onchange="setCollectionKind(this.value)">
+        <option value="standard" selected>Instalment + Fine</option>
+        <option value="fine_only">Fine Only</option>
+      </select>
       <label for="instalmentAmount">Instalment Amount</label>
       <div class="input-with-actions">
         <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment (0 for fine only)">
@@ -723,12 +722,12 @@
 
     <div class="two-col-row">
       <div class="form-group">
-        <label>Payment Mode</label>
-        <input type="hidden" id="paymentMode" value="">
-        <div class="mode-option-group" role="group" aria-label="Payment Mode">
-          <button type="button" id="modeBtnCash" class="mode-option-btn write-ctrl" onclick="selectPaymentMode('Cash')">Cash</button>
-          <button type="button" id="modeBtnUpi" class="mode-option-btn write-ctrl" onclick="selectPaymentMode('UPI')">UPI</button>
-        </div>
+        <label for="paymentMode">Payment Mode</label>
+        <select id="paymentMode" class="write-ctrl" required>
+          <option value="">-- Select Mode --</option>
+          <option value="Cash">Cash</option>
+          <option value="UPI">UPI</option>
+        </select>
       </div>
       <div class="form-group">
         <label>Ledger Status</label>
@@ -836,9 +835,8 @@
   function setCollectionKind(kind) {
     if (isPartnerReadOnly) return;
     const isFineOnly = kind === "fine_only";
-    document.getElementById("collectionKind").value = isFineOnly ? "fine_only" : "standard";
-    document.getElementById("kindBtnStandard").classList.toggle("active", !isFineOnly);
-    document.getElementById("kindBtnFineOnly").classList.toggle("active", isFineOnly);
+    const kindSel = document.getElementById("collectionKind");
+    if (kindSel) kindSel.value = isFineOnly ? "fine_only" : "standard";
 
     const instInput = document.getElementById("instalmentAmount");
     const fineInput = document.getElementById("fineAmount");
@@ -860,9 +858,8 @@
   function selectPaymentMode(mode) {
     if (isPartnerReadOnly) return;
     const normalized = mode === "Cash" || mode === "UPI" ? mode : "";
-    document.getElementById("paymentMode").value = normalized;
-    document.getElementById("modeBtnCash").classList.toggle("active", normalized === "Cash");
-    document.getElementById("modeBtnUpi").classList.toggle("active", normalized === "UPI");
+    const modeSel = document.getElementById("paymentMode");
+    if (modeSel) modeSel.value = normalized;
   }
 
   function updateHelperSummaryMeta(loan) {
@@ -1072,8 +1069,6 @@
     document.getElementById('nextDueDate').value = "";
     document.getElementById('fineAmount').value = "";
     document.getElementById('collectionKind').value = "standard";
-    document.getElementById('kindBtnStandard').classList.add('active');
-    document.getElementById('kindBtnFineOnly').classList.remove('active');
     document.getElementById('instalmentAmount').readOnly = isPartnerReadOnly;
     const helperDetails = document.getElementById('loanHelperDetails');
     if (helperDetails) helperDetails.open = false;
@@ -1318,7 +1313,9 @@
       opt.value = loan.loanId;
       const hasFine = (Number(loan.pendingFine) || 0) > 0;
       const fineSuffix = hasFine ? ` • Fine ₹${formatCleanNumber(loan.pendingFine)}` : "";
-      opt.textContent = `${loan.borrowerName} (${loan.loanId})${fineSuffix}`;
+      const nickText = String(loan.nickName || "").trim();
+      const labelName = nickText ? `${loan.borrowerName} (${nickText})` : loan.borrowerName;
+      opt.textContent = `${labelName}${fineSuffix}`;
       if (hasFine) opt.className = "opt-has-fine";
       if (loan.loanId === selectedLoanId) {
         opt.selected = true;
