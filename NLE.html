@@ -408,6 +408,24 @@
     }
   }
 
+  function getAuthCredentials() {
+    const session = getAuthSessionObj();
+    if (session && (session.username || session.user)) {
+      return {
+        user: (session.username || session.user || "").toString().trim(),
+        pin: (session.pin || session.authPin || "").toString().trim()
+      };
+    }
+    return { user: "", pin: "" };
+  }
+
+  function buildApiUrl(queryString) {
+    const creds = getAuthCredentials();
+    if (!creds.user) return `${SCRIPT_URL}${queryString}`;
+    const sep = queryString.includes("?") ? "&" : "?";
+    return `${SCRIPT_URL}${queryString}${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
+  }
+
   function isPartnerSession() {
     const session = getAuthSessionObj();
     if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
@@ -708,24 +726,6 @@
       }
     }
 
-    function getAuthCredentials() {
-      const session = getAuthSessionObj();
-      if (session && (session.username || session.user)) {
-        return {
-          user: (session.username || session.user || "").toString().trim(),
-          pin: (session.pin || session.authPin || "").toString().trim()
-        };
-      }
-      return { user: "", pin: "" };
-    }
-
-    function buildApiUrl(queryString) {
-      const creds = getAuthCredentials();
-      if (!creds.user) return `${SCRIPT_URL}${queryString}`;
-      const sep = queryString.includes("?") ? "&" : "?";
-      return `${SCRIPT_URL}${queryString}${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
-    }
-
     fetch(buildApiUrl("?mode=all"))
       .then(res => res.json())
       .then(response => {
@@ -767,23 +767,31 @@
     }
 
     const selectedCIdx = document.getElementById('customerSelect').value;
-    const selectedCustomer = { ...customersData[selectedCIdx] };
+    const selectedCustomer = customersData[selectedCIdx] ? { ...customersData[selectedCIdx] } : null;
 
     const selectedGIdx = document.getElementById('guarantorSelect').value;
-    const selectedGuarantor = guarantorsData[selectedGIdx];
+    const selectedGuarantor = guarantorsData[selectedGIdx] || null;
 
-    const customerPersonId = (selectedCustomer.personId || selectedCustomer.custId || "").trim();
+    const customerPersonId = selectedCustomer
+      ? (selectedCustomer.personId || selectedCustomer.custId || "").trim()
+      : "";
     const guarantorPersonId = selectedGuarantor
       ? (selectedGuarantor.personId || selectedGuarantor.id || "").trim()
       : "";
 
-    if (!guarantorPersonId) {
+    if (!customerPersonId || !selectedCustomer) {
       status.className = "error";
-      status.innerText = "Guarantor Person ID missing. Please reload the page and try again.";
+      status.innerText = "Please select a customer first.";
       return;
     }
 
-    if (customerPersonId && customerPersonId.toUpperCase() === guarantorPersonId.toUpperCase()) {
+    if (!guarantorPersonId || !selectedGuarantor) {
+      status.className = "error";
+      status.innerText = "Guarantor Person ID missing. Please select a valid guarantor.";
+      return;
+    }
+
+    if (customerPersonId.toUpperCase() === guarantorPersonId.toUpperCase()) {
       status.className = "error";
       status.innerText = "Customer and Guarantor cannot be the same person.";
       return;
@@ -818,11 +826,18 @@
 
     fetch(SCRIPT_URL, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     })
-    .then(() => {
+    .then(res => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(serverResp => {
+      if (!serverResp || serverResp.result !== "success") {
+        throw new Error((serverResp && serverResp.message) || "Server did not confirm save.");
+      }
+
       const waMessage = buildLoanApprovalMessage(
         selectedCustomer.name,
         loanAmtVal,
@@ -832,7 +847,7 @@
       showLoanApprovalCard(selectedCustomer, waMessage);
 
       status.className = "success";
-      status.innerText = "Loan successfully registered!";
+      status.innerText = "Loan successfully registered!" + (serverResp.loanId ? " (" + serverResp.loanId + ")" : "");
       localStorage.removeItem('npe_cached_loans');
       localStorage.removeItem('nle_cached_customers_v2');
       document.getElementById('loanForm').reset();
@@ -843,7 +858,7 @@
     .catch(err => {
       console.error(err);
       status.className = "error";
-      status.innerText = "Failed to register loan.";
+      status.innerText = "Failed to register loan: " + (err.message || err);
     })
     .finally(() => {
       submitBtn.disabled = isPartnerReadOnly;
