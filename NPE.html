@@ -213,6 +213,63 @@
       flex: 1;
     }
 
+    .person-select-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .person-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 220px;
+      overflow-y: auto;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      padding: 4px;
+    }
+
+    .person-dropdown-menu.open {
+      display: block;
+    }
+
+    .person-dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: block;
+      line-height: 1.3;
+    }
+
+    .person-dropdown-item:hover,
+    .person-dropdown-item.active {
+      background-color: rgba(0, 188, 212, 0.18);
+      color: var(--accent-hover);
+    }
+
+    .person-dropdown-item.has-fine {
+      color: var(--warn);
+    }
+
+    .person-dropdown-empty {
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
     .due-strip {
       margin-top: 7px;
       padding: 7px 11px;
@@ -649,19 +706,18 @@
     <div class="form-group">
       <label for="personLoanSearch">Select Person</label>
       <div class="combo-wrap">
-        <input
-          type="text"
-          id="personLoanSearch"
-          list="activeLoansDatalist"
-          placeholder="Type or select person name..."
-          autocomplete="off"
-          required
-        >
+        <div class="person-select-wrap">
+          <input
+            type="text"
+            id="personLoanSearch"
+            placeholder="Tap or type person name..."
+            autocomplete="off"
+            required
+          >
+          <div id="personDropdownMenu" class="person-dropdown-menu" role="listbox" aria-label="Active loans list"></div>
+        </div>
         <button type="button" class="action-sub-btn" onclick="clearPersonSelection()" title="Clear selection">&times;</button>
       </div>
-      <datalist id="activeLoansDatalist"></datalist>
-
-
     </div>
 
     <!-- Collapsible Details: Due date + day on left, toggle arrow on right -->
@@ -1113,11 +1169,60 @@
     document.getElementById('fineAmount').value = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
   }
 
+  function openPersonDropdown(filterText) {
+    const menu = document.getElementById('personDropdownMenu');
+    if (!menu) return;
+    const q = String(filterText || '').trim().toLowerCase();
+    const matches = loansData.filter(loan => {
+      if (!q) return true;
+      return String(loan.borrowerName || '').toLowerCase().includes(q)
+        || String(loan.nickName || '').toLowerCase().includes(q)
+        || String(loan.loanId || '').toLowerCase().includes(q)
+        || String(loan.custId || '').toLowerCase().includes(q);
+    });
+
+    if (!matches.length) {
+      menu.innerHTML = '<div class="person-dropdown-empty">No matching person found</div>';
+      menu.classList.add('open');
+      return;
+    }
+
+    menu.innerHTML = matches.map(loan => {
+      const label = buildOptionLabel(loan);
+      const safeLabel = label.replace(/"/g, '&quot;');
+      const hasFine = (Number(loan.pendingFine) || 0) > 0;
+      const isSel = loan.loanId === selectedLoanId;
+      return `<button type="button" class="person-dropdown-item ${hasFine ? 'has-fine' : ''} ${isSel ? 'active' : ''}" data-loan-id="${loan.loanId}" data-label="${safeLabel}">${label}</button>`;
+    }).join('');
+
+    menu.querySelectorAll('.person-dropdown-item').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const lid = this.getAttribute('data-loan-id');
+        const lbl = this.getAttribute('data-label') || '';
+        const chosen = loansData.find(l => l.loanId === lid);
+        const inp = document.getElementById('personLoanSearch');
+        if (inp) inp.value = lbl;
+        if (chosen) applySelectedLoan(chosen);
+        closePersonDropdown();
+      });
+    });
+
+    menu.classList.add('open');
+  }
+
+  function closePersonDropdown() {
+    const menu = document.getElementById('personDropdownMenu');
+    if (menu) menu.classList.remove('open');
+  }
+
   function clearPersonSelection() {
     const inp = document.getElementById('personLoanSearch');
     inp.value = "";
     applySelectedLoan(null);
     inp.focus();
+    openPersonDropdown("");
   }
 
   function clearForm() {
@@ -1127,6 +1232,7 @@
     setCollectionKind("standard");
     const helperDetails = document.getElementById('loanHelperDetails');
     if (helperDetails) helperDetails.open = false;
+    closePersonDropdown();
     applySelectedLoan(null);
 
     const resetIso = getTodayLocalIso();
@@ -1149,17 +1255,16 @@
     loansData = (loans || []).slice().sort((a, b) =>
       (a.borrowerName || "").localeCompare(b.borrowerName || "")
     );
-    const dl = document.getElementById('activeLoansDatalist');
-    dl.innerHTML = "";
     optionLabelToLoan = {};
-
     loansData.forEach(loan => {
       const label = buildOptionLabel(loan);
       optionLabelToLoan[label] = loan;
-      const opt = document.createElement('option');
-      opt.value = label;
-      dl.appendChild(opt);
     });
+    const menu = document.getElementById('personDropdownMenu');
+    if (menu && menu.classList.contains('open')) {
+      const curVal = (document.getElementById('personLoanSearch').value || '').trim();
+      openPersonDropdown(curVal);
+    }
 
     if (selectedLoanId) {
       const refreshed = loansData.find(l => l.loanId === selectedLoanId);
@@ -1169,6 +1274,7 @@
 
   function handlePersonInputChange() {
     const val = (document.getElementById('personLoanSearch').value || "").trim();
+    openPersonDropdown(val);
     if (!val) {
       applySelectedLoan(null);
       return;
@@ -1269,8 +1375,7 @@
     if (!isClosed) {
       if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
-        const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
-        statusLines.push(`• ഇപ്പോൾ pending: *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
+        statusLines.push(`• ഇപ്പോൾ pending: *${instCntTxt} ഗഡു* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
       } else if (currentInstShortfall > 0) {
         statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
       }
@@ -1499,8 +1604,17 @@
     renderLoggedInUser();
 
     const searchInp = document.getElementById('personLoanSearch');
+    searchInp.addEventListener('focus', () => openPersonDropdown(searchInp.value));
+    searchInp.addEventListener('click', () => openPersonDropdown(searchInp.value));
     searchInp.addEventListener('input', handlePersonInputChange);
     searchInp.addEventListener('change', handlePersonInputChange);
+    document.addEventListener('click', (evt) => {
+      const wrap = document.querySelector('.person-select-wrap');
+      const clrBtn = document.querySelector('.combo-wrap .action-sub-btn');
+      if (wrap && !wrap.contains(evt.target) && (!clrBtn || !clrBtn.contains(evt.target))) {
+        closePersonDropdown();
+      }
+    });
 
     const cachedLoans = localStorage.getItem('npe_cached_loans');
     if (cachedLoans) {
