@@ -1329,47 +1329,30 @@
     let message = "";
     if (isFineOnlyReceipt) {
       message =
-        `Dear ${name},
-` +
-        `**Payment Received:** **₹${finePaidStr}** (**${mode}**)
-` +
-        (bd.statusLines.length ? bd.statusLines.join("
-") + "
-" : `• **Pending fine:** **₹${pendingFineStr}**
-`) +
+        `Dear ${name},\n` +
+        `**Payment Received:** **₹${finePaidStr}** (**${mode}**)\n` +
+        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `• **Pending fine:** **₹${pendingFineStr}**\n`) +
         `Remaining: **${bd.remainingWeeksStr}**` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `
-അവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
     } else if (bd.isClosed) {
       message =
-        `Dear ${name},
-` +
-        `**Payment Received:** **₹${paidStr}** (**${mode}**)
-` +
-        `*Loan Closed*
-` +
+        `Dear ${name},\n` +
+        `**Payment Received:** **₹${paidStr}** (**${mode}**)\n` +
+        `*Loan Closed*\n` +
         `Thank you for choosing Starway`;
     } else if (hasPendingOrFine) {
       message =
-        `Dear ${name},
-` +
-        `**Payment Received:** **₹${paidStr}** (**${mode}**)
-` +
-        bd.statusLines.join("
-") + "
-" +
+        `Dear ${name},\n` +
+        `**Payment Received:** **₹${paidStr}** (**${mode}**)\n` +
+        bd.statusLines.join("\n") + "\n" +
         `Remaining: **${bd.remainingWeeksStr}**` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `
-അവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
     } else {
       message =
-        `Dear ${name},
-` +
-        `**Payment Received:** **₹${paidStr}** (**${mode}**)
-` +
+        `Dear ${name},\n` +
+        `**Payment Received:** **₹${paidStr}** (**${mode}**)\n` +
         `Remaining: **${bd.remainingWeeksStr}**` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `
-അവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
     }
 
     return {
