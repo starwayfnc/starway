@@ -1198,6 +1198,12 @@
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
 
+  function formatWeeksCount(weeksVal) {
+    const w = Math.max(0, Number(weeksVal) || 0);
+    const wStr = formatCleanNumber(w);
+    return `${wStr} ${w === 1 ? "week" : "weeks"}`;
+  }
+
   function computeUnifiedLoanBreakdown(params) {
     const loanAmt = parseFloat(params.loanAmt) || 0;
     const totalCollected = parseFloat(params.totalCollected) || 0;
@@ -1209,24 +1215,46 @@
     const remainingInst = Math.max(0, Math.round((10 - completedInst) * 100) / 100);
     const isClosed = (loanAmt > 0 && totalRemaining <= 0) || completedInst >= 10;
 
-    // 1. Shortfall inside the current/running instalment cycle (e.g., paid 1,500 on 1,000 inst => 500 shortfall)
-    const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
-    const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
-      ? Math.round((instAmt - remainderInCycle) * 100) / 100
-      : 0;
-
-    // 2. Overdue/due instalments elapsed up to today (`dueDate <= today`) minus what has been paid
-    let overdueShortfallAmt = 0;
-    let overdueInstCount = 0;
     const firstDue = parseDateValue(params.firstColDate || params.firstDueDate)
       || (() => {
         const ld = parseDateValue(params.loanDate);
         return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
       })();
 
+    const expectedCloseDate = firstDue
+      ? new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 9 * 7)
+      : null;
+
+    const now = new Date();
+    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const MS_PER_DAY = 86400000;
+
+    let currentWeekNumber = 1;
+    let weeksToClose = remainingInst;
+    let isClosingDatePassed = false;
+
+    if (firstDue) {
+      const diffFromFirstWeeks = Math.floor((todayD.getTime() - firstDue.getTime()) / (7 * MS_PER_DAY)) + 1;
+      currentWeekNumber = Math.max(1, diffFromFirstWeeks);
+    }
+
+    if (expectedCloseDate) {
+      const diffDaysToClose = Math.round((expectedCloseDate.getTime() - todayD.getTime()) / MS_PER_DAY);
+      isClosingDatePassed = diffDaysToClose < 0;
+      weeksToClose = diffDaysToClose > 0 ? Math.ceil(diffDaysToClose / 7) : 0;
+    }
+
+    const showClosingDate = currentWeekNumber >= 7 || isClosingDatePassed;
+
+    const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
+    const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
+      ? Math.round((instAmt - remainderInCycle) * 100) / 100
+      : 0;
+
+    let overdueShortfallAmt = 0;
+    let overdueInstCount = 0;
+
     if (!isClosed && firstDue && instAmt > 0) {
-      const now = new Date();
-      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let elapsedCycles = 0;
       for (let w = 0; w < 10; w++) {
         const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
@@ -1237,24 +1265,25 @@
       overdueInstCount = Math.round((overdueShortfallAmt / instAmt) * 100) / 100;
     }
 
-    // Build unified status lines shared by NPE & WAM
     const statusLines = [];
     if (!isClosed) {
       if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
-        const unitW = overdueInstCount === 1 ? "instalment" : "instalments";
-        statusLines.push(`Pending due now: *${instCntTxt} ${unitW} (₹${formatCleanNumber(overdueShortfallAmt)})*`);
+        const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
+        statusLines.push(`• ഇപ്പോൾ **pending:** **${instCntTxt} ${unitW}** (**₹${formatCleanNumber(overdueShortfallAmt)}**)`);
       } else if (currentInstShortfall > 0) {
-        statusLines.push(`Current instalment pending: *₹${formatCleanNumber(currentInstShortfall)}*`);
+        statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: **₹${formatCleanNumber(currentInstShortfall)}**`);
       }
     }
     if (pendingFine > 0) {
-      statusLines.push(`Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
+      statusLines.push(`• **Pending fine:** **₹${formatCleanNumber(pendingFine)}**`);
     }
 
     const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
     const remPaymentsDisplay = formatCleanNumber(remainingInst);
     const paymentWord = remainingInst === 1 ? "payment" : "payments";
+    const remainingWeeksStr = formatWeeksCount(weeksToClose);
+    const expectedCloseDisplay = expectedCloseDate ? formatDateDisplay(expectedCloseDate) : "";
 
     return {
       isClosed,
@@ -1266,6 +1295,11 @@
       instDisplay,
       remPaymentsDisplay,
       paymentWord,
+      remainingWeeksStr,
+      currentWeekNumber,
+      showClosingDate,
+      isClosingDatePassed,
+      expectedCloseDisplay,
       statusLines
     };
   }
@@ -1287,35 +1321,55 @@
     });
 
     const paidStr = formatCleanNumber(paidNow);
-    const remStr = formatCleanNumber(bd.totalRemaining);
     const finePaidStr = formatCleanNumber(finePaid);
     const pendingFineStr = formatCleanNumber(bd.pendingFine);
+    const hasPendingOrFine = bd.statusLines.length > 0 || bd.pendingFine > 0;
 
     const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
     let message = "";
     if (isFineOnlyReceipt) {
       message =
-        `Dear ${name},\n` +
-        `Fine received: *₹${finePaidStr}* via *${mode}*\n` +
-        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `Remaining pending fine: *₹${pendingFineStr}*\n`) +
-        `Completed: *${bd.instDisplay} of 10* payments\n` +
-        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`;
+        `Dear ${name},
+` +
+        `**Payment Received:** **₹${finePaidStr}** (**${mode}**)
+` +
+        (bd.statusLines.length ? bd.statusLines.join("
+") + "
+" : `• **Pending fine:** **₹${pendingFineStr}**
+`) +
+        `Remaining: **${bd.remainingWeeksStr}**` +
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `
+അവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
     } else if (bd.isClosed) {
       message =
-        `Dear ${name},\n` +
-        `Payment received: *₹${paidStr}* via *${mode}*\n` +
-        (finePaid > 0 ? `Fine paid: *₹${finePaidStr}*\n` : "") +
-        (bd.pendingFine > 0 ? `Pending fine: *₹${pendingFineStr}*\n` : "") +
-        `*Loan Closed*\n` +
-        `Thank you for choosing Starway!`;
+        `Dear ${name},
+` +
+        `**Payment Received:** **₹${paidStr}** (**${mode}**)
+` +
+        `*Loan Closed*
+` +
+        `Thank you for choosing Starway`;
+    } else if (hasPendingOrFine) {
+      message =
+        `Dear ${name},
+` +
+        `**Payment Received:** **₹${paidStr}** (**${mode}**)
+` +
+        bd.statusLines.join("
+") + "
+" +
+        `Remaining: **${bd.remainingWeeksStr}**` +
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `
+അവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
     } else {
       message =
-        `Dear ${name},\n` +
-        `Payment received: *₹${paidStr}* via *${mode}*\n` +
-        (finePaid > 0 ? `Fine paid: *₹${finePaidStr}*\n` : "") +
-        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : "") +
-        `Completed: *${bd.instDisplay} of 10* payments\n` +
-        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`;
+        `Dear ${name},
+` +
+        `**Payment Received:** **₹${paidStr}** (**${mode}**)
+` +
+        `Remaining: **${bd.remainingWeeksStr}**` +
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `
+അവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
     }
 
     return {
@@ -1326,7 +1380,8 @@
       pendingFineStr,
       instDisplay: bd.instDisplay,
       remPaymentsDisplay: bd.remPaymentsDisplay,
-      paymentWord: bd.paymentWord
+      paymentWord: bd.paymentWord,
+      remainingWeeksStr: bd.remainingWeeksStr
     };
   }
 
@@ -1379,7 +1434,7 @@
         <div class="mini-receipt-item">
           <div class="mini-receipt-info">
             <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div>
-            <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode}${byTag} • ${msgData.isClosed ? 'Closed' : msgData.instDisplay + '/10 • ' + msgData.remPaymentsDisplay + ' ' + msgData.paymentWord + ' left'}</div>
+            <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode}${byTag} • ${msgData.isClosed ? 'Closed' : 'Remaining: ' + msgData.remainingWeeksStr}</div>
           </div>
           <div class="mini-receipt-actions">
             ${hasPhone
