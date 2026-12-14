@@ -276,6 +276,100 @@
       pointer-events: none;
     }
 
+
+    .today-receipts {
+      margin-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 12px;
+    }
+
+    .today-receipts-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .today-receipts-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .refresh-receipts-btn {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .refresh-receipts-btn:hover { border-color: var(--accent); background: var(--bg-elevated); }
+
+    .empty-receipts-msg {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 8px;
+      background: var(--bg-page);
+      border: 1px dashed var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .mini-receipt-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .mini-receipt-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    .mini-receipt-info { font-size: 12px; line-height: 1.35; }
+    .mini-receipt-name { font-weight: 700; color: var(--text-main); }
+    .mini-receipt-meta { color: var(--text-muted); }
+    .mini-receipt-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .mini-wa-btn {
+      background: var(--wa-green);
+      color: #091e12;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .mini-wa-btn.sent { background: #1e3a29; color: #86efac; }
+
+    .mini-dismiss-btn {
+      background: none;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .mini-dismiss-btn:hover { border-color: var(--danger); color: #fb7185; }
+
     @media (max-width: 460px) {
       body { padding: 16px 12px; }
       .card { padding: 18px; }
@@ -382,6 +476,25 @@
     </div>
     <div id="waReceiptPreview" class="wa-receipt-preview"></div>
     <a id="waSendBtn" class="wa-send-btn" href="#" target="_blank" rel="noopener">Send WA Confirmation</a>
+  </div>
+
+  <div id="todayLoansSection" class="today-receipts">
+    <div class="today-receipts-header">
+      <span class="today-receipts-title">Today's Issued Loans (Sheet Synced)</span>
+      <button type="button" id="syncLoansBtn" class="refresh-receipts-btn" onclick="manualSyncTodayLoans()">Sync</button>
+    </div>
+    <div id="miniLoanListToday" class="mini-receipt-list">
+      <div class="empty-receipts-msg">Loading today's issued loans from sheet...</div>
+    </div>
+  </div>
+
+  <div id="yesterdayLoansSection" class="today-receipts">
+    <div class="today-receipts-header">
+      <span class="today-receipts-title">Yesterday's Issued Loans (Sheet Synced)</span>
+    </div>
+    <div id="miniLoanListYesterday" class="mini-receipt-list">
+      <div class="empty-receipts-msg">Loading yesterday's issued loans from sheet...</div>
+    </div>
   </div>
 </div>
 
@@ -704,6 +817,200 @@
     populateGuarantorDropdown(guarantorsData, this.value);
   });
 
+
+  let liveSheetLoansToday = [];
+  let liveSheetLoansYesterday = [];
+
+  function getYesterdayIsoDate() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return toLocalIsoDate(d);
+  }
+
+  function getSentLoanIds() {
+    const key = "nle_sent_ids_" + toLocalIsoDate(new Date());
+    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
+  }
+
+  function getDismissedLoanIds() {
+    const key = "nle_dismissed_ids_" + toLocalIsoDate(new Date());
+    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
+  }
+
+  function markLoanWaSent(itemId) {
+    const key = "nle_sent_ids_" + toLocalIsoDate(new Date());
+    const sentSet = getSentLoanIds();
+    sentSet.add(itemId);
+    localStorage.setItem(key, JSON.stringify(Array.from(sentSet)));
+    renderIssuedLoans();
+  }
+
+  function dismissLoanItem(itemId) {
+    const key = "nle_dismissed_ids_" + toLocalIsoDate(new Date());
+    const dismissedSet = getDismissedLoanIds();
+    dismissedSet.add(itemId);
+    localStorage.setItem(key, JSON.stringify(Array.from(dismissedSet)));
+    renderIssuedLoans();
+  }
+
+  function normalizeLoanDateToIso(rawVal) {
+    if (!rawVal) return "";
+    if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+      return toLocalIsoDate(rawVal);
+    }
+    const s = String(rawVal).trim();
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      const dtIso = new Date(s);
+      if (!isNaN(dtIso.getTime())) return toLocalIsoDate(dtIso);
+    }
+    const cleaned = s.replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "").trim();
+    const isoDateOnly = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (isoDateOnly) {
+      return `${isoDateOnly[1]}-${isoDateOnly[2].padStart(2, '0')}-${isoDateOnly[3].padStart(2, '0')}`;
+    }
+    const months = {
+      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+    };
+    const mName = cleaned.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
+    if (mName) {
+      const mIdx = months[mName[2].slice(0, 3).toLowerCase()];
+      if (mIdx !== undefined) {
+        return toLocalIsoDate(new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10)));
+      }
+    }
+    const mSlash = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (mSlash) {
+      return toLocalIsoDate(new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10)));
+    }
+    const d = new Date(cleaned);
+    if (!isNaN(d.getTime())) return toLocalIsoDate(d);
+    return "";
+  }
+
+  function renderLoanItemsInto(containerId, itemsArr, emptyMsg) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const sentSet = getSentLoanIds();
+    const dismissedSet = getDismissedLoanIds();
+
+    const visibleItems = (itemsArr || []).filter(item => !dismissedSet.has(item.id));
+
+    if (!visibleItems.length) {
+      container.innerHTML = `<div class="empty-receipts-msg">${emptyMsg}</div>`;
+      return;
+    }
+
+    container.innerHTML = visibleItems.map(item => {
+      const msg = buildLoanApprovalMessage(item.name, item.loanAmt, item.firstColIso, item.mode);
+      const waUrl = buildWaUrl(item.mobile, msg);
+      const hasPhone = Boolean(String(item.mobile || "").replace(/\D/g, ""));
+      const isSent = sentSet.has(item.id);
+      const amtStr = formatCleanNumber(item.loanAmt);
+      const nickTag = item.nickName ? ` (${item.nickName})` : "";
+      const dueParts = formatDueDateParts(item.firstColIso);
+
+      return `
+        <div class="mini-receipt-item">
+          <div class="mini-receipt-info">
+            <div class="mini-receipt-name">${item.name}${nickTag} <span style="color:var(--text-muted);font-weight:500;">• ${item.loanId}</span></div>
+            <div class="mini-receipt-meta">₹${amtStr} • ${item.mode || "UPI"}${dueParts.dueStr ? " • 1st Due: " + dueParts.dueStr : ""}</div>
+          </div>
+          <div class="mini-receipt-actions">
+            ${hasPhone
+              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markLoanWaSent('${item.id}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
+              : `<span class="mini-receipt-meta">No Phone</span>`
+            }
+            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissLoanItem('${item.id}')">&times;</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderIssuedLoans(statusMsg) {
+    renderLoanItemsInto(
+      'miniLoanListToday',
+      liveSheetLoansToday,
+      statusMsg || "No issued loans in Google Sheet for today yet."
+    );
+    renderLoanItemsInto(
+      'miniLoanListYesterday',
+      liveSheetLoansYesterday,
+      statusMsg || "No issued loans in Google Sheet for yesterday."
+    );
+  }
+
+  function extractLoansForDateFromResponse(loansArr, targetIso) {
+    return (loansArr || [])
+      .filter(ln => normalizeLoanDateToIso(ln.loanDate) === targetIso)
+      .map(ln => ({
+        id: ln.loanId || ("loan_" + (ln.borrowerName || "") + "_" + (ln.loanAmt || "")),
+        loanId: ln.loanId || "",
+        name: ln.borrowerName || "",
+        nickName: ln.nickName || "",
+        loanAmt: parseFloat(ln.loanAmt) || 0,
+        firstColIso: normalizeLoanDateToIso(ln.firstColDate) || targetIso,
+        mode: ln.paymentMode || "UPI",
+        mobile: ln.mobileNum || ""
+      }))
+      .reverse();
+  }
+
+  function syncTodayLoansFromSheet() {
+    const todayStr = toLocalIsoDate(new Date());
+    const yesterdayStr = getYesterdayIsoDate();
+    return fetch(buildApiUrl("?mode=all"))
+      .then(res => res.json())
+      .then(response => {
+        if (response.customers) {
+          localStorage.setItem('nle_cached_customers_v2', JSON.stringify(response.customers));
+          populateCustomerDropdown(response.customers);
+        }
+        if (response.guarantors) {
+          localStorage.setItem('nle_cached_guarantors_v2', JSON.stringify(response.guarantors));
+          populateGuarantorDropdown(response.guarantors);
+        }
+        if (response.loans) {
+          localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
+          const fromSheetToday = extractLoansForDateFromResponse(response.loans, todayStr);
+          const todayIds = new Set(fromSheetToday.map(x => x.loanId));
+          const localOnlyToday = liveSheetLoansToday.filter(x => x.loanId && !todayIds.has(x.loanId));
+          liveSheetLoansToday = [...localOnlyToday, ...fromSheetToday];
+
+          const fromSheetYest = extractLoansForDateFromResponse(response.loans, yesterdayStr);
+          const yestIds = new Set(fromSheetYest.map(x => x.loanId));
+          const localOnlyYest = liveSheetLoansYesterday.filter(x => x.loanId && !yestIds.has(x.loanId));
+          liveSheetLoansYesterday = [...localOnlyYest, ...fromSheetYest];
+
+          renderIssuedLoans();
+          return true;
+        }
+        renderIssuedLoans("Deploy new Apps Script version to enable live sheet sync.");
+        return false;
+      })
+      .catch(err => {
+        console.warn("Could not sync issued loans from sheet:", err);
+        renderIssuedLoans("Could not reach sheet — tap Sync to retry.");
+        return false;
+      });
+  }
+
+  function manualSyncTodayLoans() {
+    const btn = document.getElementById('syncLoansBtn');
+    if (btn) {
+      btn.innerText = "Syncing...";
+      btn.disabled = true;
+    }
+    syncTodayLoansFromSheet().finally(() => {
+      if (btn) {
+        btn.innerText = "Sync";
+        btn.disabled = false;
+      }
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
     renderWelcomeUser();
     applyPartnerReadOnlyLock();
@@ -726,29 +1033,27 @@
       }
     }
 
-    fetch(buildApiUrl("?mode=all"))
-      .then(res => res.json())
-      .then(response => {
-        if (response.customers) {
-          localStorage.setItem('nle_cached_customers_v2', JSON.stringify(response.customers));
-          populateCustomerDropdown(response.customers);
-        }
-        if (response.guarantors) {
-          localStorage.setItem('nle_cached_guarantors_v2', JSON.stringify(response.guarantors));
-          populateGuarantorDropdown(response.guarantors);
-        }
-        if (response.loans) {
-          localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
-        }
-        applyPartnerReadOnlyLock();
-      })
-      .catch(err => {
-        console.error("Failed to load lists", err);
-        if (!cachedCustomers) {
-          document.getElementById('customerSelect').innerHTML = '<option value="">-- Failed to load --</option>';
-        }
-        if (!cachedGuarantors) {
-          document.getElementById('guarantorSelect').innerHTML = '<option value="">-- Failed to load --</option>';
+    const cachedLoans = localStorage.getItem('npe_cached_loans');
+    if (cachedLoans) {
+      try {
+        const parsedLoans = JSON.parse(cachedLoans);
+        liveSheetLoansToday = extractLoansForDateFromResponse(parsedLoans, toLocalIsoDate(new Date()));
+        liveSheetLoansYesterday = extractLoansForDateFromResponse(parsedLoans, getYesterdayIsoDate());
+        renderIssuedLoans();
+      } catch (e) {
+        console.warn("Loans cache parse error", e);
+      }
+    }
+
+    syncTodayLoansFromSheet()
+      .then(ok => {
+        if (!ok) {
+          if (!cachedCustomers) {
+            document.getElementById('customerSelect').innerHTML = '<option value="">-- Failed to load --</option>';
+          }
+          if (!cachedGuarantors) {
+            document.getElementById('guarantorSelect').innerHTML = '<option value="">-- Failed to load --</option>';
+          }
         }
         applyPartnerReadOnlyLock();
       });
@@ -846,6 +1151,25 @@
       );
       showLoanApprovalCard(selectedCustomer, waMessage);
 
+      const newLoanId = serverResp.loanId || ("SW_L_" + Date.now());
+      const newEntryObj = {
+        id: newLoanId,
+        loanId: newLoanId,
+        name: selectedCustomer.name || "",
+        nickName: selectedCustomer.nickName || "",
+        loanAmt: parseFloat(loanAmtVal) || 0,
+        firstColIso: firstColDateVal || loanDateVal,
+        mode: paymentModeVal || "UPI",
+        mobile: selectedCustomer.mobileNum || ""
+      };
+      if (loanDateVal === toLocalIsoDate(new Date())) {
+        liveSheetLoansToday = [newEntryObj, ...liveSheetLoansToday.filter(x => x.loanId !== newLoanId)];
+        renderIssuedLoans();
+      } else if (loanDateVal === getYesterdayIsoDate()) {
+        liveSheetLoansYesterday = [newEntryObj, ...liveSheetLoansYesterday.filter(x => x.loanId !== newLoanId)];
+        renderIssuedLoans();
+      }
+
       status.className = "success";
       status.innerText = "Loan successfully registered!" + (serverResp.loanId ? " (" + serverResp.loanId + ")" : "");
       localStorage.removeItem('npe_cached_loans');
@@ -854,6 +1178,7 @@
       document.getElementById('guarantorSearch').value = "";
       populateGuarantorDropdown(guarantorsData, "");
       setInitialDates();
+      syncTodayLoansFromSheet();
     })
     .catch(err => {
       console.error(err);
