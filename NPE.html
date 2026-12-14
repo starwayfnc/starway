@@ -1,1693 +1,1578 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment Collection Entry</title>
-  <link rel="icon" href="favicon.ico" type="image/x-icon">
-  <script src="auth.js"></script>
-  <style>
-    :root {
-      --bg-page: #15191e;
-      --bg-card: #1e232a;
-      --bg-elevated: #242b33;
-      --border-subtle: #2b323b;
-      --accent: #00bcd4;
-      --accent-hover: #38bdf8;
-      --text-main: #ffffff;
-      --text-muted: #94a3b8;
-      --wa-green: #25d366;
-      --wa-green-hover: #4ade80;
-      --danger: #f43f5e;
-      --warn: #fbbf24;
-      --page-max-width: 480px;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px 14px;
-    }
-
-    .card {
-      background-color: var(--bg-card);
-      padding: 20px;
-      border-radius: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      width: 100%;
-      max-width: var(--page-max-width);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .welcome-banner {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      min-height: 16px;
-    }
-
-    .page-header-row {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-      min-height: 36px;
-    }
-
-    .header-left { display: flex; align-items: center; justify-content: flex-start; }
-    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
-
-    .sw-home-btn, .sw-logout-btn {
-      background: none;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      width: 34px;
-      height: 34px;
-      flex-shrink: 0;
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-
-    .sw-home-btn:hover {
-      transform: scale(1.06);
-      filter: drop-shadow(0 0 6px rgba(0, 188, 212, 0.45));
-    }
-
-    .sw-logout-btn:hover {
-      transform: scale(1.06);
-      filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
-    }
-
-    h2 {
-      margin: 0;
-      color: var(--accent);
-      text-align: center;
-      font-size: 21px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    /* Top Mode Toggle */
-    .top-toggle-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 4px;
-      margin-bottom: 14px;
-    }
-
-    .toggle-pill {
-      padding: 9px 8px;
-      border: none;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .toggle-pill:hover:not(:disabled) {
-      color: var(--text-main);
-    }
-
-    .toggle-pill.active {
-      background-color: var(--accent);
-      color: #0b1320;
-    }
-
-    .toggle-pill:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .form-group { margin-bottom: 14px; }
-
-    label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: var(--text-muted);
-      font-size: 12.5px;
-    }
-
-    .label-with-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-
-    .label-with-meta label { margin-bottom: 0; }
-
-    .pending-fine-badge {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      background: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .pending-fine-badge.has-fine {
-      color: var(--warn);
-      border-color: rgba(251, 191, 36, 0.45);
-      background: rgba(251, 191, 36, 0.1);
-    }
-
-    select, input {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      border-radius: 10px;
-      font-size: 14px;
-      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    select:focus, input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
-      outline: none;
-    }
-
-    input[readonly], input:disabled, select:disabled {
-      background-color: #12151a;
-      color: var(--text-muted);
-    }
-
-    input.has-pending-fine {
-      background-color: rgba(251, 191, 36, 0.12);
-      border-color: rgba(251, 191, 36, 0.7);
-      color: var(--warn);
-      font-weight: 700;
-    }
-
-    .combo-wrap {
-      display: flex;
-      gap: 6px;
-    }
-
-    .combo-wrap input {
-      flex: 1;
-    }
-
-    .due-strip {
-      margin-top: 7px;
-      padding: 7px 11px;
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 9px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12.5px;
-    }
-
-    .due-strip-label {
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .due-strip-value {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    /* Collapsible Customer Details (no extra sub-header) */
-    .helper-details {
-      margin-bottom: 14px;
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .helper-summary {
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 12px;
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      user-select: none;
-    }
-
-    .helper-summary::-webkit-details-marker { display: none; }
-
-    .helper-summary:hover {
-      background-color: var(--bg-elevated);
-      color: var(--text-main);
-    }
-
-    .helper-summary-chevron {
-      font-size: 11px;
-      color: var(--accent);
-    }
-
-    .helper-body {
-      padding: 10px 12px 12px;
-      border-top: 1px solid var(--border-subtle);
-      background-color: rgba(21, 25, 30, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-
-    .grid-3-col {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr 0.95fr;
-      gap: 7px;
-    }
-
-    .grid-2-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .mini-field label {
-      font-size: 11px;
-      margin-bottom: 3px;
-      color: var(--text-muted);
-    }
-
-    .mini-field input {
-      padding: 7px 8px;
-      font-size: 12.5px;
-      border-radius: 8px;
-    }
-
-    .two-col-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .two-col-row .form-group { margin-bottom: 0; }
-
-    .info-box {
-      background-color: var(--bg-page);
-      color: var(--accent);
-      border: 1px solid var(--border-subtle);
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 40px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .input-with-actions { display: flex; gap: 6px; }
-
-    .action-sub-btn {
-      padding: 0 11px;
-      background-color: var(--bg-page);
-      color: var(--accent);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-
-    .action-sub-btn:hover:not(:disabled) {
-      background-color: var(--bg-elevated);
-      border-color: var(--accent);
-      color: var(--accent-hover);
-    }
-
-    .action-sub-btn:disabled, .quick-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .quick-amounts { display: flex; gap: 6px; margin-top: 7px; }
-
-    .quick-btn {
-      flex: 1;
-      padding: 8px 0;
-      background-color: var(--bg-page);
-      color: var(--accent);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.15s ease;
-    }
-
-    .quick-btn:hover:not(:disabled) {
-      background-color: var(--bg-elevated);
-      border-color: var(--accent);
-      color: var(--accent-hover);
-    }
-
-    .date-container { position: relative; width: 100%; }
-
-    #hiddenDateInput {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-      z-index: 10;
-    }
-
-    .button-group { display: flex; gap: 10px; margin-top: 16px; }
-
-    button[type="submit"] {
-      flex: 2;
-      padding: 12px;
-      background-color: var(--accent);
-      color: #0b1320;
-      border: none;
-      border-radius: 10px;
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    button[type="submit"]:hover:not(:disabled) { background-color: var(--accent-hover); }
-    button[type="submit"]:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .clear-form-btn {
-      flex: 1;
-      padding: 12px;
-      background-color: var(--bg-page);
-      color: #fb7185;
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .clear-form-btn:hover { background-color: #26161a; border-color: var(--danger); }
-
-    #status { margin-top: 12px; text-align: center; font-weight: 600; font-size: 13.5px; line-height: 1.4; }
-    .success { color: #4ade80; }
-    .error { color: var(--danger); }
-    .pending-txt { color: var(--warn); }
-
-    .wa-receipt-card {
-      display: none;
-      margin-top: 16px;
-      background: #132a1c;
-      border: 1px solid var(--wa-green);
-      border-radius: 12px;
-      padding: 14px;
-    }
-
-    .wa-receipt-card.visible { display: block; }
-
-    .wa-receipt-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .wa-receipt-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--wa-green-hover);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .wa-closed-badge {
-      background: #facc15;
-      color: #18181b;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 4px;
-    }
-
-    .wa-receipt-preview {
-      background: #0f1f15;
-      border: 1px solid #1f472e;
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      color: #e2e8f0;
-      white-space: pre-line;
-      line-height: 1.45;
-      margin-bottom: 12px;
-    }
-
-    .wa-send-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      padding: 12px;
-      background-color: var(--wa-green);
-      color: #091e12;
-      font-weight: 800;
-      font-size: 14px;
-      border-radius: 10px;
-      text-decoration: none;
-      transition: background 0.2s;
-    }
-
-    .wa-send-btn:hover { background-color: var(--wa-green-hover); }
-
-    .wa-send-btn.sent {
-      background-color: #1e3a29;
-      color: #86efac;
-      border: 1px solid #22c55e;
-    }
-
-    .wa-send-btn.disabled {
-      background-color: #2b323b;
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-
-    .today-receipts {
-      margin-top: 16px;
-      border-top: 1px solid var(--border-subtle);
-      padding-top: 12px;
-    }
-
-    .today-receipts-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .today-receipts-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .refresh-receipts-btn {
-      background: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .refresh-receipts-btn:hover { border-color: var(--accent); background: var(--bg-elevated); }
-
-    .empty-receipts-msg {
-      font-size: 12px;
-      color: var(--text-muted);
-      text-align: center;
-      padding: 8px;
-      background: var(--bg-page);
-      border: 1px dashed var(--border-subtle);
-      border-radius: 8px;
-    }
-
-    .mini-receipt-list { display: flex; flex-direction: column; gap: 6px; }
-
-    .mini-receipt-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 8px 10px;
-      gap: 8px;
-    }
-
-    .mini-receipt-info { font-size: 12px; line-height: 1.35; }
-    .mini-receipt-name { font-weight: 700; color: var(--text-main); }
-    .mini-receipt-meta { color: var(--text-muted); }
-    .mini-receipt-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
-    .mini-wa-btn {
-      background: var(--wa-green);
-      color: #091e12;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 8px;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-
-    .mini-wa-btn.sent { background: #1e3a29; color: #86efac; }
-
-    .mini-dismiss-btn {
-      background: none;
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 700;
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-    }
-
-    .mini-dismiss-btn:hover { border-color: var(--danger); color: #fb7185; }
-
-    @media (max-width: 460px) {
-      body { padding: 14px 10px; }
-      .card { padding: 16px; }
-      h2 { font-size: 18px; }
-      .grid-3-col { grid-template-columns: 1fr 1fr; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Collection Entry</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<script src="auth.js"></script>
+<style>
+:root {
+--bg-page: #15191e;
+--bg-card: #1e232a;
+--bg-elevated: #242b33;
+--border-subtle: #2b323b;
+--accent: #00bcd4;
+--accent-hover: #38bdf8;
+--text-main: #ffffff;
+--text-muted: #94a3b8;
+--wa-green: #25d366;
+--wa-green-hover: #4ade80;
+--danger: #f43f5e;
+--warn: #fbbf24;
+--page-max-width: 480px;
+}
+​* { box-sizing: border-box; }
+​body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+background-color: var(--bg-page);
+color: var(--text-main);
+display: flex;
+justify-content: center;
+align-items: flex-start;
+min-height: 100vh;
+margin: 0;
+padding: 20px 14px;
+}
+​.card {
+background-color: var(--bg-card);
+padding: 20px;
+border-radius: 16px;
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+width: 100%;
+max-width: var(--page-max-width);
+border: 1px solid var(--border-subtle);
+}
+​.welcome-banner {
+font-size: 12px;
+font-weight: 700;
+color: var(--text-muted);
+margin-bottom: 8px;
+min-height: 16px;
+}
+​.page-header-row {
+display: grid;
+grid-template-columns: 1fr auto 1fr;
+align-items: center;
+gap: 8px;
+margin-bottom: 14px;
+min-height: 36px;
+}
+​.header-left { display: flex; align-items: center; justify-content: flex-start; }
+.header-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+​.sw-home-btn, .sw-logout-btn {
+background: none;
+border: none;
+padding: 0;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+border-radius: 50%;
+width: 34px;
+height: 34px;
+flex-shrink: 0;
+transition: transform 0.15s ease, filter 0.15s ease;
+}
+​.sw-home-btn:hover {
+transform: scale(1.06);
+filter: drop-shadow(0 0 6px rgba(0, 188, 212, 0.45));
+}
+​.sw-logout-btn:hover {
+transform: scale(1.06);
+filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
+}
+​h2 {
+margin: 0;
+color: var(--accent);
+text-align: center;
+font-size: 21px;
+font-weight: 700;
+white-space: nowrap;
+}
+​/* Top Mode Toggle */
+.top-toggle-bar {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 6px;
+background-color: var(--bg-page);
+border: 1px solid var(--border-subtle);
+border-radius: 12px;
+padding: 4px;
+margin-bottom: 14px;
+}
+​.toggle-pill {
+padding: 9px 8px;
+border: none;
+border-radius: 9px;
+background: transparent;
+color: var(--text-muted);
+font-size: 13px;
+font-weight: 700;
+cursor: pointer;
+transition: all 0.15s ease;
+}
+​.toggle-pill:hover:not(:disabled) {
+color: var(--text-main);
+}
+​.toggle-pill.active {
+background-color: var(--accent);
+color: #0b1320;
+}
+​.toggle-pill:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+​.form-group { margin-bottom: 14px; }
+​label {
+display: block;
+font-weight: 600;
+margin-bottom: 5px;
+color: var(--text-muted);
+font-size: 12.5px;
+}
+​.label-with-meta {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+margin-bottom: 5px;
+}
+​.label-with-meta label { margin-bottom: 0; }
+​.pending-fine-badge {
+font-size: 11.5px;
+font-weight: 700;
+color: var(--text-muted);
+background: var(--bg-page);
+border: 1px solid var(--border-subtle);
+padding: 2px 8px;
+border-radius: 999px;
+}
+​.pending-fine-badge.has-fine {
+color: var(--warn);
+border-color: rgba(251, 191, 36, 0.45);
+background: rgba(251, 191, 36, 0.1);
+}
+​select, input {
+width: 100%;
+padding: 10px 12px;
+border: 1px solid var(--border-subtle);
+background-color: var(--bg-page);
+color: var(--text-main);
+border-radius: 10px;
+font-size: 14px;
+transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+​select:focus, input:focus {
+border-color: var(--accent);
+box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
+outline: none;
+}
+​input[readonly], input:disabled, select:disabled {
+background-color: #12151a;
+color: var(--text-muted);
+}
+​input.has-pending-fine {
+background-color: rgba(251, 191, 36, 0.12);
+border-color: rgba(251, 191, 36, 0.7);
+color: var(--warn);
+font-weight: 700;
+}
+​.combo-wrap {
+display: flex;
+gap: 6px;
+}
+​.combo-wrap input {
+flex: 1;
+}
+​.person-select-wrap {
+position: relative;
+width: 100%;
+}
+​.person-dropdown-menu {
+display: none;
+position: absolute;
+top: calc(100% + 4px);
+left: 0;
+right: 0;
+max-height: 220px;
+overflow-y: auto;
+background-color: var(--bg-elevated);
+border: 1px solid var(--accent);
+border-radius: 10px;
+box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+z-index: 60;
+padding: 4px;
+}
+​.person-dropdown-menu.open {
+display: block;
+}
+​.person-dropdown-item {
+width: 100%;
+text-align: left;
+background: transparent;
+border: none;
+border-radius: 8px;
+padding: 9px 11px;
+color: var(--text-main);
+font-size: 13.5px;
+font-weight: 600;
+cursor: pointer;
+display: block;
+line-height: 1.3;
+}
+​.person-dropdown-item:hover,
+.person-dropdown-item.active {
+background-color: rgba(0, 188, 212, 0.18);
+color: var(--accent-hover);
+}
+​.person-dropdown-item.has-fine {
+color: var(--warn);
+}
+​.person-dropdown-empty {
+padding: 10px 12px;
+font-size: 12.5px;
+color: var(--text-muted);
+text-align: center;
+}
+​.due-strip {
+margin-top: 7px;
+padding: 7px 11px;
+background-color: var(--bg-page);
+border: 1px solid var(--border-subtle);
+border-radius: 9px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 12.5px;
+}
+​.due-strip-label {
+color: var(--text-muted);
+font-weight: 600;
+}
+​.due-strip-value {
+color: var(--accent);
+font-weight: 700;
+}
+​/* Collapsible Customer Details (no extra sub-header) */
+.helper-details {
+margin-bottom: 14px;
+background-color: var(--bg-page);
+border: 1px solid var(--border-subtle);
+border-radius: 12px;
+overflow: hidden;
+}
+​.helper-summary {
+list-style: none;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+padding: 9px 12px;
+cursor: pointer;
+font-size: 12.5px;
+font-weight: 700;
+color: var(--text-muted);
+user-select: none;
+}
+​.helper-summary::-webkit-details-marker { display: none; }
+​.helper-summary:hover {
+background-color: var(--bg-elevated);
+color: var(--text-main);
+}
+​.helper-summary-chevron {
+font-size: 11px;
+color: var(--accent);
+}
+​.helper-body {
+padding: 10px 12px 12px;
+border-top: 1px solid var(--border-subtle);
+background-color: rgba(21, 25, 30, 0.55);
+display: flex;
+flex-direction: column;
+gap: 9px;
+}
+​.grid-3-col {
+display: grid;
+grid-template-columns: 1.25fr 1fr 0.95fr;
+gap: 7px;
+}
+​.grid-2-col {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 8px;
+}
+​.mini-field label {
+font-size: 11px;
+margin-bottom: 3px;
+color: var(--text-muted);
+}
+​.mini-field input {
+padding: 7px 8px;
+font-size: 12.5px;
+border-radius: 8px;
+}
+​.two-col-row {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+margin-bottom: 14px;
+}
+​.two-col-row .form-group { margin-bottom: 0; }
+​.info-box {
+background-color: var(--bg-page);
+color: var(--accent);
+border: 1px solid var(--border-subtle);
+padding: 10px 12px;
+border-radius: 10px;
+font-size: 13px;
+font-weight: 600;
+text-align: center;
+display: flex;
+align-items: center;
+justify-content: center;
+min-height: 40px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+​.input-with-actions { display: flex; gap: 6px; }
+​.action-sub-btn {
+padding: 0 11px;
+background-color: var(--bg-page);
+color: var(--accent);
+border: 1px solid var(--border-subtle);
+border-radius: 8px;
+font-size: 12.5px;
+font-weight: 700;
+cursor: pointer;
+white-space: nowrap;
+transition: all 0.15s ease;
+}
+​.action-sub-btn:hover:not(:disabled) {
+background-color: var(--bg-elevated);
+border-color: var(--accent);
+color: var(--accent-hover);
+}
+​.action-sub-btn:disabled, .quick-btn:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+​.quick-amounts { display: flex; gap: 6px; margin-top: 7px; }
+​.quick-btn {
+flex: 1;
+padding: 8px 0;
+background-color: var(--bg-page);
+color: var(--accent);
+border: 1px solid var(--border-subtle);
+border-radius: 8px;
+font-size: 13px;
+font-weight: 700;
+cursor: pointer;
+text-align: center;
+transition: all 0.15s ease;
+}
+​.quick-btn:hover:not(:disabled) {
+background-color: var(--bg-elevated);
+border-color: var(--accent);
+color: var(--accent-hover);
+}
+​.date-container { position: relative; width: 100%; }
+​#hiddenDateInput {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+opacity: 0;
+cursor: pointer;
+z-index: 10;
+}
+​.button-group { display: flex; gap: 10px; margin-top: 16px; }
+​button[type="submit"] {
+flex: 2;
+padding: 12px;
+background-color: var(--accent);
+color: #0b1320;
+border: none;
+border-radius: 10px;
+font-size: 14.5px;
+font-weight: 700;
+cursor: pointer;
+transition: all 0.2s ease;
+}
+​button[type="submit"]:hover:not(:disabled) { background-color: var(--accent-hover); }
+button[type="submit"]:disabled { opacity: 0.45; cursor: not-allowed; }
+​.clear-form-btn {
+flex: 1;
+padding: 12px;
+background-color: var(--bg-page);
+color: #fb7185;
+border: 1px solid var(--border-subtle);
+border-radius: 10px;
+font-size: 14px;
+font-weight: 700;
+cursor: pointer;
+transition: all 0.2s ease;
+}
+​.clear-form-btn:hover { background-color: #26161a; border-color: var(--danger); }
+​#status { margin-top: 12px; text-align: center; font-weight: 600; font-size: 13.5px; line-height: 1.4; }
+.success { color: #4ade80; }
+.error { color: var(--danger); }
+.pending-txt { color: var(--warn); }
+​.wa-receipt-card {
+display: none;
+margin-top: 16px;
+background: #132a1c;
+border: 1px solid var(--wa-green);
+border-radius: 12px;
+padding: 14px;
+}
+​.wa-receipt-card.visible { display: block; }
+​.wa-receipt-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 8px;
+}
+​.wa-receipt-title {
+font-size: 13px;
+font-weight: 700;
+color: var(--wa-green-hover);
+text-transform: uppercase;
+letter-spacing: 0.4px;
+}
+​.wa-closed-badge {
+background: #facc15;
+color: #18181b;
+font-size: 11px;
+font-weight: 800;
+padding: 2px 7px;
+border-radius: 4px;
+}
+​.wa-receipt-preview {
+background: #0f1f15;
+border: 1px solid #1f472e;
+border-radius: 8px;
+padding: 10px;
+font-size: 13px;
+color: #e2e8f0;
+white-space: pre-line;
+line-height: 1.45;
+margin-bottom: 12px;
+}
+​.wa-send-btn {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+width: 100%;
+padding: 12px;
+background-color: var(--wa-green);
+color: #091e12;
+font-weight: 800;
+font-size: 14px;
+border-radius: 10px;
+text-decoration: none;
+transition: background 0.2s;
+}
+​.wa-send-btn:hover { background-color: var(--wa-green-hover); }
+​.wa-send-btn.sent {
+background-color: #1e3a29;
+color: #86efac;
+border: 1px solid #22c55e;
+}
+​.wa-send-btn.disabled {
+background-color: #2b323b;
+color: var(--text-muted);
+pointer-events: none;
+}
+​.today-receipts {
+margin-top: 16px;
+border-top: 1px solid var(--border-subtle);
+padding-top: 12px;
+}
+​.today-receipts-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 8px;
+}
+​.today-receipts-title {
+font-size: 12px;
+font-weight: 700;
+color: var(--text-muted);
+text-transform: uppercase;
+letter-spacing: 0.5px;
+}
+​.refresh-receipts-btn {
+background: var(--bg-page);
+border: 1px solid var(--border-subtle);
+color: var(--accent);
+font-size: 12px;
+font-weight: 700;
+padding: 4px 10px;
+border-radius: 6px;
+cursor: pointer;
+}
+​.refresh-receipts-btn:hover { border-color: var(--accent); background: var(--bg-elevated); }
+​.empty-receipts-msg {
+font-size: 12px;
+color: var(--text-muted);
+text-align: center;
+padding: 8px;
+background: var(--bg-page);
+border: 1px dashed var(--border-subtle);
+border-radius: 8px;
+}
+​.mini-receipt-list { display: flex; flex-direction: column; gap: 6px; }
+​.mini-receipt-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+background: var(--bg-page);
+border: 1px solid var(--border-subtle);
+border-radius: 10px;
+padding: 8px 10px;
+gap: 8px;
+}
+​.mini-receipt-info { font-size: 12px; line-height: 1.35; }
+.mini-receipt-name { font-weight: 700; color: var(--text-main); }
+.mini-receipt-meta { color: var(--text-muted); }
+.mini-receipt-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+​.mini-wa-btn {
+background: var(--wa-green);
+color: #091e12;
+font-size: 12px;
+font-weight: 700;
+padding: 6px 10px;
+border-radius: 8px;
+text-decoration: none;
+white-space: nowrap;
+}
+​.mini-wa-btn.sent { background: #1e3a29; color: #86efac; }
+​.mini-dismiss-btn {
+background: none;
+border: 1px solid var(--border-subtle);
+color: var(--text-muted);
+font-size: 12px;
+font-weight: 700;
+width: 26px;
+height: 26px;
+border-radius: 6px;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 0;
+}
+​.mini-dismiss-btn:hover { border-color: var(--danger); color: #fb7185; }
+​@media (max-width: 460px) {
+body { padding: 14px 10px; }
+.card { padding: 16px; }
+h2 { font-size: 18px; }
+.grid-3-col { grid-template-columns: 1fr 1fr; }
+}
+</style>
 </head>
 <body>
-
-<div class="card">
-  <div class="welcome-banner" id="welcomeBanner"></div>
-
-  <div class="page-header-row">
-    <div class="header-left">
-      <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
-        <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
-          <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
-          <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
-        </svg>
-      </button>
-    </div>
-
-    <h2>Payment Collection</h2>
-
-    <div class="header-right">
-      <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
-        <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="50" cy="50" r="48" fill="#f43f5e"/>
-          <path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
-          <line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- Top Mode Toggle -->
-  <input type="hidden" id="collectionKind" value="standard">
-  <div class="top-toggle-bar" role="group" aria-label="Collection Mode">
-    <button type="button" id="kindBtnStandard" class="toggle-pill write-ctrl active" onclick="setCollectionKind('standard')">Payment + Fine</button>
-    <button type="button" id="kindBtnFineOnly" class="toggle-pill write-ctrl" onclick="setCollectionKind('fine_only')">Fine Only</button>
-  </div>
-
-  <form id="collectionForm">
-    <!-- Single Searchable Dropdown Box + Due Date Below -->
-    <div class="form-group">
-      <label for="personLoanSearch">Select Person</label>
-      <div class="combo-wrap">
-        <input
-          type="text"
-          id="personLoanSearch"
-          list="activeLoansDatalist"
-          placeholder="Type or select person name..."
-          autocomplete="off"
-          required
-        >
-        <button type="button" class="action-sub-btn" onclick="clearPersonSelection()" title="Clear selection">&times;</button>
-      </div>
-      <datalist id="activeLoansDatalist"></datalist>
-
-
-    </div>
-
-    <!-- Collapsible Details: Due date + day on left, toggle arrow on right -->
-    <details class="helper-details" id="loanHelperDetails" ontoggle="updateDetailsArrow()">
-      <summary class="helper-summary">
-        <span id="topDueDateDisplay" style="color:var(--accent); font-size:13px;">-</span>
-        <span class="helper-summary-chevron" id="detailsArrow">&#9656;</span>
-      </summary>
-      <div class="helper-body">
-        <!-- Row 1: Customer Name | Nickname | Loan ID -->
-        <div class="grid-3-col">
-          <div class="mini-field">
-            <label for="customerName">Customer Name</label>
-            <input type="text" id="customerName" readonly placeholder="-">
-          </div>
-          <div class="mini-field">
-            <label for="customerNickname">Nickname</label>
-            <input type="text" id="customerNickname" readonly placeholder="-">
-          </div>
-          <div class="mini-field">
-            <label for="loanIdDisplay">Loan ID</label>
-            <input type="text" id="loanIdDisplay" readonly placeholder="-">
-          </div>
-        </div>
-
-        <!-- Row 2: Loan Amount | Loan Date -->
-        <div class="grid-2-col">
-          <div class="mini-field">
-            <label for="loanAmount">Loan Amount</label>
-            <input type="text" id="loanAmount" readonly placeholder="-">
-          </div>
-          <div class="mini-field">
-            <label for="loanDateDisplay">Loan Date</label>
-            <input type="text" id="loanDateDisplay" readonly placeholder="-">
-          </div>
-        </div>
-
-        <!-- Row 3: Introduced By | Guarantor -->
-        <div class="grid-2-col">
-          <div class="mini-field">
-            <label for="introducedByDisplay">Introduced By</label>
-            <input type="text" id="introducedByDisplay" readonly placeholder="-">
-          </div>
-          <div class="mini-field">
-            <label for="guarantorName">Guarantor</label>
-            <input type="text" id="guarantorName" readonly placeholder="-">
-          </div>
-        </div>
-      </div>
-    </details>
-
-    <!-- Instalment Amount (kept as-is) -->
-    <div class="form-group">
-      <label for="instalmentAmount">Instalment Amount</label>
-      <div class="input-with-actions">
-        <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment (0 for fine only)">
-        <button type="button" class="action-sub-btn write-ctrl" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
-        <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0 for fine-only">0 / Clear</button>
-      </div>
-      <div class="quick-amounts">
-        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(500)">+500</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(1000)">+1000</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(1500)">+1500</button>
-      </div>
-    </div>
-
-    <!-- Fine Collected -->
-    <div class="form-group">
-      <div class="label-with-meta">
-        <label for="fineAmount">Fine Collected (Optional)</label>
-        <span id="pendingFineBadge" class="pending-fine-badge">Pending Fine: ₹0</span>
-      </div>
-      <div class="input-with-actions">
-        <input type="number" step="10" min="0" id="fineAmount" placeholder="0 (click to add fine)">
-        <button type="button" class="action-sub-btn write-ctrl" id="fillPendingFineBtn" onclick="fillPendingFine()" title="Fill full pending fine">Pending</button>
-        <button type="button" class="action-sub-btn write-ctrl" onclick="clearFineAmount()" title="Clear fine amount">Clear</button>
-      </div>
-      <div class="quick-amounts">
-        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(100)">+100</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(200)">+200</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(400)">+400</button>
-      </div>
-    </div>
-
-    <!-- Date Received & Payment Mode -->
-    <div class="two-col-row">
-      <div class="form-group">
-        <label for="displayDate">Date Received</label>
-        <div class="date-container" id="datePickerBox" onclick="openCollectionDatePicker()">
-          <input type="text" id="displayDate" readonly placeholder="Select Date">
-          <input type="date" id="hiddenDateInput">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="paymentMode">Payment Mode</label>
-        <select id="paymentMode" class="write-ctrl" required>
-          <option value="">-- Select Mode --</option>
-          <option value="Cash">Cash</option>
-          <option value="UPI">UPI</option>
-        </select>
-      </div>
-    </div>
-
-    <div id="status"></div>
-
-    <div class="button-group">
-      <button type="button" class="clear-form-btn" onclick="clearForm()">Clear All</button>
-      <button type="submit" id="submitBtn" class="write-ctrl">Submit Collection</button>
-    </div>
-  </form>
-
-  <div id="waReceiptCard" class="wa-receipt-card">
-    <div class="wa-receipt-header">
-      <span class="wa-receipt-title">&#128172; WhatsApp Receipt Ready</span>
-      <span id="waClosedBadge" class="wa-closed-badge" style="display:none;">LOAN CLOSED</span>
-    </div>
-    <div id="waReceiptPreview" class="wa-receipt-preview"></div>
-    <a id="waSendBtn" class="wa-send-btn" href="#" target="_blank" rel="noopener">Send WA Receipt</a>
-  </div>
-
-  <div id="todayReceiptsSection" class="today-receipts">
-    <div class="today-receipts-header">
-      <span class="today-receipts-title">Today's Saved Receipts (Sheet Synced)</span>
-      <button type="button" id="syncReceiptsBtn" class="refresh-receipts-btn" onclick="manualSyncReceipts()">Sync</button>
-    </div>
-    <div id="miniReceiptList" class="mini-receipt-list">
-      <div class="empty-receipts-msg">Loading saved receipts from sheet...</div>
-    </div>
-  </div>
+​<div class="card">
+<div class="welcome-banner" id="welcomeBanner"></div>
+​<div class="page-header-row">
+<div class="header-left">
+<button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+<svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+<rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+<path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+</svg>
+</button>
 </div>
-
-<script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
-
-  let loansData = [];
-  let optionLabelToLoan = {};
-  let peopleIntroByCustId = {};
-  let peopleIntroByName = {};
-
-  function updateDetailsArrow() {
-    const det = document.getElementById("loanHelperDetails");
-    const arr = document.getElementById("detailsArrow");
-    if (det && arr) arr.innerHTML = det.open ? "&#9662;" : "&#9656;";
-  }
-  let rawDateValue = "";
-  let baseInstalment = 0;
-  let currentPendingFine = 0;
-  let selectedLoanId = "";
-  let liveSheetReceipts = [];
-  let isPartnerReadOnly = false;
-
-  function getAuthSessionObj() {
-    try {
-      if (typeof window.getStarwayUser === "function") {
-        const u = window.getStarwayUser();
-        if (u) return u;
-      }
-      const raw = sessionStorage.getItem("starway_auth_session")
-        || localStorage.getItem("starway_auth_session")
-        || localStorage.getItem("starway_user");
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function isPartnerSession() {
-    const session = getAuthSessionObj();
-    if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("readonly") === "1") return true;
-    } catch (_) {}
-    return false;
-  }
-
-  function getAuthCredentials() {
-    const session = getAuthSessionObj();
-    if (session && (session.username || session.user)) {
-      return {
-        user: session.username || session.user || "",
-        pin: session.pin || ""
-      };
-    }
-    return { user: "", pin: "" };
-  }
-
-  function buildApiUrl(queryString) {
-    const creds = getAuthCredentials();
-    const sep = queryString.includes("?") ? "&" : "?";
-    let url = `${SCRIPT_URL}${queryString}`;
-    if (creds.user) {
-      url += `${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
-    }
-    return url;
-  }
-
-  function generateUniqueTxnId() {
-    const now = new Date();
-    const pad = n => String(n).padStart(2, '0');
-    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
-    return `TXN_${stamp}_${rand}`;
-  }
-
-  function setCollectionKind(kind) {
-    if (isPartnerReadOnly) return;
-    const isFineOnly = kind === "fine_only";
-    document.getElementById("collectionKind").value = isFineOnly ? "fine_only" : "standard";
-    document.getElementById("kindBtnStandard").classList.toggle("active", !isFineOnly);
-    document.getElementById("kindBtnFineOnly").classList.toggle("active", isFineOnly);
-
-    const instInput = document.getElementById("instalmentAmount");
-    const fineInput = document.getElementById("fineAmount");
-    if (isFineOnly) {
-      instInput.value = 0;
-      instInput.readOnly = true;
-      if (currentPendingFine > 0 && !(parseFloat(fineInput.value) > 0)) {
-        fineInput.value = currentPendingFine;
-      }
-      if (fineInput) fineInput.focus();
-    } else {
-      instInput.readOnly = false;
-      if ((parseFloat(instInput.value) || 0) === 0 && baseInstalment > 0) {
-        instInput.value = baseInstalment;
-      }
-    }
-  }
-
-  function applyPartnerReadOnlyState() {
-    isPartnerReadOnly = isPartnerSession();
-    document.querySelectorAll(".write-ctrl").forEach(btn => {
-      btn.disabled = isPartnerReadOnly;
-    });
-    const instInput = document.getElementById("instalmentAmount");
-    const fineInput = document.getElementById("fineAmount");
-    const hiddenDate = document.getElementById("hiddenDateInput");
-    if (instInput) instInput.readOnly = isPartnerReadOnly;
-    if (fineInput) fineInput.readOnly = isPartnerReadOnly;
-    if (hiddenDate) hiddenDate.disabled = isPartnerReadOnly;
-  }
-
-  function openCollectionDatePicker() {
-    if (isPartnerReadOnly) return;
-    const picker = document.getElementById('hiddenDateInput');
-    if (picker.showPicker) picker.showPicker();
-    else picker.click();
-  }
-
-  function renderLoggedInUser() {
-    const el = document.getElementById('welcomeBanner');
-    if (!el) return;
-    const session = getAuthSessionObj();
-    const displayName = session ? (session.name || session.user || session.username || "").trim() : "";
-    const roleTag = isPartnerSession() ? " (Partner)" : "";
-    el.textContent = displayName ? `Welcome ${displayName}${roleTag}` : "";
-  }
-
-  function handleLogout() {
-    try {
-      if (typeof logoutUser === "function") { logoutUser(); return; }
-      if (typeof clearAuth === "function") { clearAuth(); }
-    } catch (_) {}
-    try { sessionStorage.clear(); } catch (_) {}
-    try {
-      localStorage.removeItem("starway_user");
-      localStorage.removeItem("sw_auth_user");
-      localStorage.removeItem("starway_auth_session");
-      localStorage.removeItem("npe_cached_loans");
-    } catch (_) {}
-    window.location.href = "index.html";
-  }
-
-  function formatCurrency(num) {
-    if (num === "" || num === null || isNaN(num)) return "";
-    return Number(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function formatCleanNumber(num) {
-    const val = Number(num) || 0;
-    return val % 1 === 0
-      ? val.toLocaleString('en-IN')
-      : val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function parseDateValue(val) {
-    if (!val) return null;
-    if (val instanceof Date && !isNaN(val.getTime())) {
-      return new Date(val.getFullYear(), val.getMonth(), val.getDate());
-    }
-    const str = String(val).trim();
-    if (!str) return null;
-    if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
-      const dtIso = new Date(str);
-      if (!isNaN(dtIso.getTime())) {
-        return new Date(dtIso.getFullYear(), dtIso.getMonth(), dtIso.getDate());
-      }
-    }
-    const cleaned = str.replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "").trim();
-    const months = {
-      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
-    };
-    const mName = cleaned.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
-    if (mName) {
-      const mIdx = months[mName[2].slice(0, 3).toLowerCase()];
-      if (mIdx !== undefined) return new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10));
-    }
-    const mSlash = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-    if (mSlash) return new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10));
-    const mIso = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    if (mIso) return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
-    const d = new Date(cleaned);
-    return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  }
-
-  function formatDateDisplay(dateString) {
-    const date = parseDateValue(dateString);
-    if (!date) return "";
-    const day = String(date.getDate()).padStart(2, '0');
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const month = months[date.getMonth()];
-    const year = date.getFullYear();
-    const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return `${day} ${month} ${year} (${daysOfWeek[date.getDay()]})`;
-  }
-
-  function resolveLoanNextDueDisplay(loan) {
-    const directNext = parseDateValue(loan.nextColDate || loan.nextDueDate || loan.nextDue);
-    if (directNext) return formatDateDisplay(directNext);
-
-    const anchor = parseDateValue(loan.firstColDate || loan.firstDueDate)
-      || (() => {
-        const ld = parseDateValue(loan.loanDate);
-        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
-      })();
-    if (!anchor) return "-";
-
-    const weeksPaid = Math.max(0, Math.floor(Number(loan.weeksPaid) || 0));
-    const computedNext = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weeksPaid * 7);
-    return formatDateDisplay(computedNext);
-  }
-
-  function getTodayLocalIso() {
-    const now = new Date();
-    const offset = now.getTimezoneOffset() * 60000;
-    return new Date(now - offset).toISOString().split('T')[0];
-  }
-
-  const todayIso = getTodayLocalIso();
-  rawDateValue = todayIso;
-  document.getElementById('hiddenDateInput').value = todayIso;
-  document.getElementById('displayDate').value = formatDateDisplay(todayIso);
-
-  document.getElementById('hiddenDateInput').addEventListener('change', function() {
-    if (isPartnerReadOnly) return;
-    rawDateValue = this.value;
-    document.getElementById('displayDate').value = formatDateDisplay(rawDateValue);
-  });
-
-  function addAmount(val) {
-    if (isPartnerReadOnly) return;
-    const input = document.getElementById('instalmentAmount');
-    input.value = (parseFloat(input.value) || 0) + val;
-  }
-
-  function resetInstalment() {
-    if (isPartnerReadOnly) return;
-    document.getElementById('instalmentAmount').value = baseInstalment;
-  }
-
-  function clearInstalment() {
-    if (isPartnerReadOnly) return;
-    document.getElementById('instalmentAmount').value = 0;
-  }
-
-  function updatePendingFineUI(fineAmt) {
-    currentPendingFine = Math.max(0, Number(fineAmt) || 0);
-    const badge = document.getElementById('pendingFineBadge');
-    const fillBtn = document.getElementById('fillPendingFineBtn');
-    const searchInput = document.getElementById('personLoanSearch');
-
-    if (currentPendingFine > 0) {
-      badge.textContent = `Pending Fine: ₹${formatCleanNumber(currentPendingFine)}`;
-      badge.classList.add('has-fine');
-      fillBtn.textContent = `₹${formatCleanNumber(currentPendingFine)}`;
-      searchInput.classList.add('has-pending-fine');
-    } else {
-      badge.textContent = "Pending Fine: ₹0";
-      badge.classList.remove('has-fine');
-      fillBtn.textContent = "Pending";
-      searchInput.classList.remove('has-pending-fine');
-    }
-  }
-
-  function addFineAmount(val) {
-    if (isPartnerReadOnly) return;
-    const input = document.getElementById('fineAmount');
-    input.value = (parseFloat(input.value) || 0) + val;
-  }
-
-  function fillPendingFine() {
-    if (isPartnerReadOnly) return;
-    document.getElementById('fineAmount').value = currentPendingFine > 0 ? currentPendingFine : 0;
-  }
-
-  function clearFineAmount() {
-    if (isPartnerReadOnly) return;
-    document.getElementById('fineAmount').value = "";
-  }
-
-  function applySelectedLoan(loan) {
-    if (!loan) {
-      selectedLoanId = "";
-      document.getElementById('topDueDateDisplay').textContent = "-";
-      document.getElementById('customerName').value = "";
-      document.getElementById('customerNickname').value = "";
-      document.getElementById('loanIdDisplay').value = "";
-      document.getElementById('loanAmount').value = "";
-      document.getElementById('loanDateDisplay').value = "";
-      document.getElementById('introducedByDisplay').value = "";
-      document.getElementById('guarantorName').value = "";
-      document.getElementById('instalmentAmount').value = "";
-      document.getElementById('fineAmount').value = "";
-      baseInstalment = 0;
-      updatePendingFineUI(0);
-      return;
-    }
-
-    selectedLoanId = loan.loanId;
-    const nextDueFormatted = resolveLoanNextDueDisplay(loan);
-    document.getElementById('topDueDateDisplay').textContent = nextDueFormatted;
-    document.getElementById('customerName').value = loan.borrowerName || "";
-    document.getElementById('customerNickname').value = loan.nickName || "";
-    document.getElementById('loanIdDisplay').value = loan.loanId || "";
-    document.getElementById('loanAmount').value = formatCurrency(parseFloat(loan.loanAmt || loan.loanAmount || 0));
-    document.getElementById('loanDateDisplay').value = formatDateDisplay(loan.loanDate) || "-";
-    const cidKey = String(loan.custId || "").trim().toLowerCase();
-    const bNameKey = String(loan.borrowerName || "").trim().toLowerCase();
-    const resolvedIntro = loan.introducedBy || loan.defaultGuarantor || (cidKey && peopleIntroByCustId[cidKey]) || (bNameKey && peopleIntroByName[bNameKey]) || "-";
-    document.getElementById('introducedByDisplay').value = resolvedIntro;
-    document.getElementById('guarantorName').value = loan.guarantorName || "";
-
-    baseInstalment = parseFloat(loan.pendingAmt || 0);
-    const isFineOnly = document.getElementById('collectionKind').value === 'fine_only';
-    document.getElementById('instalmentAmount').value = isFineOnly ? 0 : baseInstalment;
-    updatePendingFineUI(loan.pendingFine || 0);
-    document.getElementById('fineAmount').value = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
-  }
-
-  function clearPersonSelection() {
-    const inp = document.getElementById('personLoanSearch');
-    inp.value = "";
-    applySelectedLoan(null);
-    inp.focus();
-  }
-
-  function clearForm() {
-    document.getElementById('collectionForm').reset();
-    document.getElementById('personLoanSearch').value = "";
-    document.getElementById('paymentMode').value = "";
-    setCollectionKind("standard");
-    const helperDetails = document.getElementById('loanHelperDetails');
-    if (helperDetails) helperDetails.open = false;
-    applySelectedLoan(null);
-
-    const resetIso = getTodayLocalIso();
-    rawDateValue = resetIso;
-    document.getElementById('hiddenDateInput').value = resetIso;
-    document.getElementById('displayDate').value = formatDateDisplay(resetIso);
-    document.getElementById('status').innerText = "";
-    applyPartnerReadOnlyState();
-  }
-
-  function buildOptionLabel(loan) {
-    const nickText = String(loan.nickName || "").trim();
-    const baseName = nickText ? `${loan.borrowerName} (${nickText})` : loan.borrowerName;
-    const hasFine = (Number(loan.pendingFine) || 0) > 0;
-    const fineSuffix = hasFine ? ` • Fine ₹${formatCleanNumber(loan.pendingFine)}` : "";
-    return `${baseName} [${loan.loanId}]${fineSuffix}`;
-  }
-
-  function populateLoanDatalist(loans) {
-    loansData = (loans || []).slice().sort((a, b) =>
-      (a.borrowerName || "").localeCompare(b.borrowerName || "")
-    );
-    const dl = document.getElementById('activeLoansDatalist');
-    dl.innerHTML = "";
-    optionLabelToLoan = {};
-
-    loansData.forEach(loan => {
-      const label = buildOptionLabel(loan);
-      optionLabelToLoan[label] = loan;
-      const opt = document.createElement('option');
-      opt.value = label;
-      dl.appendChild(opt);
-    });
-
-    if (selectedLoanId) {
-      const refreshed = loansData.find(l => l.loanId === selectedLoanId);
-      if (refreshed) applySelectedLoan(refreshed);
-    }
-  }
-
-  function handlePersonInputChange() {
-    const val = (document.getElementById('personLoanSearch').value || "").trim();
-    if (!val) {
-      applySelectedLoan(null);
-      return;
-    }
-    if (optionLabelToLoan[val]) {
-      applySelectedLoan(optionLabelToLoan[val]);
-      return;
-    }
-    const q = val.toLowerCase();
-    const matches = loansData.filter(loan =>
-      String(loan.borrowerName || "").toLowerCase().includes(q) ||
-      String(loan.nickName || "").toLowerCase().includes(q) ||
-      String(loan.loanId || "").toLowerCase().includes(q) ||
-      String(loan.custId || "").toLowerCase().includes(q)
-    );
-    if (matches.length === 1) {
-      applySelectedLoan(matches[0]);
-    } else if (selectedLoanId) {
-      applySelectedLoan(null);
-    }
-  }
-
-  function buildWaUrl(mobile, message) {
-    const digits = String(mobile || "").replace(/\D/g, "");
-    if (!digits) return "#";
-    const phone = digits.length === 10 ? "91" + digits : digits;
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  }
-
-  function formatWeeksCount(weeksVal) {
-    const w = Math.max(0, Number(weeksVal) || 0);
-    const wStr = formatCleanNumber(w);
-    return `${wStr} ${w === 1 ? "week" : "weeks"}`;
-  }
-
-  function computeUnifiedLoanBreakdown(params) {
-    const loanAmt = parseFloat(params.loanAmt) || 0;
-    const totalCollected = parseFloat(params.totalCollected) || 0;
-    const instAmt = parseFloat(params.instalmentAmt) || (loanAmt > 0 ? loanAmt / 10 : 0);
-    const pendingFine = Math.max(0, parseFloat(params.pendingFine) || 0);
-
-    const totalRemaining = Math.max(0, Math.round((loanAmt - totalCollected) * 100) / 100);
-    const completedInst = instAmt > 0 ? Math.round((totalCollected / instAmt) * 100) / 100 : 0;
-    const remainingInst = Math.max(0, Math.round((10 - completedInst) * 100) / 100);
-    const isClosed = (loanAmt > 0 && totalRemaining <= 0) || completedInst >= 10;
-
-    const firstDue = parseDateValue(params.firstColDate || params.firstDueDate)
-      || (() => {
-        const ld = parseDateValue(params.loanDate);
-        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
-      })();
-
-    const expectedCloseDate = firstDue
-      ? new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 9 * 7)
-      : null;
-
-    const now = new Date();
-    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const MS_PER_DAY = 86400000;
-
-    let currentWeekNumber = 1;
-    let weeksToClose = remainingInst;
-    let isClosingDatePassed = false;
-
-    if (firstDue) {
-      const diffFromFirstWeeks = Math.floor((todayD.getTime() - firstDue.getTime()) / (7 * MS_PER_DAY)) + 1;
-      currentWeekNumber = Math.max(1, diffFromFirstWeeks);
-    }
-
-    if (expectedCloseDate) {
-      const diffDaysToClose = Math.round((expectedCloseDate.getTime() - todayD.getTime()) / MS_PER_DAY);
-      isClosingDatePassed = diffDaysToClose < 0;
-      weeksToClose = diffDaysToClose > 0 ? Math.ceil(diffDaysToClose / 7) : 0;
-    }
-
-    const showClosingDate = currentWeekNumber >= 7 || isClosingDatePassed;
-
-    const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
-    const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
-      ? Math.round((instAmt - remainderInCycle) * 100) / 100
-      : 0;
-
-    let overdueShortfallAmt = 0;
-    let overdueInstCount = 0;
-
-    if (!isClosed && firstDue && instAmt > 0) {
-      let elapsedCycles = 0;
-      for (let w = 0; w < 10; w++) {
-        const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
-        if (dueW.getTime() <= todayD.getTime()) elapsedCycles++;
-      }
-      const expectedDueByNow = Math.min(loanAmt || elapsedCycles * instAmt, elapsedCycles * instAmt);
-      overdueShortfallAmt = Math.max(0, Math.round((expectedDueByNow - totalCollected) * 100) / 100);
-      overdueInstCount = Math.round((overdueShortfallAmt / instAmt) * 100) / 100;
-    }
-
-    const statusLines = [];
-    if (!isClosed) {
-      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
-        const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
-        const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
-        statusLines.push(`• ഇപ്പോൾ pending: *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
-      } else if (currentInstShortfall > 0) {
-        statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
-      }
-    }
-    if (pendingFine > 0) {
-      statusLines.push(`• Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
-    }
-
-    const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
-    const remPaymentsDisplay = formatCleanNumber(remainingInst);
-    const paymentWord = remainingInst === 1 ? "payment" : "payments";
-    const remainingWeeksStr = formatWeeksCount(weeksToClose);
-    const expectedCloseDisplay = expectedCloseDate ? formatDateDisplay(expectedCloseDate) : "";
-
-    return {
-      isClosed,
-      totalRemaining,
-      currentInstShortfall,
-      overdueShortfallAmt,
-      overdueInstCount,
-      pendingFine,
-      instDisplay,
-      remPaymentsDisplay,
-      paymentWord,
-      remainingWeeksStr,
-      currentWeekNumber,
-      showClosingDate,
-      isClosingDatePassed,
-      expectedCloseDisplay,
-      statusLines
-    };
-  }
-
-  function buildSheetReceiptMessage(item) {
-    const name = item.name || "";
-    const paidNow = parseFloat(item.paidNow) || 0;
-    const finePaid = parseFloat(item.finePaid) || 0;
-    const mode = item.mode || "";
-
-    const loanMeta = loansData.find(l => l.loanId === item.loanId) || {};
-    const bd = computeUnifiedLoanBreakdown({
-      loanAmt: item.loanAmt || loanMeta.loanAmt,
-      totalCollected: item.totalCollected,
-      instalmentAmt: item.instalmentAmt || loanMeta.instalmentAmt,
-      pendingFine: item.pendingFine,
-      firstColDate: item.firstColDate || loanMeta.firstColDate,
-      loanDate: item.loanDate || loanMeta.loanDate
-    });
-
-    const paidStr = formatCleanNumber(paidNow);
-    const finePaidStr = formatCleanNumber(finePaid);
-    const pendingFineStr = formatCleanNumber(bd.pendingFine);
-    const hasPendingOrFine = bd.statusLines.length > 0 || bd.pendingFine > 0;
-
-    const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
-    let message = "";
-    if (isFineOnlyReceipt) {
-      message =
-        `Dear ${name},\n` +
-        `Payment Received: *₹${finePaidStr}* (*${mode}*)\n` +
-        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `• Pending fine: *₹${pendingFineStr}*\n`) +
-        `Remaining: *${bd.remainingWeeksStr}*` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
-    } else if (bd.isClosed) {
-      message =
-        `Dear ${name},\n` +
-        `Payment received: *₹${paidStr}* via *${mode}*\n` +
-        `*Loan Closed*\n` +
-        `Thank you for choosing Starway!`;
-    } else if (hasPendingOrFine) {
-      message =
-        `Dear ${name},\n` +
-        `Payment Received: *₹${paidStr}* (*${mode}*)\n` +
-        bd.statusLines.join("\n") + "\n" +
-        `Remaining: *${bd.remainingWeeksStr}*` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
-    } else {
-      message =
-        `Dear ${name},\n` +
-        `Payment Received: *₹${paidStr}* (*${mode}*)\n` +
-        `Remaining: *${bd.remainingWeeksStr}*` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
-    }
-
-    return {
-      message,
-      isClosed: bd.isClosed,
-      paidStr,
-      finePaidStr,
-      pendingFineStr,
-      instDisplay: bd.instDisplay,
-      remPaymentsDisplay: bd.remPaymentsDisplay,
-      paymentWord: bd.paymentWord,
-      remainingWeeksStr: bd.remainingWeeksStr
-    };
-  }
-
-  function getSentReceiptIds() {
-    const key = "npe_sent_ids_" + getTodayLocalIso();
-    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
-  }
-
-  function getDismissedReceiptIds() {
-    const key = "npe_dismissed_ids_" + getTodayLocalIso();
-    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
-  }
-
-  function markReceiptSent(receiptId) {
-    const key = "npe_sent_ids_" + getTodayLocalIso();
-    const sentSet = getSentReceiptIds();
-    sentSet.add(receiptId);
-    localStorage.setItem(key, JSON.stringify(Array.from(sentSet)));
-    renderTodayReceipts();
-  }
-
-  function dismissReceiptItem(receiptId) {
-    const key = "npe_dismissed_ids_" + getTodayLocalIso();
-    const dismissedSet = getDismissedReceiptIds();
-    dismissedSet.add(receiptId);
-    localStorage.setItem(key, JSON.stringify(Array.from(dismissedSet)));
-    renderTodayReceipts();
-  }
-
-  function renderTodayReceipts(statusMsg) {
-    const container = document.getElementById('miniReceiptList');
-    const sentSet = getSentReceiptIds();
-    const dismissedSet = getDismissedReceiptIds();
-    const visibleItems = liveSheetReceipts.filter(item => !dismissedSet.has(item.id));
-
-    if (!visibleItems.length) {
-      container.innerHTML = `<div class="empty-receipts-msg">${statusMsg || "No saved receipts in Google Sheet for today yet."}</div>`;
-      return;
-    }
-
-    container.innerHTML = visibleItems.map(item => {
-      const msgData = buildSheetReceiptMessage(item);
-      const waUrl = buildWaUrl(item.mobile, msgData.message);
-      const hasPhone = Boolean(String(item.mobile || "").replace(/\D/g, ""));
-      const isSent = sentSet.has(item.id);
-      const fineTag = (parseFloat(item.finePaid) || 0) > 0 ? ` • Fine ₹${msgData.finePaidStr}` : "";
-      const byTag = item.collectedBy ? ` • ${item.collectedBy}` : "";
-
-      return `
-        <div class="mini-receipt-item">
-          <div class="mini-receipt-info">
-            <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div>
-            <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode}${byTag} • ${msgData.isClosed ? 'Closed' : 'Remaining: ' + msgData.remainingWeeksStr}</div>
-          </div>
-          <div class="mini-receipt-actions">
-            ${hasPhone
-              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
-              : `<span class="mini-receipt-meta">No Phone</span>`
-            }
-            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${item.id}')">&times;</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function showInstantReceiptCard(receiptObj) {
-    const card = document.getElementById('waReceiptCard');
-    const preview = document.getElementById('waReceiptPreview');
-    const btn = document.getElementById('waSendBtn');
-    const closedBadge = document.getElementById('waClosedBadge');
-    const msgData = buildSheetReceiptMessage(receiptObj);
-
-    preview.textContent = msgData.message;
-    closedBadge.style.display = msgData.isClosed ? 'inline-block' : 'none';
-
-    const hasPhone = Boolean(String(receiptObj.mobile || "").replace(/\D/g, ""));
-    if (hasPhone) {
-      btn.href = buildWaUrl(receiptObj.mobile, msgData.message);
-      btn.className = "wa-send-btn";
-      btn.textContent = `Send WA Receipt to ${receiptObj.name}`;
-      btn.onclick = function() {
-        btn.classList.add('sent');
-        btn.textContent = `Sent to ${receiptObj.name} ✓`;
-        if (receiptObj.id) markReceiptSent(receiptObj.id);
-      };
-    } else {
-      btn.href = "#";
-      btn.className = "wa-send-btn disabled";
-      btn.textContent = "No Mobile Number Found";
-      btn.onclick = null;
-    }
-
-    card.classList.add('visible');
-  }
-
-  function syncTodayReceiptsFromSheet(highlightTxnId, highlightLoanId) {
-    const todayStr = getTodayLocalIso();
-    return fetch(buildApiUrl(`?action=today_receipts&date=${encodeURIComponent(todayStr)}`))
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.ok && Array.isArray(data.items)) {
-          liveSheetReceipts = data.items;
-          renderTodayReceipts();
-          const matched = (highlightTxnId && liveSheetReceipts.find(r => r.txnId === highlightTxnId))
-            || (highlightLoanId && liveSheetReceipts.find(r => r.loanId === highlightLoanId));
-          if (matched) showInstantReceiptCard(matched);
-          return true;
-        }
-        renderTodayReceipts("Deploy new Apps Script version to enable live sheet sync.");
-        return false;
-      })
-      .catch(err => {
-        console.warn("Could not sync today's receipts from sheet:", err);
-        renderTodayReceipts("Could not reach sheet — tap Sync to retry.");
-        return false;
-      });
-  }
-
-  function manualSyncReceipts() {
-    const btn = document.getElementById('syncReceiptsBtn');
-    btn.innerText = "Syncing...";
-    btn.disabled = true;
-    syncTodayReceiptsFromSheet().finally(() => {
-      btn.innerText = "Sync";
-      btn.disabled = false;
-    });
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    applyPartnerReadOnlyState();
-    renderLoggedInUser();
-
-    const searchInp = document.getElementById('personLoanSearch');
-    searchInp.addEventListener('input', handlePersonInputChange);
-    searchInp.addEventListener('change', handlePersonInputChange);
-
-    const cachedLoans = localStorage.getItem('npe_cached_loans');
-    if (cachedLoans) {
-      try {
-        populateLoanDatalist(JSON.parse(cachedLoans));
-      } catch (e) {
-        console.warn("Cache parse error", e);
-      }
-    }
-
-    function hydratePeopleIntroMap(peopleArr) {
-      peopleIntroByCustId = {};
-      peopleIntroByName = {};
-      (peopleArr || []).forEach(p => {
-        const intro = String(p.defaultGuarantor || "").trim();
-        if (!intro) return;
-        if (p.personId) peopleIntroByCustId[String(p.personId).trim().toLowerCase()] = intro;
-        if (p.name) peopleIntroByName[String(p.name).trim().toLowerCase()] = intro;
-      });
-      if (selectedLoanId) {
-        const cur = loansData.find(l => l.loanId === selectedLoanId);
-        if (cur) applySelectedLoan(cur);
-      }
-    }
-
-    const cachedPeople = localStorage.getItem('npe_cached_people_intro');
-    if (cachedPeople) {
-      try { hydratePeopleIntroMap(JSON.parse(cachedPeople)); } catch (_) {}
-    }
-
-    fetch(buildApiUrl("?action=people_list"))
-      .then(res => res.json())
-      .then(resP => {
-        if (resP && resP.ok && Array.isArray(resP.people)) {
-          localStorage.setItem('npe_cached_people_intro', JSON.stringify(resP.people));
-          hydratePeopleIntroMap(resP.people);
-        }
-      })
-      .catch(() => {});
-
-    fetch(buildApiUrl("?mode=npe"))
-      .then(res => res.json())
-      .then(response => {
-        if (response && response.loans) {
-          localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
-          populateLoanDatalist(response.loans);
-        }
-      })
-      .catch(err => console.error(err));
-
-    syncTodayReceiptsFromSheet();
-  });
-
-  document.getElementById('collectionForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-
-    const status = document.getElementById('status');
-    if (isPartnerReadOnly || isPartnerSession()) {
-      applyPartnerReadOnlyState();
-      status.className = "error";
-      status.innerText = "Read-only for Partner.";
-      return;
-    }
-
-    if (!selectedLoanId) {
-      handlePersonInputChange();
-    }
-    const loanIdx = loansData.findIndex(l => l.loanId === selectedLoanId);
-    if (loanIdx === -1) {
-      status.className = "error";
-      status.innerText = "Please select a valid person from the list.";
-      return;
-    }
-
-    const selectedLoan = { ...loansData[loanIdx] };
-    const submitBtn = document.getElementById('submitBtn');
-    const rawInstalmentVal = parseFloat(document.getElementById('instalmentAmount').value) || 0;
-    const rawFineVal = Math.max(0, parseFloat(document.getElementById('fineAmount').value) || 0);
-    const chosenMode = document.getElementById('paymentMode').value;
-
-    if (!chosenMode) {
-      status.className = "error";
-      status.innerText = "Please select Cash or UPI before submitting.";
-      return;
-    }
-
-    const isFineOnlySubmit = document.getElementById('collectionKind').value === 'fine_only';
-    if (isFineOnlySubmit && rawFineVal <= 0) {
-      status.className = "error";
-      status.innerText = "Enter a fine amount greater than 0 for Fine Only.";
-      return;
-    }
-    if (rawInstalmentVal <= 0 && rawFineVal <= 0) {
-      status.className = "error";
-      status.innerText = "Enter an instalment amount or fine amount greater than 0.";
-      return;
-    }
-
-    const creds = getAuthCredentials();
-    if (!creds.user) {
-      status.className = "error";
-      status.innerText = "Session missing. Please sign in again.";
-      return;
-    }
-
-    const txnId = generateUniqueTxnId();
-    submitBtn.disabled = true;
-    submitBtn.innerText = "Verifying...";
-    status.className = "pending-txt";
-    status.innerText = `Verifying transaction ${txnId} with Google Sheet...`;
-
-    const payload = {
-      txnId: txnId,
-      cltnDate: rawDateValue,
-      amtRcvd: rawInstalmentVal,
-      finePaid: rawFineVal,
-      paymentMode: chosenMode,
-      loanId: selectedLoan.loanId,
-      user: creds.user,
-      pin: creds.pin,
-      authUser: creds.user,
-      authPin: creds.pin
-    };
-
-    fetch(SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    })
-    .then(res => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
-    .then(serverResp => {
-      if (!serverResp || serverResp.result !== "success") {
-        throw new Error((serverResp && serverResp.message) || "Server did not confirm save.");
-      }
-
-      const confirmedTxnId = serverResp.txnId || txnId;
-      const confirmedRow = serverResp.row || "";
-      const updatedTotal = (parseFloat(selectedLoan.totalCollected) || 0) + rawInstalmentVal;
-      const prevPendingFine = Math.max(0, parseFloat(selectedLoan.pendingFine) || 0);
-      const updatedPendingFine = serverResp.remainingFine !== undefined
-        ? Number(serverResp.remainingFine) || 0
-        : Math.max(0, Math.round((prevPendingFine - rawFineVal) * 100) / 100);
-
-      loansData[loanIdx].totalCollected = updatedTotal;
-      loansData[loanIdx].pendingFine = updatedPendingFine;
-      populateLoanDatalist(loansData);
-
-      const receiptItem = {
-        id: confirmedTxnId || (confirmedRow ? `row_${confirmedRow}_${selectedLoan.loanId}_${rawInstalmentVal}` : ""),
-        txnId: confirmedTxnId,
-        sheetRow: confirmedRow,
-        loanId: selectedLoan.loanId,
-        name: selectedLoan.borrowerName,
-        mobile: selectedLoan.mobileNum || "",
-        paidNow: rawInstalmentVal,
-        finePaid: rawFineVal,
-        pendingFine: updatedPendingFine,
-        collectedBy: serverResp.collectedBy || "",
-        mode: chosenMode,
-        loanAmt: selectedLoan.loanAmt,
-        instalmentAmt: selectedLoan.instalmentAmt || selectedLoan.pendingAmt,
-        totalCollected: updatedTotal
-      };
-
-      showInstantReceiptCard(receiptItem);
-      clearForm();
-      status.className = "success";
-      status.innerText = serverResp.duplicateIgnored
-        ? `Already recorded (${confirmedTxnId}) — no duplicate added.`
-        : `Payment Successful! Confirmed (${confirmedTxnId})${confirmedRow ? " • Row " + confirmedRow : ""}`;
-
-      syncTodayReceiptsFromSheet(confirmedTxnId, selectedLoan.loanId);
-    })
-    .catch(err => {
-      console.error("Save verification error:", err);
-      status.className = "error";
-      status.innerText = `Save not confirmed (${txnId}): ${err.message || "Network/timeout error"}. Tap Sync to check if already saved before retrying.`;
-    })
-    .finally(() => {
-      submitBtn.disabled = isPartnerReadOnly;
-      submitBtn.innerText = "Submit Collection";
-    });
-  });
+​<h2>Payment Collection</h2>
+​<div class="header-right">
+<button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
+<svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="50" cy="50" r="48" fill="#f43f5e"/>
+<path d="M35 36 A22 22 0 1 0 65 36" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+<line x1="50" y1="24" x2="50" y2="50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>
+</button>
+</div>
+</div>
+​<!-- Top Mode Toggle -->
+<input type="hidden" id="collectionKind" value="standard">
+<div class="top-toggle-bar" role="group" aria-label="Collection Mode">
+<button type="button" id="kindBtnStandard" class="toggle-pill write-ctrl active" onclick="setCollectionKind('standard')">Payment + Fine</button>
+<button type="button" id="kindBtnFineOnly" class="toggle-pill write-ctrl" onclick="setCollectionKind('fine_only')">Fine Only</button>
+</div>
+​<form id="collectionForm">
+<!-- Single Searchable Dropdown Box + Due Date Below -->
+<div class="form-group">
+<label for="personLoanSearch">Select Person</label>
+<div class="combo-wrap">
+<div class="person-select-wrap">
+<input
+type="text"
+id="personLoanSearch"
+placeholder="Tap or type person name..."
+autocomplete="off"
+required
+>
+<div id="personDropdownMenu" class="person-dropdown-menu" role="listbox" aria-label="Active loans list"></div>
+</div>
+<button type="button" class="action-sub-btn" onclick="clearPersonSelection()" title="Clear selection">×</button>
+</div>
+​</div>
+​<!-- Collapsible Details: Due date + day on left, toggle arrow on right -->
+<details class="helper-details" id="loanHelperDetails" ontoggle="updateDetailsArrow()">
+<summary class="helper-summary">
+<span id="topDueDateDisplay" style="color:var(--accent); font-size:13px;">-</span>
+<span class="helper-summary-chevron" id="detailsArrow">▸</span>
+</summary>
+<div class="helper-body">
+<!-- Row 1: Customer Name | Nickname | Loan ID -->
+<div class="grid-3-col">
+<div class="mini-field">
+<label for="customerName">Customer Name</label>
+<input type="text" id="customerName" readonly placeholder="-">
+</div>
+<div class="mini-field">
+<label for="customerNickname">Nickname</label>
+<input type="text" id="customerNickname" readonly placeholder="-">
+</div>
+<div class="mini-field">
+<label for="loanIdDisplay">Loan ID</label>
+<input type="text" id="loanIdDisplay" readonly placeholder="-">
+</div>
+</div>
+​<!-- Row 2: Loan Amount | Loan Date -->
+<div class="grid-2-col">
+<div class="mini-field">
+<label for="loanAmount">Loan Amount</label>
+<input type="text" id="loanAmount" readonly placeholder="-">
+</div>
+<div class="mini-field">
+<label for="loanDateDisplay">Loan Date</label>
+<input type="text" id="loanDateDisplay" readonly placeholder="-">
+</div>
+</div>
+​<!-- Row 3: Introduced By | Guarantor -->
+<div class="grid-2-col">
+<div class="mini-field">
+<label for="introducedByDisplay">Introduced By</label>
+<input type="text" id="introducedByDisplay" readonly placeholder="-">
+</div>
+<div class="mini-field">
+<label for="guarantorName">Guarantor</label>
+<input type="text" id="guarantorName" readonly placeholder="-">
+</div>
+</div>
+</div>
+</details>
+​<!-- Instalment Amount (kept as-is) -->
+<div class="form-group">
+<label for="instalmentAmount">Instalment Amount</label>
+<div class="input-with-actions">
+<input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment (0 for fine only)">
+<button type="button" class="action-sub-btn write-ctrl" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
+<button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0 for fine-only">0 / Clear</button>
+</div>
+<div class="quick-amounts">
+<button type="button" class="quick-btn write-ctrl" onclick="addAmount(500)">+500</button>
+<button type="button" class="quick-btn write-ctrl" onclick="addAmount(1000)">+1000</button>
+<button type="button" class="quick-btn write-ctrl" onclick="addAmount(1500)">+1500</button>
+</div>
+</div>
+​<!-- Fine Collected -->
+<div class="form-group">
+<div class="label-with-meta">
+<label for="fineAmount">Fine Collected (Optional)</label>
+<span id="pendingFineBadge" class="pending-fine-badge">Pending Fine: ₹0</span>
+</div>
+<div class="input-with-actions">
+<input type="number" step="10" min="0" id="fineAmount" placeholder="0 (click to add fine)">
+<button type="button" class="action-sub-btn write-ctrl" id="fillPendingFineBtn" onclick="fillPendingFine()" title="Fill full pending fine">Pending</button>
+<button type="button" class="action-sub-btn write-ctrl" onclick="clearFineAmount()" title="Clear fine amount">Clear</button>
+</div>
+<div class="quick-amounts">
+<button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(100)">+100</button>
+<button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(200)">+200</button>
+<button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(400)">+400</button>
+</div>
+</div>
+​<!-- Date Received & Payment Mode -->
+<div class="two-col-row">
+<div class="form-group">
+<label for="displayDate">Date Received</label>
+<div class="date-container" id="datePickerBox" onclick="openCollectionDatePicker()">
+<input type="text" id="displayDate" readonly placeholder="Select Date">
+<input type="date" id="hiddenDateInput">
+</div>
+</div>
+​<div class="form-group">
+<label for="paymentMode">Payment Mode</label>
+<select id="paymentMode" class="write-ctrl" required>
+<option value="">-- Select Mode --</option>
+<option value="Cash">Cash</option>
+<option value="UPI">UPI</option>
+</select>
+</div>
+</div>
+​<div id="status"></div>
+​<div class="button-group">
+<button type="button" class="clear-form-btn" onclick="clearForm()">Clear All</button>
+<button type="submit" id="submitBtn" class="write-ctrl">Submit Collection</button>
+</div>
+</form>
+​<div id="waReceiptCard" class="wa-receipt-card">
+<div class="wa-receipt-header">
+<span class="wa-receipt-title">💬 WhatsApp Receipt Ready</span>
+<span id="waClosedBadge" class="wa-closed-badge" style="display:none;">LOAN CLOSED</span>
+</div>
+<div id="waReceiptPreview" class="wa-receipt-preview"></div>
+<a id="waSendBtn" class="wa-send-btn" href="#" target="_blank" rel="noopener">Send WA Receipt</a>
+</div>
+​<div id="todayReceiptsSection" class="today-receipts">
+<div class="today-receipts-header">
+<span class="today-receipts-title">Today's Saved Receipts (Sheet Synced)</span>
+<button type="button" id="syncReceiptsBtn" class="refresh-receipts-btn" onclick="manualSyncReceipts()">Sync</button>
+</div>
+<div id="miniReceiptList" class="mini-receipt-list">
+<div class="empty-receipts-msg">Loading saved receipts from sheet...</div>
+</div>
+</div>
+</div>
+​<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+​let loansData = [];
+let optionLabelToLoan = {};
+let peopleIntroByCustId = {};
+let peopleIntroByName = {};
+​function updateDetailsArrow() {
+const det = document.getElementById("loanHelperDetails");
+const arr = document.getElementById("detailsArrow");
+if (det && arr) arr.innerHTML = det.open ? "▾" : "▸";
+}
+let rawDateValue = "";
+let baseInstalment = 0;
+let currentPendingFine = 0;
+let selectedLoanId = "";
+let liveSheetReceipts = [];
+let isPartnerReadOnly = false;
+​function getAuthSessionObj() {
+try {
+if (typeof window.getStarwayUser === "function") {
+const u = window.getStarwayUser();
+if (u) return u;
+}
+const raw = sessionStorage.getItem("starway_auth_session")
+|| localStorage.getItem("starway_auth_session")
+|| localStorage.getItem("starway_user");
+return raw ? JSON.parse(raw) : null;
+} catch (_) {
+return null;
+}
+}
+​function isPartnerSession() {
+const session = getAuthSessionObj();
+if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
+try {
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("readonly") === "1") return true;
+} catch (_) {}
+return false;
+}
+​function getAuthCredentials() {
+const session = getAuthSessionObj();
+if (session && (session.username || session.user)) {
+return {
+user: session.username || session.user || "",
+pin: session.pin || ""
+};
+}
+return { user: "", pin: "" };
+}
+​function buildApiUrl(queryString) {
+const creds = getAuthCredentials();
+const sep = queryString.includes("?") ? "&" : "?";
+let url = ${SCRIPT_URL}${queryString};
+if (creds.user) {
+url += ${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)};
+}
+return url;
+}
+​function generateUniqueTxnId() {
+const now = new Date();
+const pad = n => String(n).padStart(2, '0');
+const stamp = ${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())};
+const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+return TXN_${stamp}_${rand};
+}
+​function setCollectionKind(kind) {
+if (isPartnerReadOnly) return;
+const isFineOnly = kind === "fine_only";
+document.getElementById("collectionKind").value = isFineOnly ? "fine_only" : "standard";
+document.getElementById("kindBtnStandard").classList.toggle("active", !isFineOnly);
+document.getElementById("kindBtnFineOnly").classList.toggle("active", isFineOnly);
+​const instInput = document.getElementById("instalmentAmount");
+const fineInput = document.getElementById("fineAmount");
+if (isFineOnly) {
+instInput.value = 0;
+instInput.readOnly = true;
+if (currentPendingFine > 0 && !(parseFloat(fineInput.value) > 0)) {
+fineInput.value = currentPendingFine;
+}
+if (fineInput) fineInput.focus();
+} else {
+instInput.readOnly = false;
+if ((parseFloat(instInput.value) || 0) === 0 && baseInstalment > 0) {
+instInput.value = baseInstalment;
+}
+}
+}
+​function applyPartnerReadOnlyState() {
+isPartnerReadOnly = isPartnerSession();
+document.querySelectorAll(".write-ctrl").forEach(btn => {
+btn.disabled = isPartnerReadOnly;
+});
+const instInput = document.getElementById("instalmentAmount");
+const fineInput = document.getElementById("fineAmount");
+const hiddenDate = document.getElementById("hiddenDateInput");
+if (instInput) instInput.readOnly = isPartnerReadOnly;
+if (fineInput) fineInput.readOnly = isPartnerReadOnly;
+if (hiddenDate) hiddenDate.disabled = isPartnerReadOnly;
+}
+​function openCollectionDatePicker() {
+if (isPartnerReadOnly) return;
+const picker = document.getElementById('hiddenDateInput');
+if (picker.showPicker) picker.showPicker();
+else picker.click();
+}
+​function renderLoggedInUser() {
+const el = document.getElementById('welcomeBanner');
+if (!el) return;
+const session = getAuthSessionObj();
+const displayName = session ? (session.name || session.user || session.username || "").trim() : "";
+const roleTag = isPartnerSession() ? " (Partner)" : "";
+el.textContent = displayName ? Welcome ${displayName}${roleTag} : "";
+}
+​function handleLogout() {
+try {
+if (typeof logoutUser === "function") { logoutUser(); return; }
+if (typeof clearAuth === "function") { clearAuth(); }
+} catch () {}
+try { sessionStorage.clear(); } catch () {}
+try {
+localStorage.removeItem("starway_user");
+localStorage.removeItem("sw_auth_user");
+localStorage.removeItem("starway_auth_session");
+localStorage.removeItem("npe_cached_loans");
+} catch (_) {}
+window.location.href = "index.html";
+}
+​function formatCurrency(num) {
+if (num === "" || num === null || isNaN(num)) return "";
+return Number(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+​function formatCleanNumber(num) {
+const val = Number(num) || 0;
+return val % 1 === 0
+? val.toLocaleString('en-IN')
+: val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+​function parseDateValue(val) {
+if (!val) return null;
+if (val instanceof Date && !isNaN(val.getTime())) {
+return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+}
+const str = String(val).trim();
+if (!str) return null;
+if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+const dtIso = new Date(str);
+if (!isNaN(dtIso.getTime())) {
+return new Date(dtIso.getFullYear(), dtIso.getMonth(), dtIso.getDate());
+}
+}
+const cleaned = str.replace(/\s*([A-Za-z]{3,9})\s*/, "").trim();
+const months = {
+jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+};
+const mName = cleaned.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})/);
+if (mName) {
+const mIdx = months[mName[2].slice(0, 3).toLowerCase()];
+if (mIdx !== undefined) return new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10));
+}
+const mSlash = cleaned.match(/^(\d{1,2})/-/-/);
+if (mSlash) return new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10));
+const mIso = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+if (mIso) return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+const d = new Date(cleaned);
+return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+​function formatDateDisplay(dateString) {
+const date = parseDateValue(dateString);
+if (!date) return "";
+const day = String(date.getDate()).padStart(2, '0');
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const month = months[date.getMonth()];
+const year = date.getFullYear();
+const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+return ${day} ${month} ${year} (${daysOfWeek[date.getDay()]});
+}
+​function resolveLoanNextDueDisplay(loan) {
+const directNext = parseDateValue(loan.nextColDate || loan.nextDueDate || loan.nextDue);
+if (directNext) return formatDateDisplay(directNext);
+​const anchor = parseDateValue(loan.firstColDate || loan.firstDueDate)
+|| (() => {
+const ld = parseDateValue(loan.loanDate);
+return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
+})();
+if (!anchor) return "-";
+​const weeksPaid = Math.max(0, Math.floor(Number(loan.weeksPaid) || 0));
+const computedNext = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weeksPaid * 7);
+return formatDateDisplay(computedNext);
+}
+​function getTodayLocalIso() {
+const now = new Date();
+const offset = now.getTimezoneOffset() * 60000;
+return new Date(now - offset).toISOString().split('T')[0];
+}
+​const todayIso = getTodayLocalIso();
+rawDateValue = todayIso;
+document.getElementById('hiddenDateInput').value = todayIso;
+document.getElementById('displayDate').value = formatDateDisplay(todayIso);
+​document.getElementById('hiddenDateInput').addEventListener('change', function() {
+if (isPartnerReadOnly) return;
+rawDateValue = this.value;
+document.getElementById('displayDate').value = formatDateDisplay(rawDateValue);
+});
+​function addAmount(val) {
+if (isPartnerReadOnly) return;
+const input = document.getElementById('instalmentAmount');
+input.value = (parseFloat(input.value) || 0) + val;
+}
+​function resetInstalment() {
+if (isPartnerReadOnly) return;
+document.getElementById('instalmentAmount').value = baseInstalment;
+}
+​function clearInstalment() {
+if (isPartnerReadOnly) return;
+document.getElementById('instalmentAmount').value = 0;
+}
+​function updatePendingFineUI(fineAmt) {
+currentPendingFine = Math.max(0, Number(fineAmt) || 0);
+const badge = document.getElementById('pendingFineBadge');
+const fillBtn = document.getElementById('fillPendingFineBtn');
+const searchInput = document.getElementById('personLoanSearch');
+​if (currentPendingFine > 0) {
+badge.textContent = Pending Fine: ₹${formatCleanNumber(currentPendingFine)};
+badge.classList.add('has-fine');
+fillBtn.textContent = ₹${formatCleanNumber(currentPendingFine)};
+searchInput.classList.add('has-pending-fine');
+} else {
+badge.textContent = "Pending Fine: ₹0";
+badge.classList.remove('has-fine');
+fillBtn.textContent = "Pending";
+searchInput.classList.remove('has-pending-fine');
+}
+}
+​function addFineAmount(val) {
+if (isPartnerReadOnly) return;
+const input = document.getElementById('fineAmount');
+input.value = (parseFloat(input.value) || 0) + val;
+}
+​function fillPendingFine() {
+if (isPartnerReadOnly) return;
+document.getElementById('fineAmount').value = currentPendingFine > 0 ? currentPendingFine : 0;
+}
+​function clearFineAmount() {
+if (isPartnerReadOnly) return;
+document.getElementById('fineAmount').value = "";
+}
+​function applySelectedLoan(loan) {
+if (!loan) {
+selectedLoanId = "";
+document.getElementById('topDueDateDisplay').textContent = "-";
+document.getElementById('customerName').value = "";
+document.getElementById('customerNickname').value = "";
+document.getElementById('loanIdDisplay').value = "";
+document.getElementById('loanAmount').value = "";
+document.getElementById('loanDateDisplay').value = "";
+document.getElementById('introducedByDisplay').value = "";
+document.getElementById('guarantorName').value = "";
+document.getElementById('instalmentAmount').value = "";
+document.getElementById('fineAmount').value = "";
+baseInstalment = 0;
+updatePendingFineUI(0);
+return;
+}
+​selectedLoanId = loan.loanId;
+const nextDueFormatted = resolveLoanNextDueDisplay(loan);
+document.getElementById('topDueDateDisplay').textContent = nextDueFormatted;
+document.getElementById('customerName').value = loan.borrowerName || "";
+document.getElementById('customerNickname').value = loan.nickName || "";
+document.getElementById('loanIdDisplay').value = loan.loanId || "";
+document.getElementById('loanAmount').value = formatCurrency(parseFloat(loan.loanAmt || loan.loanAmount || 0));
+document.getElementById('loanDateDisplay').value = formatDateDisplay(loan.loanDate) || "-";
+const cidKey = String(loan.custId || "").trim().toLowerCase();
+const bNameKey = String(loan.borrowerName || "").trim().toLowerCase();
+const resolvedIntro = loan.introducedBy || loan.defaultGuarantor || (cidKey && peopleIntroByCustId[cidKey]) || (bNameKey && peopleIntroByName[bNameKey]) || "-";
+document.getElementById('introducedByDisplay').value = resolvedIntro;
+document.getElementById('guarantorName').value = loan.guarantorName || "";
+​baseInstalment = parseFloat(loan.pendingAmt || 0);
+const isFineOnly = document.getElementById('collectionKind').value === 'fine_only';
+document.getElementById('instalmentAmount').value = isFineOnly ? 0 : baseInstalment;
+updatePendingFineUI(loan.pendingFine || 0);
+document.getElementById('fineAmount').value = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
+}
+​function openPersonDropdown(filterText) {
+const menu = document.getElementById('personDropdownMenu');
+if (!menu) return;
+const q = String(filterText || '').trim().toLowerCase();
+const matches = loansData.filter(loan => {
+if (!q) return true;
+return String(loan.borrowerName || '').toLowerCase().includes(q)
+|| String(loan.nickName || '').toLowerCase().includes(q)
+|| String(loan.loanId || '').toLowerCase().includes(q)
+|| String(loan.custId || '').toLowerCase().includes(q);
+});
+​if (!matches.length) {
+menu.innerHTML = '<div class="person-dropdown-empty">No matching person found</div>';
+menu.classList.add('open');
+return;
+}
+​menu.innerHTML = matches.map(loan => {
+const label = buildOptionLabel(loan);
+const safeLabel = label.replace(/"/g, '"');
+const hasFine = (Number(loan.pendingFine) || 0) > 0;
+const isSel = loan.loanId === selectedLoanId;
+return <button type="button" class="person-dropdown-item ${hasFine ? 'has-fine' : ''} ${isSel ? 'active' : ''}" data-loan-id="${loan.loanId}" data-label="${safeLabel}">${label}</button>;
+}).join('');
+​menu.querySelectorAll('.person-dropdown-item').forEach(btn => {
+btn.addEventListener('mousedown', function(e) {
+e.preventDefault();
+const lid = this.getAttribute('data-loan-id');
+const lbl = this.getAttribute('data-label') || '';
+const chosen = loansData.find(l => l.loanId === lid);
+const inp = document.getElementById('personLoanSearch');
+if (inp) inp.value = lbl;
+if (chosen) applySelectedLoan(chosen);
+closePersonDropdown();
+});
+});
+​menu.classList.add('open');
+}
+​function closePersonDropdown() {
+const menu = document.getElementById('personDropdownMenu');
+if (menu) menu.classList.remove('open');
+}
+​function clearPersonSelection() {
+const inp = document.getElementById('personLoanSearch');
+inp.value = "";
+applySelectedLoan(null);
+inp.focus();
+openPersonDropdown("");
+}
+​function clearForm() {
+document.getElementById('collectionForm').reset();
+document.getElementById('personLoanSearch').value = "";
+document.getElementById('paymentMode').value = "";
+setCollectionKind("standard");
+const helperDetails = document.getElementById('loanHelperDetails');
+if (helperDetails) helperDetails.open = false;
+applySelectedLoan(null);
+​const resetIso = getTodayLocalIso();
+rawDateValue = resetIso;
+document.getElementById('hiddenDateInput').value = resetIso;
+document.getElementById('displayDate').value = formatDateDisplay(resetIso);
+document.getElementById('status').innerText = "";
+applyPartnerReadOnlyState();
+}
+​function buildOptionLabel(loan) {
+const nickText = String(loan.nickName || "").trim();
+const baseName = nickText ? ${loan.borrowerName} (${nickText}) : loan.borrowerName;
+const hasFine = (Number(loan.pendingFine) || 0) > 0;
+const fineSuffix = hasFine ?  • Fine ₹${formatCleanNumber(loan.pendingFine)} : "";
+return ${baseName} [${loan.loanId}]${fineSuffix};
+}
+​function populateLoanDatalist(loans) {
+loansData = (loans || []).slice().sort((a, b) =>
+(a.borrowerName || "").localeCompare(b.borrowerName || "")
+);
+optionLabelToLoan = {};
+loansData.forEach(loan => {
+const label = buildOptionLabel(loan);
+optionLabelToLoan[label] = loan;
+});
+const menu = document.getElementById('personDropdownMenu');
+if (menu && menu.classList.contains('open')) {
+const curVal = (document.getElementById('personLoanSearch').value || '').trim();
+openPersonDropdown(curVal);
+}
+​if (selectedLoanId) {
+const refreshed = loansData.find(l => l.loanId === selectedLoanId);
+if (refreshed) applySelectedLoan(refreshed);
+}
+}
+​function handlePersonInputChange() {
+const val = (document.getElementById('personLoanSearch').value || "").trim();
+openPersonDropdown(val);
+if (!val) {
+applySelectedLoan(null);
+return;
+}
+if (optionLabelToLoan[val]) {
+applySelectedLoan(optionLabelToLoan[val]);
+return;
+}
+const q = val.toLowerCase();
+const matches = loansData.filter(loan =>
+String(loan.borrowerName || "").toLowerCase().includes(q) ||
+String(loan.nickName || "").toLowerCase().includes(q) ||
+String(loan.loanId || "").toLowerCase().includes(q) ||
+String(loan.custId || "").toLowerCase().includes(q)
+);
+if (matches.length === 1) {
+applySelectedLoan(matches[0]);
+} else if (selectedLoanId) {
+applySelectedLoan(null);
+}
+}
+​function buildWaUrl(mobile, message) {
+const digits = String(mobile || "").replace(/\D/g, "");
+if (!digits) return "#";
+const phone = digits.length === 10 ? "91" + digits : digits;
+return https://wa.me/${phone}?text=${encodeURIComponent(message)};
+}
+​function formatWeeksCount(weeksVal) {
+const w = Math.max(0, Number(weeksVal) || 0);
+const wStr = formatCleanNumber(w);
+return ${wStr} ${w === 1 ? "week" : "weeks"};
+}
+​function computeUnifiedLoanBreakdown(params) {
+const loanAmt = parseFloat(params.loanAmt) || 0;
+const totalCollected = parseFloat(params.totalCollected) || 0;
+const instAmt = parseFloat(params.instalmentAmt) || (loanAmt > 0 ? loanAmt / 10 : 0);
+const pendingFine = Math.max(0, parseFloat(params.pendingFine) || 0);
+​const totalRemaining = Math.max(0, Math.round((loanAmt - totalCollected) * 100) / 100);
+const completedInst = instAmt > 0 ? Math.round((totalCollected / instAmt) * 100) / 100 : 0;
+const remainingInst = Math.max(0, Math.round((10 - completedInst) * 100) / 100);
+const isClosed = (loanAmt > 0 && totalRemaining <= 0) || completedInst >= 10;
+​const firstDue = parseDateValue(params.firstColDate || params.firstDueDate)
+|| (() => {
+const ld = parseDateValue(params.loanDate);
+return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
+})();
+​const expectedCloseDate = firstDue
+? new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 9 * 7)
+: null;
+​const now = new Date();
+const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const MS_PER_DAY = 86400000;
+​let currentWeekNumber = 1;
+let weeksToClose = remainingInst;
+let isClosingDatePassed = false;
+​if (firstDue) {
+const diffFromFirstWeeks = Math.floor((todayD.getTime() - firstDue.getTime()) / (7 * MS_PER_DAY)) + 1;
+currentWeekNumber = Math.max(1, diffFromFirstWeeks);
+}
+​if (expectedCloseDate) {
+const diffDaysToClose = Math.round((expectedCloseDate.getTime() - todayD.getTime()) / MS_PER_DAY);
+isClosingDatePassed = diffDaysToClose < 0;
+weeksToClose = diffDaysToClose > 0 ? Math.ceil(diffDaysToClose / 7) : 0;
+}
+​const showClosingDate = currentWeekNumber >= 7 || isClosingDatePassed;
+​const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
+const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
+? Math.round((instAmt - remainderInCycle) * 100) / 100
+: 0;
+​let overdueShortfallAmt = 0;
+let overdueInstCount = 0;
+​if (!isClosed && firstDue && instAmt > 0) {
+let elapsedCycles = 0;
+for (let w = 0; w < 10; w++) {
+const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
+if (dueW.getTime() <= todayD.getTime()) elapsedCycles++;
+}
+const expectedDueByNow = Math.min(loanAmt || elapsedCycles * instAmt, elapsedCycles * instAmt);
+overdueShortfallAmt = Math.max(0, Math.round((expectedDueByNow - totalCollected) * 100) / 100);
+overdueInstCount = Math.round((overdueShortfallAmt / instAmt) * 100) / 100;
+}
+​const statusLines = [];
+if (!isClosed) {
+if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
+const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
+const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
+statusLines.push(• ഇപ്പോൾ pending: *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*));
+} else if (currentInstShortfall > 0) {
+statusLines.push(• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*);
+}
+}
+if (pendingFine > 0) {
+statusLines.push(• Pending fine: *₹${formatCleanNumber(pendingFine)}*);
+}
+​const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
+const remPaymentsDisplay = formatCleanNumber(remainingInst);
+const paymentWord = remainingInst === 1 ? "payment" : "payments";
+const remainingWeeksStr = formatWeeksCount(weeksToClose);
+const expectedCloseDisplay = expectedCloseDate ? formatDateDisplay(expectedCloseDate) : "";
+​return {
+isClosed,
+totalRemaining,
+currentInstShortfall,
+overdueShortfallAmt,
+overdueInstCount,
+pendingFine,
+instDisplay,
+remPaymentsDisplay,
+paymentWord,
+remainingWeeksStr,
+currentWeekNumber,
+showClosingDate,
+isClosingDatePassed,
+expectedCloseDisplay,
+statusLines
+};
+}
+​function buildSheetReceiptMessage(item) {
+const name = item.name || "";
+const paidNow = parseFloat(item.paidNow) || 0;
+const finePaid = parseFloat(item.finePaid) || 0;
+const mode = item.mode || "";
+​const loanMeta = loansData.find(l => l.loanId === item.loanId) || {};
+const bd = computeUnifiedLoanBreakdown({
+loanAmt: item.loanAmt || loanMeta.loanAmt,
+totalCollected: item.totalCollected,
+instalmentAmt: item.instalmentAmt || loanMeta.instalmentAmt,
+pendingFine: item.pendingFine,
+firstColDate: item.firstColDate || loanMeta.firstColDate,
+loanDate: item.loanDate || loanMeta.loanDate
+});
+​const paidStr = formatCleanNumber(paidNow);
+const finePaidStr = formatCleanNumber(finePaid);
+const pendingFineStr = formatCleanNumber(bd.pendingFine);
+const hasPendingOrFine = bd.statusLines.length > 0 || bd.pendingFine > 0;
+​const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
+let message = "";
+if (isFineOnlyReceipt) {
+message =
+Dear ${name},\n +
+Payment Received: *₹${finePaidStr}* (*${mode}*)\n +
+(bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : • Pending fine: *₹${pendingFineStr}*\n) +
+Remaining: *${bd.remainingWeeksStr}* +
+(bd.showClosingDate && bd.expectedCloseDisplay ? \nഅവസാന തീയതി: *${bd.expectedCloseDisplay}* : "");
+} else if (bd.isClosed) {
+message =
+Dear ${name},\n +
+Payment received: *₹${paidStr}* via *${mode}*\n +
+*Loan Closed*\n +
+Thank you for choosing Starway!;
+} else if (hasPendingOrFine) {
+message =
+Dear ${name},\n +
+Payment Received: *₹${paidStr}* (*${mode}*)\n +
+bd.statusLines.join("\n") + "\n" +
+Remaining: *${bd.remainingWeeksStr}* +
+(bd.showClosingDate && bd.expectedCloseDisplay ? \nഅവസാന തീയതി: *${bd.expectedCloseDisplay}* : "");
+} else {
+message =
+Dear ${name},\n +
+Payment Received: *₹${paidStr}* (*${mode}*)\n +
+Remaining: *${bd.remainingWeeksStr}* +
+(bd.showClosingDate && bd.expectedCloseDisplay ? \nഅവസാന തീയതി: *${bd.expectedCloseDisplay}* : "");
+}
+​return {
+message,
+isClosed: bd.isClosed,
+paidStr,
+finePaidStr,
+pendingFineStr,
+instDisplay: bd.instDisplay,
+remPaymentsDisplay: bd.remPaymentsDisplay,
+paymentWord: bd.paymentWord,
+remainingWeeksStr: bd.remainingWeeksStr
+};
+}
+​function getSentReceiptIds() {
+const key = "npe_sent_ids_" + getTodayLocalIso();
+try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
+}
+​function getDismissedReceiptIds() {
+const key = "npe_dismissed_ids_" + getTodayLocalIso();
+try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
+}
+​function markReceiptSent(receiptId) {
+const key = "npe_sent_ids_" + getTodayLocalIso();
+const sentSet = getSentReceiptIds();
+sentSet.add(receiptId);
+localStorage.setItem(key, JSON.stringify(Array.from(sentSet)));
+renderTodayReceipts();
+}
+​function dismissReceiptItem(receiptId) {
+const key = "npe_dismissed_ids_" + getTodayLocalIso();
+const dismissedSet = getDismissedReceiptIds();
+dismissedSet.add(receiptId);
+localStorage.setItem(key, JSON.stringify(Array.from(dismissedSet)));
+renderTodayReceipts();
+}
+​function renderTodayReceipts(statusMsg) {
+const container = document.getElementById('miniReceiptList');
+const sentSet = getSentReceiptIds();
+const dismissedSet = getDismissedReceiptIds();
+const visibleItems = liveSheetReceipts.filter(item => !dismissedSet.has(item.id));
+​if (!visibleItems.length) {
+container.innerHTML = <div class="empty-receipts-msg">${statusMsg || "No saved receipts in Google Sheet for today yet."}</div>;
+return;
+}
+​container.innerHTML = visibleItems.map(item => {
+const msgData = buildSheetReceiptMessage(item);
+const waUrl = buildWaUrl(item.mobile, msgData.message);
+const hasPhone = Boolean(String(item.mobile || "").replace(/\D/g, ""));
+const isSent = sentSet.has(item.id);
+const fineTag = (parseFloat(item.finePaid) || 0) > 0 ?  • Fine ₹${msgData.finePaidStr} : "";
+const byTag = item.collectedBy ?  • ${item.collectedBy} : "";
+​return <div class="mini-receipt-item"> <div class="mini-receipt-info"> <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div> <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode}${byTag} • ${msgData.isClosed ? 'Closed' : 'Remaining: ' + msgData.remainingWeeksStr}</div> </div> <div class="mini-receipt-actions"> ${hasPhone ?<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>:<span class="mini-receipt-meta">No Phone</span>} <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${item.id}')">&times;</button> </div> </div>;
+}).join('');
+}
+​function showInstantReceiptCard(receiptObj) {
+const card = document.getElementById('waReceiptCard');
+const preview = document.getElementById('waReceiptPreview');
+const btn = document.getElementById('waSendBtn');
+const closedBadge = document.getElementById('waClosedBadge');
+const msgData = buildSheetReceiptMessage(receiptObj);
+​preview.textContent = msgData.message;
+closedBadge.style.display = msgData.isClosed ? 'inline-block' : 'none';
+​const hasPhone = Boolean(String(receiptObj.mobile || "").replace(/\D/g, ""));
+if (hasPhone) {
+btn.href = buildWaUrl(receiptObj.mobile, msgData.message);
+btn.className = "wa-send-btn";
+btn.textContent = Send WA Receipt to ${receiptObj.name};
+btn.onclick = function() {
+btn.classList.add('sent');
+btn.textContent = Sent to ${receiptObj.name} ✓;
+if (receiptObj.id) markReceiptSent(receiptObj.id);
+};
+} else {
+btn.href = "#";
+btn.className = "wa-send-btn disabled";
+btn.textContent = "No Mobile Number Found";
+btn.onclick = null;
+}
+​card.classList.add('visible');
+}
+​function syncTodayReceiptsFromSheet(highlightTxnId, highlightLoanId) {
+const todayStr = getTodayLocalIso();
+return fetch(buildApiUrl(?action=today_receipts&date=${encodeURIComponent(todayStr)}))
+.then(res => res.json())
+.then(data => {
+if (data && data.ok && Array.isArray(data.items)) {
+liveSheetReceipts = data.items;
+renderTodayReceipts();
+const matched = (highlightTxnId && liveSheetReceipts.find(r => r.txnId === highlightTxnId))
+|| (highlightLoanId && liveSheetReceipts.find(r => r.loanId === highlightLoanId));
+if (matched) showInstantReceiptCard(matched);
+return true;
+}
+renderTodayReceipts("Deploy new Apps Script version to enable live sheet sync.");
+return false;
+})
+.catch(err => {
+console.warn("Could not sync today's receipts from sheet:", err);
+renderTodayReceipts("Could not reach sheet — tap Sync to retry.");
+return false;
+});
+}
+​function manualSyncReceipts() {
+const btn = document.getElementById('syncReceiptsBtn');
+btn.innerText = "Syncing...";
+btn.disabled = true;
+syncTodayReceiptsFromSheet().finally(() => {
+btn.innerText = "Sync";
+btn.disabled = false;
+});
+}
+​window.addEventListener('DOMContentLoaded', () => {
+applyPartnerReadOnlyState();
+renderLoggedInUser();
+​const searchInp = document.getElementById('personLoanSearch');
+searchInp.addEventListener('focus', () => openPersonDropdown(searchInp.value));
+searchInp.addEventListener('click', () => openPersonDropdown(searchInp.value));
+searchInp.addEventListener('input', handlePersonInputChange);
+searchInp.addEventListener('change', handlePersonInputChange);
+document.addEventListener('click', (evt) => {
+const wrap = document.querySelector('.person-select-wrap');
+const clrBtn = document.querySelector('.combo-wrap .action-sub-btn');
+if (wrap && !wrap.contains(evt.target) && (!clrBtn || !clrBtn.contains(evt.target))) {
+closePersonDropdown();
+}
+});
+​const cachedLoans = localStorage.getItem('npe_cached_loans');
+if (cachedLoans) {
+try {
+populateLoanDatalist(JSON.parse(cachedLoans));
+} catch (e) {
+console.warn("Cache parse error", e);
+}
+}
+​function hydratePeopleIntroMap(peopleArr) {
+peopleIntroByCustId = {};
+peopleIntroByName = {};
+(peopleArr || []).forEach(p => {
+const intro = String(p.defaultGuarantor || "").trim();
+if (!intro) return;
+if (p.personId) peopleIntroByCustId[String(p.personId).trim().toLowerCase()] = intro;
+if (p.name) peopleIntroByName[String(p.name).trim().toLowerCase()] = intro;
+});
+if (selectedLoanId) {
+const cur = loansData.find(l => l.loanId === selectedLoanId);
+if (cur) applySelectedLoan(cur);
+}
+}
+​const cachedPeople = localStorage.getItem('npe_cached_people_intro');
+if (cachedPeople) {
+try { hydratePeopleIntroMap(JSON.parse(cachedPeople)); } catch (_) {}
+}
+​fetch(buildApiUrl("?action=people_list"))
+.then(res => res.json())
+.then(resP => {
+if (resP && resP.ok && Array.isArray(resP.people)) {
+localStorage.setItem('npe_cached_people_intro', JSON.stringify(resP.people));
+hydratePeopleIntroMap(resP.people);
+}
+})
+.catch(() => {});
+​fetch(buildApiUrl("?mode=npe"))
+.then(res => res.json())
+.then(response => {
+if (response && response.loans) {
+localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
+populateLoanDatalist(response.loans);
+}
+})
+.catch(err => console.error(err));
+​syncTodayReceiptsFromSheet();
+});
+​document.getElementById('collectionForm').addEventListener('submit', function (e) {
+e.preventDefault();
+​const status = document.getElementById('status');
+if (isPartnerReadOnly || isPartnerSession()) {
+applyPartnerReadOnlyState();
+status.className = "error";
+status.innerText = "Read-only for Partner.";
+return;
+}
+​if (!selectedLoanId) {
+handlePersonInputChange();
+}
+const loanIdx = loansData.findIndex(l => l.loanId === selectedLoanId);
+if (loanIdx === -1) {
+status.className = "error";
+status.innerText = "Please select a valid person from the list.";
+return;
+}
+​const selectedLoan = { ...loansData[loanIdx] };
+const submitBtn = document.getElementById('submitBtn');
+const rawInstalmentVal = parseFloat(document.getElementById('instalmentAmount').value) || 0;
+const rawFineVal = Math.max(0, parseFloat(document.getElementById('fineAmount').value) || 0);
+const chosenMode = document.getElementById('paymentMode').value;
+​if (!chosenMode) {
+status.className = "error";
+status.innerText = "Please select Cash or UPI before submitting.";
+return;
+}
+​const isFineOnlySubmit = document.getElementById('collectionKind').value === 'fine_only';
+if (isFineOnlySubmit && rawFineVal <= 0) {
+status.className = "error";
+status.innerText = "Enter a fine amount greater than 0 for Fine Only.";
+return;
+}
+if (rawInstalmentVal <= 0 && rawFineVal <= 0) {
+status.className = "error";
+status.innerText = "Enter an instalment amount or fine amount greater than 0.";
+return;
+}
+​const creds = getAuthCredentials();
+if (!creds.user) {
+status.className = "error";
+status.innerText = "Session missing. Please sign in again.";
+return;
+}
+​const txnId = generateUniqueTxnId();
+submitBtn.disabled = true;
+submitBtn.innerText = "Verifying...";
+status.className = "pending-txt";
+status.innerText = Verifying transaction ${txnId} with Google Sheet...;
+​const payload = {
+txnId: txnId,
+cltnDate: rawDateValue,
+amtRcvd: rawInstalmentVal,
+finePaid: rawFineVal,
+paymentMode: chosenMode,
+loanId: selectedLoan.loanId,
+user: creds.user,
+pin: creds.pin,
+authUser: creds.user,
+authPin: creds.pin
+};
+​fetch(SCRIPT_URL, {
+method: 'POST',
+headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+body: JSON.stringify(payload)
+})
+.then(res => {
+if (!res.ok) throw new Error(HTTP ${res.status});
+return res.json();
+})
+.then(serverResp => {
+if (!serverResp || serverResp.result !== "success") {
+throw new Error((serverResp && serverResp.message) || "Server did not confirm save.");
+}
+​const confirmedTxnId = serverResp.txnId || txnId;
+const confirmedRow = serverResp.row || "";
+const updatedTotal = (parseFloat(selectedLoan.totalCollected) || 0) + rawInstalmentVal;
+const prevPendingFine = Math.max(0, parseFloat(selectedLoan.pendingFine) || 0);
+const updatedPendingFine = serverResp.remainingFine !== undefined
+? Number(serverResp.remainingFine) || 0
+: Math.max(0, Math.round((prevPendingFine - rawFineVal) * 100) / 100);
+​loansData[loanIdx].totalCollected = updatedTotal;
+loansData[loanIdx].pendingFine = updatedPendingFine;
+populateLoanDatalist(loansData);
+​const receiptItem = {
+id: confirmedTxnId || (confirmedRow ? row_${confirmedRow}_${selectedLoan.loanId}_${rawInstalmentVal} : ""),
+txnId: confirmedTxnId,
+sheetRow: confirmedRow,
+loanId: selectedLoan.loanId,
+name: selectedLoan.borrowerName,
+mobile: selectedLoan.mobileNum || "",
+paidNow: rawInstalmentVal,
+finePaid: rawFineVal,
+pendingFine: updatedPendingFine,
+collectedBy: serverResp.collectedBy || "",
+mode: chosenMode,
+loanAmt: selectedLoan.loanAmt,
+instalmentAmt: selectedLoan.instalmentAmt || selectedLoan.pendingAmt,
+totalCollected: updatedTotal
+};
+​showInstantReceiptCard(receiptItem);
+clearForm();
+status.className = "success";
+status.innerText = serverResp.duplicateIgnored
+? Already recorded (${confirmedTxnId}) — no duplicate added.
+: Payment Successful! Confirmed (${confirmedTxnId})${confirmedRow ? " • Row " + confirmedRow : ""};
+​syncTodayReceiptsFromSheet(confirmedTxnId, selectedLoan.loanId);
+})
+.catch(err => {
+console.error("Save verification error:", err);
+status.className = "error";
+status.innerText = Save not confirmed (${txnId}): ${err.message || "Network/timeout error"}. Tap Sync to check if already saved before retrying.;
+})
+.finally(() => {
+submitBtn.disabled = isPartnerReadOnly;
+submitBtn.innerText = "Submit Collection";
+});
+});
 </script>
-
-</body>
+​</body>
 </html>
