@@ -1270,13 +1270,13 @@
       if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
         const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
-        statusLines.push(`• ഇപ്പോൾ **pending:** **${instCntTxt} ${unitW}** (**₹${formatCleanNumber(overdueShortfallAmt)}**)`);
+        statusLines.push(`• ഇപ്പോൾ *pending:* *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
       } else if (currentInstShortfall > 0) {
-        statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: **₹${formatCleanNumber(currentInstShortfall)}**`);
+        statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
       }
     }
     if (pendingFine > 0) {
-      statusLines.push(`• **Pending fine:** **₹${formatCleanNumber(pendingFine)}**`);
+      statusLines.push(`• *Pending fine:* *₹${formatCleanNumber(pendingFine)}*`);
     }
 
     const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
@@ -1330,29 +1330,29 @@
     if (isFineOnlyReceipt) {
       message =
         `Dear ${name},\n` +
-        `**Payment Received:** **₹${finePaidStr}** (**${mode}**)\n` +
-        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `• **Pending fine:** **₹${pendingFineStr}**\n`) +
-        `Remaining: **${bd.remainingWeeksStr}**` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
+        `*Payment Received:* *₹${finePaidStr}* (*${mode}*)\n` +
+        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `• *Pending fine:* *₹${pendingFineStr}*\n`) +
+        `Remaining: *${bd.remainingWeeksStr}*` +
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
     } else if (bd.isClosed) {
       message =
         `Dear ${name},\n` +
-        `**Payment Received:** **₹${paidStr}** (**${mode}**)\n` +
+        `*Payment Received:* *₹${paidStr}* (*${mode}*)\n` +
         `*Loan Closed*\n` +
         `Thank you for choosing Starway`;
     } else if (hasPendingOrFine) {
       message =
         `Dear ${name},\n` +
-        `**Payment Received:** **₹${paidStr}** (**${mode}**)\n` +
+        `*Payment Received:* *₹${paidStr}* (*${mode}*)\n` +
         bd.statusLines.join("\n") + "\n" +
-        `Remaining: **${bd.remainingWeeksStr}**` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
+        `Remaining: *${bd.remainingWeeksStr}*` +
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
     } else {
       message =
         `Dear ${name},\n` +
-        `**Payment Received:** **₹${paidStr}** (**${mode}**)\n` +
-        `Remaining: **${bd.remainingWeeksStr}**` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: **${bd.expectedCloseDisplay}**` : "");
+        `*Payment Received:* *₹${paidStr}* (*${mode}*)\n` +
+        `Remaining: *${bd.remainingWeeksStr}*` +
+        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
     }
 
     return {
