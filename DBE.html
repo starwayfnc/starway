@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daybook (DBE)</title>
+  <title>Daybook</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <script src="auth.js"></script>
   <style>
@@ -439,7 +439,7 @@
           </svg>
         </a>
       </div>
-      <h2>Daybook (DBE)</h2>
+      <h2>Daybook</h2>
       <div class="header-right">
         <button type="button" class="sw-logout-btn" onclick="handleLogout()" title="Logout" aria-label="Logout">
           <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -452,14 +452,9 @@
     </div>
 
     <div class="sub-nav-bar" id="subNavBar">
-      <a href="DBE.html" class="sub-nav-link active">DBE Entry</a>
-      <a href="DBD.html" class="sub-nav-link admin-only-ctrl" id="navDbdLink">DBD Dashboard</a>
-      <a href="SBS.html" class="sub-nav-link admin-only-ctrl" id="navSbsLink">SBS P&amp;L / BS</a>
-    </div>
-
-    <div class="sync-strip admin-only-ctrl" id="syncStrip">
-      <span id="syncMeta">Starway Daybook</span>
-      <button type="button" class="sync-btn" id="syncBtn" onclick="syncDatabase()">Sync</button>
+      <a href="DBE.html" class="sub-nav-link active">Entry</a>
+      <a href="DBD.html" class="sub-nav-link admin-only-ctrl" id="navDbdLink">Dashboard</a>
+      <a href="SBS.html" class="sub-nav-link admin-only-ctrl" id="navSbsLink">P&amp;L / BS</a>
     </div>
 
     <div class="ro-banner" id="roBanner">Read-only for Partner.</div>
@@ -534,8 +529,11 @@
 
     <details id="recentEntriesBox" style="background-color: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
       <summary style="list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
-        <span>Recent Entries (Last 10)</span>
-        <span id="rowCountPill" style="color: var(--accent);">0</span>
+        <span>Recent Entries (Last 20)</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="sync-btn admin-only-ctrl" id="syncBtn" onclick="event.preventDefault(); event.stopPropagation(); syncDatabase();">Sync</button>
+          <span id="rowCountPill" style="color: var(--accent);">0</span>
+        </div>
       </summary>
 
       <div class="two-col-row" style="margin-top: 10px;">
@@ -559,11 +557,17 @@
 
     <details id="previousEntriesBox" style="background-color: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px;">
       <summary style="list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
-        <span>Previous Entries</span>
-        <span id="prevCountPill" style="color: var(--warn);">0</span>
+        <span>Previous Entries &#128274;</span>
+        <span id="prevCountPill" style="color: var(--warn);">Locked</span>
       </summary>
 
-      <div class="ledger-list" id="previousLedgerBody" style="margin-top: 10px;"></div>
+      <div id="prevLockPanel" style="margin-top: 10px; display: flex; gap: 6px; align-items: center;">
+        <input type="password" id="prevEntriesPin" inputmode="numeric" placeholder="Enter Security PIN to view previous entries" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockPreviousEntries();}" style="flex:1; padding: 8px 10px; font-size: 13px;">
+        <button type="button" class="sync-btn" id="unlockPrevBtn" onclick="unlockPreviousEntries()">Unlock</button>
+      </div>
+      <div id="prevLockError" style="font-size: 11.5px; color: #fb7185; font-weight: 700; margin-top: 6px; display: none;"></div>
+
+      <div class="ledger-list" id="previousLedgerBody" style="margin-top: 10px; display: none;"></div>
     </details>
   </div>
 
@@ -673,6 +677,50 @@
   const loanSyncTotals = { loansDisbursed: 855000, collectionsGross: 576350 };
   let isPartnerReadOnly = false;
   let currentAuthCreds = { user: "", pin: "" };
+  let isPreviousUnlocked = false;
+
+  async function unlockPreviousEntries() {
+    const pinInp = document.getElementById("prevEntriesPin");
+    const errEl = document.getElementById("prevLockError");
+    const btn = document.getElementById("unlockPrevBtn");
+    const enteredPin = (pinInp ? pinInp.value : "").trim();
+
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    if (!enteredPin) {
+      if (errEl) { errEl.textContent = "Enter password / Security PIN."; errEl.style.display = "block"; }
+      return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = "Checking..."; }
+    try {
+      const qs = new URLSearchParams({
+        action: "get_settings",
+        user: currentAuthCreds.user,
+        pin: currentAuthCreds.pin,
+        deletePin: enteredPin
+      });
+      const res = await fetch(SCRIPT_URL + "?" + qs.toString());
+      const data = await res.json();
+      if (data && data.ok) {
+        isPreviousUnlocked = true;
+        const lockPanel = document.getElementById("prevLockPanel");
+        if (lockPanel) lockPanel.style.display = "none";
+        renderTable();
+      } else {
+        if (errEl) {
+          errEl.textContent = (data && data.error) || "Incorrect password / PIN.";
+          errEl.style.display = "block";
+        }
+      }
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = "Unable to verify PIN. Check connection.";
+        errEl.style.display = "block";
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Unlock"; }
+    }
+  }
 
   function readStarwaySession_() {
     let rawUser = "";
@@ -1040,8 +1088,8 @@
     });
 
     const reversed = filtered.slice().reverse();
-    const recent = reversed.slice(0, 10);
-    const previous = reversed.slice(10, 40);
+    const recent = reversed.slice(0, 20);
+    const previous = reversed.slice(20, 70);
 
     const pillEl = document.getElementById("rowCountPill");
     if (pillEl) pillEl.textContent = recent.length + " / " + filtered.length;
@@ -1057,13 +1105,21 @@
 
     const prevPill = document.getElementById("prevCountPill");
     const prevList = document.getElementById("previousLedgerBody");
-    const totalPrevCount = Math.max(0, filtered.length - 10);
-    if (prevPill) prevPill.textContent = totalPrevCount + " older";
+    const totalPrevCount = Math.max(0, filtered.length - 20);
+    if (prevPill) {
+      prevPill.textContent = isPreviousUnlocked ? (totalPrevCount + " older") : "Locked";
+    }
     if (prevList) {
-      if (!previous.length) {
-        prevList.innerHTML = "<div class=\"ledger-item\"><div class=\"ledger-sub\">No previous entries.</div></div>";
+      if (!isPreviousUnlocked) {
+        prevList.innerHTML = "";
+        prevList.style.display = "none";
       } else {
-        prevList.innerHTML = previous.map(formatEntryRowHtml_).join("");
+        prevList.style.display = "flex";
+        if (!previous.length) {
+          prevList.innerHTML = "<div class=\"ledger-item\"><div class=\"ledger-sub\">No previous entries.</div></div>";
+        } else {
+          prevList.innerHTML = previous.map(formatEntryRowHtml_).join("");
+        }
       }
     }
   }
