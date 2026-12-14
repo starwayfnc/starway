@@ -593,7 +593,158 @@
 
   let allItems = [];
   let penaltyItems = [];
+  let activeLoansById = {};
   let latestPenaltyDate = "";
+
+  function parseWamDate(val) {
+    if (!val) return null;
+    if (val instanceof Date && !isNaN(val.getTime())) {
+      return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+    }
+    const str = String(val).trim();
+    if (!str) return null;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+      const dtIso = new Date(str);
+      if (!isNaN(dtIso.getTime())) return new Date(dtIso.getFullYear(), dtIso.getMonth(), dtIso.getDate());
+    }
+    const cleaned = str.replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "").trim();
+    const months = {
+      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+    };
+    const mName = cleaned.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
+    if (mName) {
+      const mIdx = months[mName[2].slice(0, 3).toLowerCase()];
+      if (mIdx !== undefined) return new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10));
+    }
+    const mSlash = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (mSlash) return new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10));
+    const mIso = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (mIso) return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+    const d = new Date(cleaned);
+    return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function computeUnifiedLoanBreakdown(params) {
+    const loanAmt = parseFloat(params.loanAmt) || 0;
+    const totalCollected = parseFloat(params.totalCollected) || 0;
+    const instAmt = parseFloat(params.instalmentAmt) || (loanAmt > 0 ? loanAmt / 10 : 0);
+    const pendingFine = Math.max(0, parseFloat(params.pendingFine) || 0);
+
+    const totalRemaining = Math.max(0, Math.round((loanAmt - totalCollected) * 100) / 100);
+    const completedInst = instAmt > 0 ? Math.round((totalCollected / instAmt) * 100) / 100 : 0;
+    const remainingInst = Math.max(0, Math.round((10 - completedInst) * 100) / 100);
+    const isClosed = (loanAmt > 0 && totalRemaining <= 0) || completedInst >= 10;
+
+    const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
+    const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
+      ? Math.round((instAmt - remainderInCycle) * 100) / 100
+      : 0;
+
+    let overdueShortfallAmt = 0;
+    let overdueInstCount = 0;
+    const firstDue = parseWamDate(params.firstColDate || params.firstDueDate)
+      || (() => {
+        const ld = parseWamDate(params.loanDate);
+        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
+      })();
+
+    if (!isClosed && firstDue && instAmt > 0) {
+      const now = new Date();
+      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let elapsedCycles = 0;
+      for (let w = 0; w < 10; w++) {
+        const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
+        if (dueW.getTime() <= todayD.getTime()) elapsedCycles++;
+      }
+      const expectedDueByNow = Math.min(loanAmt || elapsedCycles * instAmt, elapsedCycles * instAmt);
+      overdueShortfallAmt = Math.max(0, Math.round((expectedDueByNow - totalCollected) * 100) / 100);
+      overdueInstCount = Math.round((overdueShortfallAmt / instAmt) * 100) / 100;
+    }
+
+    const statusLines = [];
+    if (!isClosed) {
+      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
+        const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
+        const unitW = overdueInstCount === 1 ? "instalment" : "instalments";
+        statusLines.push(`Pending due now: *${instCntTxt} ${unitW} (₹${formatCleanNumber(overdueShortfallAmt)})*`);
+      } else if (currentInstShortfall > 0) {
+        statusLines.push(`Current instalment pending: *₹${formatCleanNumber(currentInstShortfall)}*`);
+      }
+    }
+    if (pendingFine > 0) {
+      statusLines.push(`Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
+    }
+
+    const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
+    const remPaymentsDisplay = formatCleanNumber(remainingInst);
+    const paymentWord = remainingInst === 1 ? "payment" : "payments";
+
+    return {
+      isClosed,
+      totalRemaining,
+      currentInstShortfall,
+      overdueShortfallAmt,
+      overdueInstCount,
+      pendingFine,
+      instDisplay,
+      remPaymentsDisplay,
+      paymentWord,
+      statusLines
+    };
+  }
+
+  function buildUnifiedReminderMessage(item) {
+    const lid = String(item.loanId || "").trim().toUpperCase();
+    const meta = activeLoansById[lid] || {};
+    const name = item.name || item.sendLabel.replace(/^Send to\s+/i, "");
+    const instAmt = parseFloat(meta.instalmentAmt || item.instAmt || item.baseDueAmt) || 0;
+    const loanAmt = parseFloat(meta.loanAmt) || (instAmt * 10);
+    const totalCollected = parseFloat(meta.totalCollected) || 0;
+    const pendingFine = Math.max(0, parseFloat(item.pendingFine !== undefined ? item.pendingFine : meta.pendingFine) || 0);
+
+    const bd = computeUnifiedLoanBreakdown({
+      loanAmt,
+      totalCollected,
+      instalmentAmt: instAmt,
+      pendingFine,
+      firstColDate: meta.firstColDate,
+      loanDate: meta.loanDate
+    });
+
+    const remStr = formatCleanNumber(bd.totalRemaining);
+    const summaryTail =
+      (bd.statusLines.length ? "\n" + bd.statusLines.join("\n") : "") +
+      (loanAmt > 0
+        ? `\nCompleted: *${bd.instDisplay} of 10* payments\nRemaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`
+        : "");
+
+    if (item.isDay4Warning) {
+      return `Dear ${name},\n`
+        + `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല.\n`
+        + `ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. ഇന്ന് അടച്ചില്ലെങ്കിൽ നാളെ മുതൽ പിഴ (Late Fee) കൂടി ചേർത്ത് അടയ്ക്കേണ്ടി വരും.`
+        + summaryTail;
+    }
+
+    if (item.category === "TOMORROW") {
+      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${item.nextDate || ""})\n`
+        + `അടയ്ക്കേണ്ട തുക: *₹${formatCleanNumber(item.baseDueAmt || instAmt)}*`
+        + summaryTail;
+    }
+
+    if (item.category === "TODAY") {
+      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${item.nextDate || ""})* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക.`
+        + summaryTail;
+    }
+
+    if (item.category === "OVERDUE") {
+      const dw = item.daysOverdue === 1 ? "1 Day Overdue" : `${item.daysOverdue} Days Overdue`;
+      return `Dear ${name},\nനിങ്ങളുടെ *(${item.partStr || ""})* ലോൺ അടവ് (${item.origDueDate || item.nextDate || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* *(${dw})* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ഇന്ന് തന്നെ എത്രയും വേഗം തുക അടയ്ക്കുക.`
+        + summaryTail;
+    }
+
+    return (item.message || `Dear ${name}, ലോൺ അടവ് ഓർമ്മിപ്പിക്കുന്നു.`) + summaryTail;
+  }
   let activeView = "PENALTY"; // "PENALTY" | "REMINDERS"
   let activeCategory = "ALL";
   let isOtherExpanded = false;
@@ -726,19 +877,31 @@
   }
 
   function buildPenaltyReminderMessage(p) {
-    if (p.message) return p.message;
+    const lid = String(p.loanId || "").trim().toUpperCase();
+    const meta = activeLoansById[lid] || {};
     const name = p.name || "";
     const loanId = p.loanId || "";
-    const fineStr = p.displayFine || formatCleanNumber(p.pendingFine);
-    const baseNum = Number(p.baseDueAmt) || 0;
-    const totalStr = p.displayTotal || formatCleanNumber((Number(p.pendingFine) || 0) + baseNum);
+    const instAmt = parseFloat(meta.instalmentAmt || p.baseDueAmt) || 0;
+    const loanAmt = parseFloat(meta.loanAmt) || (instAmt * 10);
+    const totalCollected = parseFloat(meta.totalCollected) || 0;
+    const pendingFine = Math.max(0, Number(p.pendingFine) || 0);
 
+    const bd = computeUnifiedLoanBreakdown({
+      loanAmt,
+      totalCollected,
+      instalmentAmt: instAmt,
+      pendingFine,
+      firstColDate: meta.firstColDate,
+      loanDate: meta.loanDate
+    });
+
+    const remStr = formatCleanNumber(bd.totalRemaining);
     return (
-      `Dear ${name},\n` +
-      `നിങ്ങളുടെ ലോൺ (${loanId}) സംബന്ധിച്ച നിലവിലെ കുടിശ്ശിക/പിഴ തുക:\n` +
-      `• പെൻഡിങ് പിഴ (Pending Fine): *₹${fineStr}*\n` +
-      (baseNum > 0 ? `• കുടിശ്ശിക ഗഡു തുക: *₹${formatCleanNumber(baseNum)}*\n` : "") +
-      `• *ആകെ അടയ്ക്കേണ്ട പെൻഡിങ് തുക: ₹${totalStr}*\n\n` +
+      `Dear ${name} (${loanId}),\n` +
+      (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `Pending fine: *₹${formatCleanNumber(pendingFine)}*\n`) +
+      (loanAmt > 0
+        ? `Completed: *${bd.instDisplay} of 10* payments\nRemaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*\n`
+        : "") +
       `ദയവായി ഈ പെൻഡിങ് തുക എത്രയും വേഗം അടയ്ക്കുക.`
     );
   }
@@ -862,7 +1025,8 @@
         const displayName = item.sendLabel.replace(/^Send to\s+/i, "");
         const isSent = sentSet.has(item.loanId);
         const hasPhone = Boolean(item.mobile);
-        const waUrl = buildWaUrl(item.mobile, item.message);
+        const unifiedMsg = buildUnifiedReminderMessage(item);
+        const waUrl = buildWaUrl(item.mobile, unifiedMsg);
         const drawerId = `prev-due-${item.loanId}-${idx}`;
 
         let badgeHtml = "";
@@ -901,7 +1065,7 @@
               <div class="row-sub">
                 Pending Total: ₹${item.displayAmt}${finePart} (${item.partStr}) • ${subDateLabel}
               </div>
-              <div id="${drawerId}" class="msg-preview-drawer">${item.message}</div>
+              <div id="${drawerId}" class="msg-preview-drawer">${unifiedMsg}</div>
             </div>
             <div class="row-actions">
               <button type="button" class="preview-btn" onclick="togglePreview('${drawerId}')" title="Preview Message">&#128065;</button>
@@ -982,9 +1146,18 @@
       penaltyContainer.innerHTML = '<div class="state-msg">Refreshing penalties...</div>';
     }
 
-    fetch(buildApiUrl("?action=wamsg"))
-      .then(res => res.json())
-      .then(data => {
+    Promise.all([
+      fetch(buildApiUrl("?action=wamsg")).then(r => r.json()),
+      fetch(buildApiUrl("?mode=npe")).then(r => r.json()).catch(() => null)
+    ])
+      .then(([data, npeData]) => {
+        if (npeData && Array.isArray(npeData.loans)) {
+          activeLoansById = {};
+          npeData.loans.forEach(ln => {
+            if (ln.loanId) activeLoansById[String(ln.loanId).trim().toUpperCase()] = ln;
+          });
+          localStorage.setItem("npe_cached_loans", JSON.stringify(npeData.loans));
+        }
         if (!data.ok) {
           if (allItems.length || penaltyItems.length) {
             updateCounts();
@@ -1021,6 +1194,12 @@
   window.addEventListener("DOMContentLoaded", () => {
     renderWelcomeUser();
 
+    try {
+      const cachedLoansRaw = JSON.parse(localStorage.getItem("npe_cached_loans") || "[]");
+      cachedLoansRaw.forEach(ln => {
+        if (ln.loanId) activeLoansById[String(ln.loanId).trim().toUpperCase()] = ln;
+      });
+    } catch (_) {}
     const cached = localStorage.getItem("wam_cached_items");
     const cachedPen = localStorage.getItem("wam_cached_penalties");
     latestPenaltyDate = localStorage.getItem("wam_cached_latest_pen_date") || "";
