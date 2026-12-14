@@ -713,7 +713,7 @@
       if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
         const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
-        statusLines.push(`• ഇപ്പോൾ pending: *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
+        statusLines.push(`• Pending: *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
       } else if (currentInstShortfall > 0) {
         statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
       }
@@ -766,7 +766,7 @@
     });
 
     const closingLine = bd.showClosingDate && bd.expectedCloseDisplay
-      ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*`
+      ? `\nLoan closing date: *${bd.expectedCloseDisplay}*`
       : "";
 
     const summaryTail =
@@ -956,7 +956,7 @@
       lines.push(`• Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
     }
     if (bd.showClosingDate && bd.expectedCloseDisplay) {
-      lines.push(`അവസാന തീയതി: *${bd.expectedCloseDisplay}*`);
+      lines.push(`Loan closing date: *${bd.expectedCloseDisplay}*`);
     }
     lines.push(`ദയവായി ഈ pending തുക എത്രയും വേഗം അടയ്ക്കുക.`);
     return lines.join("\n");
