@@ -1440,38 +1440,33 @@
     });
 
     const paidStr = formatCleanNumber(paidNow);
+    const remStr = formatCleanNumber(bd.totalRemaining);
     const finePaidStr = formatCleanNumber(finePaid);
     const pendingFineStr = formatCleanNumber(bd.pendingFine);
-    const hasPendingOrFine = bd.statusLines.length > 0 || bd.pendingFine > 0;
 
     const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
     let message = "";
     if (isFineOnlyReceipt) {
       message =
         `Dear ${name},\n` +
-        `Payment Received: *₹${finePaidStr}* (*${mode}*)\n` +
+        `Fine received: *₹${finePaidStr}* via *${mode}*\n` +
         (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `• Pending fine: *₹${pendingFineStr}*\n`) +
-        `Remaining: *${bd.remainingWeeksStr}*` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
+        `Completed: *${bd.instDisplay} of 10* payments\n` +
+        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`;
     } else if (bd.isClosed) {
       message =
         `Dear ${name},\n` +
         `Payment received: *₹${paidStr}* via *${mode}*\n` +
         `*Loan Closed*\n` +
         `Thank you for choosing Starway!`;
-    } else if (hasPendingOrFine) {
-      message =
-        `Dear ${name},\n` +
-        `Payment Received: *₹${paidStr}* (*${mode}*)\n` +
-        bd.statusLines.join("\n") + "\n" +
-        `Remaining: *${bd.remainingWeeksStr}*` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
     } else {
       message =
         `Dear ${name},\n` +
-        `Payment Received: *₹${paidStr}* (*${mode}*)\n` +
-        `Remaining: *${bd.remainingWeeksStr}*` +
-        (bd.showClosingDate && bd.expectedCloseDisplay ? `\nഅവസാന തീയതി: *${bd.expectedCloseDisplay}*` : "");
+        `Payment received: *₹${paidStr}* via *${mode}*\n` +
+        (finePaid > 0 ? `Fine paid: *₹${finePaidStr}*\n` : "") +
+        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : "") +
+        `Completed: *${bd.instDisplay} of 10* payments\n` +
+        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`;
     }
 
     return {
