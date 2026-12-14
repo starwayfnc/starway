@@ -710,10 +710,9 @@
 
     const statusLines = [];
     if (!isClosed) {
-      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
+      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 2) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
-        const unitW = overdueInstCount === 1 ? "ഗഡു" : "ഗഡു";
-        statusLines.push(`• Pending: *${instCntTxt} ${unitW}* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
+        statusLines.push(`• Pending: *${instCntTxt} ഗഡു* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
       } else if (currentInstShortfall > 0) {
         statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
       }
