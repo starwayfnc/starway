@@ -1195,17 +1195,31 @@
       return `<button type="button" class="person-dropdown-item ${hasFine ? 'has-fine' : ''} ${isSel ? 'active' : ''}" data-loan-id="${loan.loanId}" data-label="${safeLabel}">${label}</button>`;
     }).join('');
 
+    function selectPersonLoanItem(lid, lbl) {
+      const chosen = loansData.find(l => l.loanId === lid);
+      const inp = document.getElementById('personLoanSearch');
+      if (inp) inp.value = lbl;
+      if (chosen) applySelectedLoan(chosen);
+      closePersonDropdown();
+    }
+
+    if (q && matches.length === 1) {
+      const onlyLoan = matches[0];
+      const onlyLabel = buildOptionLabel(onlyLoan);
+      if (selectedLoanId !== onlyLoan.loanId || (document.getElementById('personLoanSearch').value || '').trim() !== onlyLabel) {
+        selectPersonLoanItem(onlyLoan.loanId, onlyLabel);
+        return;
+      }
+    }
+
     menu.querySelectorAll('.person-dropdown-item').forEach(btn => {
-      btn.addEventListener('click', function(e) {
+      btn.addEventListener('pointerdown', function(e) {
         e.preventDefault();
         e.stopPropagation();
-        const lid = this.getAttribute('data-loan-id');
-        const lbl = this.getAttribute('data-label') || '';
-        const chosen = loansData.find(l => l.loanId === lid);
-        const inp = document.getElementById('personLoanSearch');
-        if (inp) inp.value = lbl;
-        if (chosen) applySelectedLoan(chosen);
-        closePersonDropdown();
+        selectPersonLoanItem(
+          this.getAttribute('data-loan-id'),
+          this.getAttribute('data-label') || ''
+        );
       });
     });
 
