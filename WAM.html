@@ -776,24 +776,25 @@
     if (item.isDay4Warning) {
       return `Dear ${name},\n`
         + `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല.\n`
-        + `ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. ഇന്ന് അടച്ചില്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടയ്ക്കേണ്ടി വരും.`
+        + `ദയവായി *ഇന്ന്* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക. ഇന്ന് അടച്ചില്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടയ്ക്കേണ്ടി വരും.`
         + summaryTail;
     }
 
     if (item.category === "TOMORROW") {
       return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${formatReminderDateStr(item.nextDate)})\n`
-        + `അടയ്ക്കേണ്ട തുക: *₹${formatCleanNumber(item.baseDueAmt || instAmt)}*`
+        + `അടയ്ക്കേണ്ട തുക: *₹${formatCleanNumber(item.baseDueAmt || instAmt)}*\n`
+        + `നാളെ വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
         + summaryTail;
     }
 
     if (item.category === "TODAY") {
-      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${formatReminderDateStr(item.nextDate)})* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക.`
+      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${formatReminderDateStr(item.nextDate)})* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
         + summaryTail;
     }
 
     if (item.category === "OVERDUE") {
       const dw = item.daysOverdue === 1 ? "1 Day Overdue" : `${item.daysOverdue} Days Overdue`;
-      return `Dear ${name},\nനിങ്ങളുടെ (${item.partStr || ""}) ലോൺ അടവ് (${formatReminderDateStr(item.origDueDate || item.nextDate)}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* (*${dw}*) ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ഇന്ന് തന്നെ എത്രയും വേഗം തുക അടയ്ക്കുക.`
+      return `Dear ${name},\nനിങ്ങളുടെ (${item.partStr || ""}) ലോൺ അടവ് (${formatReminderDateStr(item.origDueDate || item.nextDate)}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* (*${dw}*) ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ഇന്ന് വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
         + summaryTail;
     }
 
