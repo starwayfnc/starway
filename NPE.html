@@ -197,6 +197,12 @@
       color: var(--text-muted);
     }
 
+    /* Muted grey styling for auto-filled default amounts until operator edits */
+    input.auto-filled-muted {
+      color: #8b9bb0;
+      font-weight: 600;
+    }
+
     input.has-pending-fine {
       background-color: rgba(251, 191, 36, 0.12);
       border-color: rgba(251, 191, 36, 0.7);
@@ -270,29 +276,7 @@
       text-align: center;
     }
 
-    .due-strip {
-      margin-top: 7px;
-      padding: 7px 11px;
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-subtle);
-      border-radius: 9px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12.5px;
-    }
-
-    .due-strip-label {
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .due-strip-value {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    /* Collapsible Customer Details (no extra sub-header) */
+    /* Collapsible Customer Details (3 rows: 3 cols, 2 cols, 2 cols) */
     .helper-details {
       margin-bottom: 14px;
       background-color: var(--bg-page);
@@ -368,24 +352,6 @@
     }
 
     .two-col-row .form-group { margin-bottom: 0; }
-
-    .info-box {
-      background-color: var(--bg-page);
-      color: var(--accent);
-      border: 1px solid var(--border-subtle);
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 40px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
 
     .input-with-actions { display: flex; gap: 6px; }
 
@@ -660,7 +626,6 @@
       body { padding: 14px 10px; }
       .card { padding: 16px; }
       h2 { font-size: 18px; }
-      .grid-3-col { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -702,7 +667,7 @@
   </div>
 
   <form id="collectionForm">
-    <!-- Single Searchable Dropdown Box + Due Date Below -->
+    <!-- Single Searchable Dropdown Box -->
     <div class="form-group">
       <label for="personLoanSearch">Select Person</label>
       <div class="combo-wrap">
@@ -720,7 +685,7 @@
       </div>
     </div>
 
-    <!-- Collapsible Details: Due date + day on left, toggle arrow on right -->
+    <!-- Collapsible Details: Due date on left, toggle arrow on right -->
     <details class="helper-details" id="loanHelperDetails" ontoggle="updateDetailsArrow()">
       <summary class="helper-summary">
         <span id="topDueDateDisplay" style="color:var(--accent); font-size:13px;">-</span>
@@ -769,13 +734,13 @@
       </div>
     </details>
 
-    <!-- Instalment Amount (kept as-is) -->
+    <!-- Instalment Amount -->
     <div class="form-group">
       <label for="instalmentAmount">Instalment Amount</label>
       <div class="input-with-actions">
-        <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment (0 for fine only)">
+        <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment">
         <button type="button" class="action-sub-btn write-ctrl" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
-        <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0 for fine-only">0 / Clear</button>
+        <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0">Clear</button>
       </div>
       <div class="quick-amounts">
         <button type="button" class="quick-btn write-ctrl" onclick="addAmount(500)">+500</button>
@@ -784,8 +749,8 @@
       </div>
     </div>
 
-    <!-- Fine Collected -->
-    <div class="form-group">
+    <!-- Fine Collected (Shown only when customer has pending fine OR Fine Only mode is active) -->
+    <div class="form-group" id="fineCollectionSection" style="display:none;">
       <div class="label-with-meta">
         <label for="fineAmount">Fine Collected (Optional)</label>
         <span id="pendingFineBadge" class="pending-fine-badge">Pending Fine: ₹0</span>
@@ -863,12 +828,38 @@
     const arr = document.getElementById("detailsArrow");
     if (det && arr) arr.innerHTML = det.open ? "&#9662;" : "&#9656;";
   }
+
   let rawDateValue = "";
   let baseInstalment = 0;
   let currentPendingFine = 0;
   let selectedLoanId = "";
   let liveSheetReceipts = [];
   let isPartnerReadOnly = false;
+  let isSubmitting = false;
+
+  function setInputAutoMuted(inputEl, isMuted) {
+    if (!inputEl) return;
+    inputEl.classList.toggle("auto-filled-muted", Boolean(isMuted));
+  }
+
+  function updateSubmitButtonLabel() {
+    if (isSubmitting) return;
+    const btn = document.getElementById("submitBtn");
+    if (!btn) return;
+    const instVal = Math.max(0, parseFloat(document.getElementById("instalmentAmount")?.value) || 0);
+    const fineVal = Math.max(0, parseFloat(document.getElementById("fineAmount")?.value) || 0);
+    const total = Math.round((instVal + fineVal) * 100) / 100;
+    btn.innerText = total > 0 ? `Submit ₹${formatCleanNumber(total)}` : "Submit Collection";
+  }
+
+  function updateFineSectionVisibility() {
+    const sec = document.getElementById("fineCollectionSection");
+    if (!sec) return;
+    const isFineOnly = document.getElementById("collectionKind")?.value === "fine_only";
+    const fineVal = parseFloat(document.getElementById("fineAmount")?.value) || 0;
+    const shouldShow = isFineOnly || currentPendingFine > 0 || fineVal > 0;
+    sec.style.display = shouldShow ? "block" : "none";
+  }
 
   function getAuthSessionObj() {
     try {
@@ -936,15 +927,26 @@
     if (isFineOnly) {
       instInput.value = 0;
       instInput.readOnly = true;
+      setInputAutoMuted(instInput, true);
       if (currentPendingFine > 0 && !(parseFloat(fineInput.value) > 0)) {
         fineInput.value = currentPendingFine;
+        setInputAutoMuted(fineInput, true);
       }
+      updateFineSectionVisibility();
+      updateSubmitButtonLabel();
       if (fineInput) fineInput.focus();
     } else {
       instInput.readOnly = false;
       if ((parseFloat(instInput.value) || 0) === 0 && baseInstalment > 0) {
         instInput.value = baseInstalment;
+        setInputAutoMuted(instInput, true);
       }
+      if (currentPendingFine <= 0 && fineInput && fineInput.classList.contains("auto-filled-muted")) {
+        fineInput.value = "";
+        setInputAutoMuted(fineInput, false);
+      }
+      updateFineSectionVisibility();
+      updateSubmitButtonLabel();
     }
   }
 
@@ -1083,16 +1085,24 @@
     if (isPartnerReadOnly) return;
     const input = document.getElementById('instalmentAmount');
     input.value = (parseFloat(input.value) || 0) + val;
+    setInputAutoMuted(input, false);
+    updateSubmitButtonLabel();
   }
 
   function resetInstalment() {
     if (isPartnerReadOnly) return;
-    document.getElementById('instalmentAmount').value = baseInstalment;
+    const input = document.getElementById('instalmentAmount');
+    input.value = baseInstalment;
+    setInputAutoMuted(input, baseInstalment > 0);
+    updateSubmitButtonLabel();
   }
 
   function clearInstalment() {
     if (isPartnerReadOnly) return;
-    document.getElementById('instalmentAmount').value = 0;
+    const input = document.getElementById('instalmentAmount');
+    input.value = 0;
+    setInputAutoMuted(input, false);
+    updateSubmitButtonLabel();
   }
 
   function updatePendingFineUI(fineAmt) {
@@ -1112,25 +1122,40 @@
       fillBtn.textContent = "Pending";
       searchInput.classList.remove('has-pending-fine');
     }
+    updateFineSectionVisibility();
   }
 
   function addFineAmount(val) {
     if (isPartnerReadOnly) return;
     const input = document.getElementById('fineAmount');
     input.value = (parseFloat(input.value) || 0) + val;
+    setInputAutoMuted(input, false);
+    updateFineSectionVisibility();
+    updateSubmitButtonLabel();
   }
 
   function fillPendingFine() {
     if (isPartnerReadOnly) return;
-    document.getElementById('fineAmount').value = currentPendingFine > 0 ? currentPendingFine : 0;
+    const input = document.getElementById('fineAmount');
+    input.value = currentPendingFine > 0 ? currentPendingFine : 0;
+    setInputAutoMuted(input, currentPendingFine > 0);
+    updateFineSectionVisibility();
+    updateSubmitButtonLabel();
   }
 
   function clearFineAmount() {
     if (isPartnerReadOnly) return;
-    document.getElementById('fineAmount').value = "";
+    const input = document.getElementById('fineAmount');
+    input.value = "";
+    setInputAutoMuted(input, false);
+    updateFineSectionVisibility();
+    updateSubmitButtonLabel();
   }
 
   function applySelectedLoan(loan) {
+    const instInput = document.getElementById('instalmentAmount');
+    const fineInput = document.getElementById('fineAmount');
+
     if (!loan) {
       selectedLoanId = "";
       document.getElementById('topDueDateDisplay').textContent = "-";
@@ -1141,10 +1166,13 @@
       document.getElementById('loanDateDisplay').value = "";
       document.getElementById('introducedByDisplay').value = "";
       document.getElementById('guarantorName').value = "";
-      document.getElementById('instalmentAmount').value = "";
-      document.getElementById('fineAmount').value = "";
+      instInput.value = "";
+      fineInput.value = "";
+      setInputAutoMuted(instInput, false);
+      setInputAutoMuted(fineInput, false);
       baseInstalment = 0;
       updatePendingFineUI(0);
+      updateSubmitButtonLabel();
       return;
     }
 
@@ -1164,22 +1192,40 @@
 
     baseInstalment = parseFloat(loan.pendingAmt || 0);
     const isFineOnly = document.getElementById('collectionKind').value === 'fine_only';
-    document.getElementById('instalmentAmount').value = isFineOnly ? 0 : baseInstalment;
+    instInput.value = isFineOnly ? 0 : baseInstalment;
+    setInputAutoMuted(instInput, !isFineOnly && baseInstalment > 0);
+
     updatePendingFineUI(loan.pendingFine || 0);
-    document.getElementById('fineAmount').value = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
+    const autoFine = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
+    fineInput.value = autoFine;
+    setInputAutoMuted(fineInput, Boolean(autoFine));
+    updateSubmitButtonLabel();
   }
 
-  function openPersonDropdown(filterText) {
-    const menu = document.getElementById('personDropdownMenu');
-    if (!menu) return;
+  function getFilteredLoans(filterText) {
     const q = String(filterText || '').trim().toLowerCase();
-    const matches = loansData.filter(loan => {
+    return loansData.filter(loan => {
       if (!q) return true;
       return String(loan.borrowerName || '').toLowerCase().includes(q)
         || String(loan.nickName || '').toLowerCase().includes(q)
         || String(loan.loanId || '').toLowerCase().includes(q)
         || String(loan.custId || '').toLowerCase().includes(q);
     });
+  }
+
+  function selectPersonLoanItem(lid, lbl) {
+    const chosen = loansData.find(l => l.loanId === lid);
+    const inp = document.getElementById('personLoanSearch');
+    if (inp) inp.value = lbl;
+    if (chosen) applySelectedLoan(chosen);
+    closePersonDropdown();
+  }
+
+  function openPersonDropdown(filterText) {
+    const menu = document.getElementById('personDropdownMenu');
+    if (!menu) return;
+    const q = String(filterText || '').trim().toLowerCase();
+    const matches = getFilteredLoans(q);
 
     if (!matches.length) {
       menu.innerHTML = '<div class="person-dropdown-empty">No matching person found</div>';
@@ -1187,30 +1233,19 @@
       return;
     }
 
-    menu.innerHTML = matches.map(loan => {
+    // Silently auto-populate loan details in the background when 1 match is found,
+    // without overwriting what the user is currently typing or backspacing.
+    if (q && matches.length === 1 && selectedLoanId !== matches[0].loanId) {
+      applySelectedLoan(matches[0]);
+    }
+
+    menu.innerHTML = matches.map((loan, idx) => {
       const label = buildOptionLabel(loan);
       const safeLabel = label.replace(/"/g, '&quot;');
       const hasFine = (Number(loan.pendingFine) || 0) > 0;
-      const isSel = loan.loanId === selectedLoanId;
-      return `<button type="button" class="person-dropdown-item ${hasFine ? 'has-fine' : ''} ${isSel ? 'active' : ''}" data-loan-id="${loan.loanId}" data-label="${safeLabel}">${label}</button>`;
+      const isHighlighted = loan.loanId === selectedLoanId || (q && matches.length === 1 && idx === 0);
+      return `<button type="button" class="person-dropdown-item ${hasFine ? 'has-fine' : ''} ${isHighlighted ? 'active' : ''}" data-loan-id="${loan.loanId}" data-label="${safeLabel}">${label}</button>`;
     }).join('');
-
-    function selectPersonLoanItem(lid, lbl) {
-      const chosen = loansData.find(l => l.loanId === lid);
-      const inp = document.getElementById('personLoanSearch');
-      if (inp) inp.value = lbl;
-      if (chosen) applySelectedLoan(chosen);
-      closePersonDropdown();
-    }
-
-    if (q && matches.length === 1) {
-      const onlyLoan = matches[0];
-      const onlyLabel = buildOptionLabel(onlyLoan);
-      if (selectedLoanId !== onlyLoan.loanId || (document.getElementById('personLoanSearch').value || '').trim() !== onlyLabel) {
-        selectPersonLoanItem(onlyLoan.loanId, onlyLabel);
-        return;
-      }
-    }
 
     menu.querySelectorAll('.person-dropdown-item').forEach(btn => {
       btn.addEventListener('pointerdown', function(e) {
@@ -1255,6 +1290,7 @@
     document.getElementById('displayDate').value = formatDateDisplay(resetIso);
     document.getElementById('status').innerText = "";
     applyPartnerReadOnlyState();
+    updateSubmitButtonLabel();
   }
 
   function buildOptionLabel(loan) {
@@ -1288,27 +1324,25 @@
 
   function handlePersonInputChange() {
     const val = (document.getElementById('personLoanSearch').value || "").trim();
-    openPersonDropdown(val);
     if (!val) {
       applySelectedLoan(null);
+      openPersonDropdown("");
       return;
     }
     if (optionLabelToLoan[val]) {
       applySelectedLoan(optionLabelToLoan[val]);
+      openPersonDropdown(val);
       return;
     }
-    const q = val.toLowerCase();
-    const matches = loansData.filter(loan =>
-      String(loan.borrowerName || "").toLowerCase().includes(q) ||
-      String(loan.nickName || "").toLowerCase().includes(q) ||
-      String(loan.loanId || "").toLowerCase().includes(q) ||
-      String(loan.custId || "").toLowerCase().includes(q)
-    );
+    const matches = getFilteredLoans(val);
     if (matches.length === 1) {
-      applySelectedLoan(matches[0]);
+      if (selectedLoanId !== matches[0].loanId) {
+        applySelectedLoan(matches[0]);
+      }
     } else if (selectedLoanId) {
       applySelectedLoan(null);
     }
+    openPersonDropdown(val);
   }
 
   function buildWaUrl(mobile, message) {
@@ -1611,16 +1645,53 @@
   window.addEventListener('DOMContentLoaded', () => {
     applyPartnerReadOnlyState();
     renderLoggedInUser();
+    updateSubmitButtonLabel();
+
+    const instInput = document.getElementById('instalmentAmount');
+    const fineInput = document.getElementById('fineAmount');
+    instInput.addEventListener('input', () => {
+      setInputAutoMuted(instInput, false);
+      updateSubmitButtonLabel();
+    });
+    fineInput.addEventListener('input', () => {
+      setInputAutoMuted(fineInput, false);
+      updateFineSectionVisibility();
+      updateSubmitButtonLabel();
+    });
 
     const searchInp = document.getElementById('personLoanSearch');
-    searchInp.addEventListener('focus', () => openPersonDropdown(searchInp.value));
-    searchInp.addEventListener('click', () => openPersonDropdown(searchInp.value));
+    searchInp.addEventListener('focus', () => {
+      if (selectedLoanId && searchInp.value) {
+        try { searchInp.select(); } catch (_) {}
+      }
+      openPersonDropdown(selectedLoanId && optionLabelToLoan[searchInp.value.trim()] ? "" : searchInp.value);
+    });
+    searchInp.addEventListener('click', () => {
+      openPersonDropdown(selectedLoanId && optionLabelToLoan[searchInp.value.trim()] ? "" : searchInp.value);
+    });
     searchInp.addEventListener('input', handlePersonInputChange);
     searchInp.addEventListener('change', handlePersonInputChange);
+    searchInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const matches = getFilteredLoans(searchInp.value);
+        if (matches.length === 1) {
+          e.preventDefault();
+          selectPersonLoanItem(matches[0].loanId, buildOptionLabel(matches[0]));
+        }
+      } else if (e.key === 'Escape') {
+        closePersonDropdown();
+      }
+    });
     document.addEventListener('click', (evt) => {
       const wrap = document.querySelector('.person-select-wrap');
       const clrBtn = document.querySelector('.combo-wrap .action-sub-btn');
       if (wrap && !wrap.contains(evt.target) && (!clrBtn || !clrBtn.contains(evt.target))) {
+        if (selectedLoanId) {
+          const chosen = loansData.find(l => l.loanId === selectedLoanId);
+          if (chosen && searchInp.value.trim() !== buildOptionLabel(chosen)) {
+            searchInp.value = buildOptionLabel(chosen);
+          }
+        }
         closePersonDropdown();
       }
     });
@@ -1730,6 +1801,7 @@
     }
 
     const txnId = generateUniqueTxnId();
+    isSubmitting = true;
     submitBtn.disabled = true;
     submitBtn.innerText = "Verifying...";
     status.className = "pending-txt";
@@ -1806,8 +1878,9 @@
       status.innerText = `Save not confirmed (${txnId}): ${err.message || "Network/timeout error"}. Tap Sync to check if already saved before retrying.`;
     })
     .finally(() => {
+      isSubmitting = false;
       submitBtn.disabled = isPartnerReadOnly;
-      submitBtn.innerText = "Submit Collection";
+      updateSubmitButtonLabel();
     });
   });
 </script>
