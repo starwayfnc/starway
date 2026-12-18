@@ -843,7 +843,8 @@
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
-    const LAST_RESULT_KEY = "starway_llu_last";
+    const LLU_CACHE_KEY = "starway_llu_cache_v1";
+    const LLU_CACHE_MAX = 40;
 
     const STANDARD_WEEKS = 10;
     const STANDARD_DAYS = STANDARD_WEEKS * 7;
@@ -854,8 +855,37 @@
 
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const lookupCache = new Map();
     let cachedPeopleList = null;
+
+    function readLluCacheStore() {
+      try {
+        const raw = localStorage.getItem(LLU_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function getCachedLookup(key) {
+      const store = readLluCacheStore();
+      const entry = store[key];
+      return (entry && entry.data && entry.data.ok) ? entry.data : null;
+    }
+
+    function setCachedLookup(key, data) {
+      if (!data || !data.ok) return;
+      try {
+        const store = readLluCacheStore();
+        store[key] = { ts: Date.now(), data };
+        const keys = Object.keys(store);
+        if (keys.length > LLU_CACHE_MAX) {
+          keys.sort((a, b) => (store[a].ts || 0) - (store[b].ts || 0));
+          keys.slice(0, keys.length - LLU_CACHE_MAX).forEach(k => delete store[k]);
+        }
+        localStorage.setItem(LLU_CACHE_KEY, JSON.stringify(store));
+      } catch (_) {}
+    }
 
     function getAuthCredentials() {
       try {
@@ -1066,7 +1096,6 @@
       inputEl.value = "";
       document.getElementById("output").innerHTML = "";
       document.getElementById("status").innerHTML = "Enter loan no., customer name, or nickname.";
-      try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
       inputEl.focus();
     }
 
@@ -1554,14 +1583,12 @@
             if (!foundNick) {
               statusEl.innerHTML = `<span class="warn">No matching records found.</span>`;
               outEl.innerHTML = "";
-              try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
             }
           });
           return;
         }
         statusEl.innerHTML = `<span class="warn">No matching records found.</span>`;
         outEl.innerHTML = "";
-        try { sessionStorage.removeItem(LAST_RESULT_KEY); } catch (e) {}
         return;
       }
       if (data.multipleCustomers && Array.isArray(data.matches)) {
@@ -1573,18 +1600,26 @@
       const c = data.customer || {};
       statusEl.innerHTML = `<span class="ok">${esc(c.borrowerName || "")} (${esc(c.custId || "")})</span>`;
       renderLookup(data);
-
-      try {
-        sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify({ q: queryText || "", data }));
-      } catch (e) {}
     }
 
     async function fetchLookup(queryParams, statusMessage, queryText, allowNicknameFallback) {
       const statusEl = document.getElementById("status");
       const outEl = document.getElementById("output");
+      const cacheKey = String(queryParams || "").trim().toLowerCase();
+      const cached = getCachedLookup(cacheKey);
 
-      if (lookupCache.has(queryParams)) {
-        applyLookupData(lookupCache.get(queryParams), queryText, allowNicknameFallback);
+      if (cached) {
+        applyLookupData(cached, queryText, allowNicknameFallback);
+        try {
+          const res = await fetch(buildApiUrl(`?action=lookup&${queryParams}`));
+          const fresh = await res.json();
+          if (fresh && fresh.ok) {
+            setCachedLookup(cacheKey, fresh);
+            if (JSON.stringify(fresh) !== JSON.stringify(cached)) {
+              applyLookupData(fresh, queryText, allowNicknameFallback);
+            }
+          }
+        } catch (_) {}
         return;
       }
 
@@ -1594,7 +1629,7 @@
       try {
         const res = await fetch(buildApiUrl(`?action=lookup&${queryParams}`));
         const data = await res.json();
-        if (data && data.ok) lookupCache.set(queryParams, data);
+        if (data && data.ok) setCachedLookup(cacheKey, data);
         applyLookupData(data, queryText, allowNicknameFallback);
       } catch (err) {
         statusEl.innerHTML = '<span class="err">Connection error.</span>';
@@ -1845,7 +1880,7 @@
         html += `
           <div class="card ${extraCardClasses}">
             <div class="card-top">
-              <div class="card-title">&#128179; #${loanSequenceNum} ${esc(loan.loanId || "-")}</div>
+              <div class="card-title">&#128179; #${loanSequenceNum} ${esc(loan.loanId || "-")}${!isLoanClosed ? esc(getDayTag(firstDueDate)) : ""}</div>
               <div class="badges">
                 <span class="tag tag-seq">${loanSequenceNum}/${chronologicalLoans.length}</span>
                 <span class="tag ${statusTagClass}">${esc(loan.status || (isLoanClosed ? "CLOSED" : "ACTIVE"))}</span>
@@ -1968,14 +2003,6 @@
     if (initialParam) {
       searchInputEl.value = initialParam;
       smartLookup();
-    } else {
-      try {
-        const cachedSession = JSON.parse(sessionStorage.getItem(LAST_RESULT_KEY) || "null");
-        if (cachedSession && cachedSession.data && cachedSession.data.ok) {
-          if (cachedSession.q) searchInputEl.value = cachedSession.q;
-          applyLookupData(cachedSession.data, cachedSession.q, false);
-        }
-      } catch (e) {}
     }
   </script>
 </body>
