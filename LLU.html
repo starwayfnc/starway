@@ -1134,11 +1134,23 @@
       return Math.max(0, Number(loan.pendingAmt) || 0);
     }
 
+    function isLoanDueOrOverdue(loan) {
+      const dueDate = parseValidDate(loan.nextColDate || loan.nextDueDate || loan.nextDue);
+      if (!dueDate) return true;
+      const now = new Date();
+      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return dueDate.getTime() <= todayD.getTime();
+    }
+
     function resolveLoanPendingBalance(loan) {
       if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+      const totalBal = resolveLoanTotalBalance(loan);
+      if (totalBal <= 0) return 0;
       const rawPending = Number(loan.pendingAmt);
-      if (rawPending > 0) return rawPending;
-      return Math.max(0, (Number(loan.loanAmt) || 0) - (Number(loan.totalReceived) || 0));
+      const hasExplicitOverdue = Boolean(loan.isOverdue || loan.dueNow || (Number(loan.overdueAmt) > 0));
+      if (!isLoanDueOrOverdue(loan) && !hasExplicitOverdue) return 0;
+      if (rawPending > 0) return Math.min(rawPending, totalBal);
+      return 0;
     }
 
     function summarizePaymentModes(payments) {
@@ -1430,22 +1442,22 @@
       const maxAllowedDays = STANDARD_DAYS + BUFFER_DAYS;
       const isOverStandard = daysSpan !== null && daysSpan > maxAllowedDays;
       const isEarlyClose = (daysSpan !== null && daysSpan < STANDARD_DAYS) || (activeWeeks > 0 && activeWeeks < STANDARD_INSTALLMENTS);
+      const isWeek6OrEarlierClose = (activeWeeks > 0 && activeWeeks <= 6) || (daysSpan !== null && daysSpan <= 42);
 
       const nextLoanInfo = findNextLoanAfter(loan, endDate, allLoans);
-      const takenWithin7Days = Boolean(
+      const takenSameOrNextDay = Boolean(
         nextLoanInfo &&
         nextLoanInfo.daysAfterClose !== null &&
         nextLoanInfo.daysAfterClose >= 0 &&
-        nextLoanInfo.daysAfterClose <= QUICK_RENEWAL_MAX_DAYS
+        nextLoanInfo.daysAfterClose <= 1
       );
-      const hasHigherAmount = Boolean(nextLoanInfo && nextLoanInfo.loanAmt > (Number(loan.loanAmt) || 0));
-      const isQuickHigherRenewal = Boolean(isEarlyClose && takenWithin7Days && hasHigherAmount);
+      const isQuickHigherRenewal = Boolean(isWeek6OrEarlierClose && takenSameOrNextDay);
 
       let badgeHtml = "";
       if (isQuickHigherRenewal) {
-        badgeHtml = `<span class="tag tag-red">BLACK MARK &bull; EARLY + HIGHER (&le;7D)</span>`;
+        badgeHtml = `<span class="tag tag-red">BLACK MARK &bull; &le;6W + SAME/NEXT DAY</span>`;
       } else if (isEarlyClose) {
-        badgeHtml = `<span class="tag tag-pink">EARLY CLOSE${discount ? " + DISC" : ""}</span>`;
+        badgeHtml = `<span class="tag tag-pink">EARLY CLOSE &bull; GOOD${discount ? " + DISC" : ""}</span>`;
       } else if (isOverStandard) {
         badgeHtml = `<span class="tag tag-amber">OVER TENURE (${weeksSpan ?? "-"}W)</span>`;
       } else if (discount) {
@@ -1463,22 +1475,14 @@
     }
 
     function computeCustomerScore(customer, orderedLoans) {
-      if (typeof customer.score === "number" && !isNaN(customer.score) && customer.rank) {
-        const r = String(customer.rank).toUpperCase();
-        const badgeCls = r === "A" ? "tag-rank-a" : r === "B" ? "tag-rank-b" : r === "C" ? "tag-rank-c" : "tag-rank-d";
-        return { score: customer.score, rank: r, badgeCls };
-      }
-
       const isBlacklisted = String(customer.status || "").trim().toUpperCase().includes("BLACK");
       if (isBlacklisted) {
-        return { score: 0, rank: "D", badgeCls: "tag-rank-d" };
-      }
-      if (!orderedLoans.length) {
-        return { score: 65, rank: "B", badgeCls: "tag-rank-b" };
+        return { score: 0, rank: "D", badgeCls: "tag-rank-d", reason: "Black Listed", onTimeSummary: "-" };
       }
 
       let totalPaymentPoints = 0;
       let scoredPaymentsCount = 0;
+      let onTimeCount = 0;
       let loanAdjustments = 0;
       let hasQuickHigherRenewal = false;
 
@@ -1488,6 +1492,7 @@
           if (typeof r.dayDiffNum === "number") {
             totalPaymentPoints += scorePaymentDayDiff(r.dayDiffNum);
             scoredPaymentsCount += 1;
+            if (r.dayDiffNum <= 0) onTimeCount += 1;
           }
         });
 
@@ -1501,7 +1506,24 @@
         }
       });
 
+      const onTimeSummary = scoredPaymentsCount > 0 ? `${onTimeCount}/${scoredPaymentsCount} on-time` : "No dues yet";
       const avgPts = scoredPaymentsCount > 0 ? totalPaymentPoints / scoredPaymentsCount : 2;
+      const reasonText = hasQuickHigherRenewal
+        ? `Black Mark (≤6W + Same/Next Day Renewal) • ${onTimeSummary}`
+        : (scoredPaymentsCount > 0 ? `Avg ${avgPts.toFixed(1)} pts • ${onTimeSummary}` : "Initial baseline score");
+
+      // Prefer stored Sheet Score & Rank (Cols S & T) unless a new <=6W blackmark rule triggers lower
+      const hasStoredScore = typeof customer.score === "number" && !isNaN(customer.score) && customer.rank;
+      if (hasStoredScore && !hasQuickHigherRenewal) {
+        const r = String(customer.rank).trim().toUpperCase();
+        const badgeCls = r === "A" ? "tag-rank-a" : r === "B" ? "tag-rank-b" : r === "C" ? "tag-rank-c" : "tag-rank-d";
+        return { score: customer.score, rank: r, badgeCls, reason: reasonText, onTimeSummary };
+      }
+
+      if (!orderedLoans.length) {
+        return { score: 65, rank: "B", badgeCls: "tag-rank-b", reason: "No loans yet", onTimeSummary: "-" };
+      }
+
       const normalizedPaymentScore = Math.max(0, Math.min(65, ((avgPts + 1) / 6) * 65));
       let rawScore = Math.max(0, Math.min(100, Math.round(25 + normalizedPaymentScore + loanAdjustments)));
       if (hasQuickHigherRenewal && rawScore > 49) rawScore = 49;
@@ -1512,7 +1534,7 @@
       else if (rawScore >= 40) { rank = "C"; badgeCls = "tag-rank-c"; }
       else { rank = "D"; badgeCls = "tag-rank-d"; }
 
-      return { score: rawScore, rank, badgeCls };
+      return { score: rawScore, rank, badgeCls, reason: reasonText, onTimeSummary };
     }
 
     async function getPeopleForNicknameSearch() {
@@ -1739,6 +1761,7 @@
             </div>
 
             <div class="contact-row">
+              <span class="tag ${scoreInfo.badgeCls}" style="font-size:11.5px; padding:4px 10px;">SCORE ${scoreInfo.score} &bull; RANK ${scoreInfo.rank}</span>
               ${phoneChip}
               ${waChip}
             </div>
@@ -1799,6 +1822,15 @@
                 <div class="kpi-lbl">Pending Fine</div>
                 <div class="kpi-val ${totalPendingFine > 0 ? "warn" : "ok"}">₹${fmtNum(totalPendingFine)}</div>
               </div>
+              <div class="kpi-box">
+                <div class="kpi-lbl">Punctuality</div>
+                <div class="kpi-val info">${esc(scoreInfo.onTimeSummary)}</div>
+              </div>
+            </div>
+
+            <div style="margin-top:10px; padding:8px 10px; background:var(--bg-page); border:1px solid #2b3648; border-radius:8px;">
+              <div class="lbl">Score Basis</div>
+              <div class="val" style="font-size:12.5px; margin-top:2px;">${esc(scoreInfo.reason)}</div>
             </div>
           </div>
         </div>
@@ -1894,9 +1926,13 @@
               <div class="due-callout-bar">
                 <div>
                   <div class="due-callout-text">
-                    ${loanPendingFine > 0
-                      ? `Pending: ₹${fmtNum(loanPending)} + Penalty: ₹${fmtNum(loanPendingFine)} = Total Due: ₹${fmtNum(totalDueNow)}`
-                      : `Pending: ₹${fmtNum(loanPending)} (No Penalty)`}
+                    ${loanPending > 0
+                      ? (loanPendingFine > 0
+                          ? `Pending: ₹${fmtNum(loanPending)} + Penalty: ₹${fmtNum(loanPendingFine)} = Total Due: ₹${fmtNum(totalDueNow)}`
+                          : `Pending: ₹${fmtNum(loanPending)} (No Penalty)`)
+                      : (loanPendingFine > 0
+                          ? `No Instalment Due • Penalty: ₹${fmtNum(loanPendingFine)}`
+                          : `No Instalment Due Yet (Next: ${esc(fmtDate(loan.nextColDate))})`)}
                   </div>
                   <div class="due-callout-sub">Total Loan Balance: ₹${fmtNum(loanTotalBalance)}</div>
                 </div>
@@ -1938,7 +1974,7 @@
               </div>
               <div class="kpi-box">
                 <div class="kpi-lbl">Pending</div>
-                <div class="kpi-val ${loanPending > 0 ? "err" : "ok"}">${fmtNum(loanPending)}</div>
+                <div class="kpi-val ${loanPending > 0 ? "err" : "ok"}">${loanPending > 0 ? fmtNum(loanPending) : "-"}</div>
               </div>
 
               <div class="kpi-box">

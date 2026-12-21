@@ -175,6 +175,25 @@
       background: rgba(251, 191, 36, 0.1);
     }
 
+    .customer-score-badge {
+      display: none;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .customer-score-badge.visible { display: inline-block; }
+    .customer-score-badge.rank-a { color: #4ade80; border-color: #245c38; background: rgba(34, 197, 94, 0.12); }
+    .customer-score-badge.rank-b { color: #7dd3fc; border-color: #2b4c6b; background: rgba(56, 189, 248, 0.12); }
+    .customer-score-badge.rank-c { color: #fbbf24; border-color: #6b4f1d; background: rgba(251, 191, 36, 0.12); }
+    .customer-score-badge.rank-d { color: #fca5a5; border-color: #7f2727; background: rgba(244, 63, 94, 0.15); }
+
     select, input {
       width: 100%;
       padding: 10px 12px;
@@ -184,6 +203,10 @@
       border-radius: 10px;
       font-size: 14px;
       transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input::placeholder {
+      color: #64748b;
     }
 
     select:focus, input:focus {
@@ -197,13 +220,18 @@
       color: var(--text-muted);
     }
 
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
     /* Muted grey styling for auto-filled default amounts until operator edits */
     input.auto-filled-muted {
       color: #8b9bb0;
       font-weight: 600;
     }
 
-    input.has-pending-fine {
+    select.has-pending-fine, input.has-pending-fine {
       background-color: rgba(251, 191, 36, 0.12);
       border-color: rgba(251, 191, 36, 0.7);
       color: var(--warn);
@@ -213,70 +241,14 @@
     .combo-wrap {
       display: flex;
       gap: 6px;
+      margin-bottom: 8px;
     }
 
     .combo-wrap input {
       flex: 1;
     }
 
-    .person-select-wrap {
-      position: relative;
-      flex: 1;
-    }
-
-    .person-dropdown-menu {
-      display: none;
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      max-height: 220px;
-      overflow-y: auto;
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--accent);
-      border-radius: 10px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
-      z-index: 60;
-      padding: 4px;
-    }
-
-    .person-dropdown-menu.open {
-      display: block;
-    }
-
-    .person-dropdown-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 11px;
-      color: var(--text-main);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: block;
-      line-height: 1.3;
-    }
-
-    .person-dropdown-item:hover,
-    .person-dropdown-item.active {
-      background-color: rgba(0, 188, 212, 0.18);
-      color: var(--accent-hover);
-    }
-
-    .person-dropdown-item.has-fine {
-      color: var(--warn);
-    }
-
-    .person-dropdown-empty {
-      padding: 10px 12px;
-      font-size: 12.5px;
-      color: var(--text-muted);
-      text-align: center;
-    }
-
-    /* Collapsible Customer Details (3 rows: 3 cols, 2 cols, 2 cols) */
+    /* Collapsible Customer Details (4 rows x 2 columns) */
     .helper-details {
       margin-bottom: 14px;
       background-color: var(--bg-page);
@@ -318,12 +290,6 @@
       display: flex;
       flex-direction: column;
       gap: 9px;
-    }
-
-    .grid-3-col {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr 0.95fr;
-      gap: 7px;
     }
 
     .grid-2-col {
@@ -381,37 +347,35 @@
 
     .quick-amounts { display: flex; gap: 6px; margin-top: 7px; }
 
+    /* Low-contrast quick amount buttons matching body tone, non-focusable */
     .quick-btn {
       flex: 1;
-      padding: 8px 0;
+      padding: 7px 0;
       background-color: var(--bg-page);
-      color: var(--accent);
+      color: var(--text-muted);
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 600;
       cursor: pointer;
       text-align: center;
-      transition: all 0.15s ease;
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
     .quick-btn:hover:not(:disabled) {
-      background-color: var(--bg-elevated);
-      border-color: var(--accent);
-      color: var(--accent-hover);
+      background-color: #1a2027;
+      color: #cbd5e1;
     }
 
-    .date-container { position: relative; width: 100%; }
+    .quick-btn:active:not(:disabled) {
+      background-color: var(--bg-elevated);
+      color: var(--text-main);
+    }
 
-    #hiddenDateInput {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-      z-index: 10;
+    .quick-btn:focus {
+      outline: none;
+      box-shadow: none;
     }
 
     .button-group { display: flex; gap: 10px; margin-top: 16px; }
@@ -662,27 +626,29 @@
   <!-- Top Mode Toggle -->
   <input type="hidden" id="collectionKind" value="standard">
   <div class="top-toggle-bar" role="group" aria-label="Collection Mode">
-    <button type="button" id="kindBtnStandard" class="toggle-pill write-ctrl active" onclick="setCollectionKind('standard')">Payment + Fine</button>
+    <button type="button" id="kindBtnStandard" class="toggle-pill write-ctrl active" onclick="setCollectionKind('standard')">Payment &amp; Fine</button>
     <button type="button" id="kindBtnFineOnly" class="toggle-pill write-ctrl" onclick="setCollectionKind('fine_only')">Fine Only</button>
   </div>
 
   <form id="collectionForm">
-    <!-- Single Searchable Dropdown Box -->
+    <!-- Customer Search Box + Dropdown List (auto-selects when 1 match remains) -->
     <div class="form-group">
-      <label for="personLoanSearch">Select Person</label>
-      <div class="combo-wrap">
-        <div class="person-select-wrap">
-          <input
-            type="text"
-            id="personLoanSearch"
-            placeholder="Tap or type person name..."
-            autocomplete="off"
-            required
-          >
-          <div id="personDropdownMenu" class="person-dropdown-menu" role="listbox" aria-label="Active loans list"></div>
-        </div>
-        <button type="button" class="action-sub-btn" onclick="clearPersonSelection()" title="Clear selection">&times;</button>
+      <div class="label-with-meta">
+        <label for="personLoanSelect">Select Customer</label>
+        <span id="customerScoreBadge" class="customer-score-badge"></span>
       </div>
+      <div class="combo-wrap">
+        <input
+          type="text"
+          id="personSearchInput"
+          autocomplete="off"
+          placeholder="Search customer name, nickname, or Loan ID..."
+        >
+        <button type="button" class="action-sub-btn" onclick="clearPersonSelection()" title="Clear search">&times;</button>
+      </div>
+      <select id="personLoanSelect" required>
+        <option value="">-- Loading Customers... --</option>
+      </select>
     </div>
 
     <!-- Collapsible Details: Due date on left, toggle arrow on right -->
@@ -692,8 +658,8 @@
         <span class="helper-summary-chevron" id="detailsArrow">&#9656;</span>
       </summary>
       <div class="helper-body">
-        <!-- Row 1: Customer Name | Nickname | Loan ID -->
-        <div class="grid-3-col">
+        <!-- Row 1: Customer Name | Nickname -->
+        <div class="grid-2-col">
           <div class="mini-field">
             <label for="customerName">Customer Name</label>
             <input type="text" id="customerName" readonly placeholder="-">
@@ -702,17 +668,13 @@
             <label for="customerNickname">Nickname</label>
             <input type="text" id="customerNickname" readonly placeholder="-">
           </div>
+        </div>
+
+        <!-- Row 2: Loan ID | Loan Date -->
+        <div class="grid-2-col">
           <div class="mini-field">
             <label for="loanIdDisplay">Loan ID</label>
             <input type="text" id="loanIdDisplay" readonly placeholder="-">
-          </div>
-        </div>
-
-        <!-- Row 2: Loan Amount | Loan Date -->
-        <div class="grid-2-col">
-          <div class="mini-field">
-            <label for="loanAmount">Loan Amount</label>
-            <input type="text" id="loanAmount" readonly placeholder="-">
           </div>
           <div class="mini-field">
             <label for="loanDateDisplay">Loan Date</label>
@@ -731,11 +693,23 @@
             <input type="text" id="guarantorName" readonly placeholder="-">
           </div>
         </div>
+
+        <!-- Row 4: Total Balance | Pending Amt -->
+        <div class="grid-2-col">
+          <div class="mini-field">
+            <label for="totalBalanceDisplay">Total Balance</label>
+            <input type="text" id="totalBalanceDisplay" readonly placeholder="-">
+          </div>
+          <div class="mini-field">
+            <label for="pendingAmtDisplay">Pending Amt</label>
+            <input type="text" id="pendingAmtDisplay" readonly placeholder="-">
+          </div>
+        </div>
       </div>
     </details>
 
-    <!-- Instalment Amount -->
-    <div class="form-group">
+    <!-- Instalment Amount (Hidden in Fine Only mode) -->
+    <div class="form-group" id="instalmentSection">
       <label for="instalmentAmount">Instalment Amount</label>
       <div class="input-with-actions">
         <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment">
@@ -743,13 +717,14 @@
         <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0">Clear</button>
       </div>
       <div class="quick-amounts">
-        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(500)">+500</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(1000)">+1000</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addAmount(1500)">+1500</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addAmount(500)">+500</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addAmount(1000)">+1000</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addAmount(1500)">+1500</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addAmount(2000)">+2000</button>
       </div>
     </div>
 
-    <!-- Fine Collected (Shown only when customer has pending fine OR Fine Only mode is active) -->
+    <!-- Fine Collected (Shown when customer has pending fine OR Fine Only mode is active) -->
     <div class="form-group" id="fineCollectionSection" style="display:none;">
       <div class="label-with-meta">
         <label for="fineAmount">Fine Collected (Optional)</label>
@@ -761,20 +736,17 @@
         <button type="button" class="action-sub-btn write-ctrl" onclick="clearFineAmount()" title="Clear fine amount">Clear</button>
       </div>
       <div class="quick-amounts">
-        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(100)">+100</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(200)">+200</button>
-        <button type="button" class="quick-btn write-ctrl" onclick="addFineAmount(400)">+400</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addFineAmount(100)">+100</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addFineAmount(200)">+200</button>
+        <button type="button" tabindex="-1" class="quick-btn write-ctrl" onpointerdown="event.preventDefault()" onclick="addFineAmount(400)">+400</button>
       </div>
     </div>
 
     <!-- Date Received & Payment Mode -->
     <div class="two-col-row">
       <div class="form-group">
-        <label for="displayDate">Date Received</label>
-        <div class="date-container" id="datePickerBox" onclick="openCollectionDatePicker()">
-          <input type="text" id="displayDate" readonly placeholder="Select Date">
-          <input type="date" id="hiddenDateInput">
-        </div>
+        <label for="collectionDate">Date Received</label>
+        <input type="date" id="collectionDate" required>
       </div>
 
       <div class="form-group">
@@ -819,9 +791,39 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
 
   let loansData = [];
-  let optionLabelToLoan = {};
   let peopleIntroByCustId = {};
   let peopleIntroByName = {};
+  let peopleScoreByCustId = {};
+  let peopleScoreByName = {};
+
+  function updateCustomerScoreBadge(loan) {
+    const badge = document.getElementById("customerScoreBadge");
+    if (!badge) return;
+    if (!loan) {
+      badge.textContent = "";
+      badge.className = "customer-score-badge";
+      return;
+    }
+    const cidKey = String(loan.custId || "").trim().toLowerCase();
+    const bNameKey = String(loan.borrowerName || "").trim().toLowerCase();
+    const cachedMeta = (cidKey && peopleScoreByCustId[cidKey]) || (bNameKey && peopleScoreByName[bNameKey]) || null;
+    const rawScore = (loan.score !== undefined && loan.score !== null && loan.score !== "")
+      ? Number(loan.score)
+      : (cachedMeta ? cachedMeta.score : null);
+    const rawRank = String(loan.rank || (cachedMeta ? cachedMeta.rank : "") || "").trim().toUpperCase();
+
+    if ((rawScore === null || isNaN(rawScore)) && !rawRank) {
+      badge.textContent = "";
+      badge.className = "customer-score-badge";
+      return;
+    }
+
+    const r = rawRank || (rawScore >= 80 ? "A" : rawScore >= 60 ? "B" : rawScore >= 40 ? "C" : "D");
+    const rankCls = r === "A" ? "rank-a" : r === "B" ? "rank-b" : r === "C" ? "rank-c" : "rank-d";
+    const scorePart = (rawScore !== null && !isNaN(rawScore)) ? ` • ${rawScore}` : "";
+    badge.textContent = `Rank ${r}${scorePart}`;
+    badge.className = `customer-score-badge visible ${rankCls}`;
+  }
 
   function updateDetailsArrow() {
     const det = document.getElementById("loanHelperDetails");
@@ -829,7 +831,6 @@
     if (det && arr) arr.innerHTML = det.open ? "&#9662;" : "&#9656;";
   }
 
-  let rawDateValue = "";
   let baseInstalment = 0;
   let currentPendingFine = 0;
   let selectedLoanId = "";
@@ -922,9 +923,13 @@
     document.getElementById("kindBtnStandard").classList.toggle("active", !isFineOnly);
     document.getElementById("kindBtnFineOnly").classList.toggle("active", isFineOnly);
 
+    const instSection = document.getElementById("instalmentSection");
     const instInput = document.getElementById("instalmentAmount");
     const fineInput = document.getElementById("fineAmount");
+    const searchInput = document.getElementById("personSearchInput");
+
     if (isFineOnly) {
+      if (instSection) instSection.style.display = "none";
       instInput.value = 0;
       instInput.readOnly = true;
       setInputAutoMuted(instInput, true);
@@ -934,8 +939,9 @@
       }
       updateFineSectionVisibility();
       updateSubmitButtonLabel();
-      if (fineInput) fineInput.focus();
+      if (searchInput) searchInput.focus();
     } else {
+      if (instSection) instSection.style.display = "block";
       instInput.readOnly = false;
       if ((parseFloat(instInput.value) || 0) === 0 && baseInstalment > 0) {
         instInput.value = baseInstalment;
@@ -957,17 +963,10 @@
     });
     const instInput = document.getElementById("instalmentAmount");
     const fineInput = document.getElementById("fineAmount");
-    const hiddenDate = document.getElementById("hiddenDateInput");
+    const colDateInput = document.getElementById("collectionDate");
     if (instInput) instInput.readOnly = isPartnerReadOnly;
     if (fineInput) fineInput.readOnly = isPartnerReadOnly;
-    if (hiddenDate) hiddenDate.disabled = isPartnerReadOnly;
-  }
-
-  function openCollectionDatePicker() {
-    if (isPartnerReadOnly) return;
-    const picker = document.getElementById('hiddenDateInput');
-    if (picker.showPicker) picker.showPicker();
-    else picker.click();
+    if (colDateInput) colDateInput.readOnly = isPartnerReadOnly;
   }
 
   function renderLoggedInUser() {
@@ -992,11 +991,6 @@
       localStorage.removeItem("npe_cached_loans");
     } catch (_) {}
     window.location.href = "index.html";
-  }
-
-  function formatCurrency(num) {
-    if (num === "" || num === null || isNaN(num)) return "";
-    return Number(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function formatCleanNumber(num) {
@@ -1064,27 +1058,68 @@
     return formatDateDisplay(computedNext);
   }
 
+  function resolveLoanTotalBalance(loan) {
+    if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+    const loanAmt = parseFloat(loan.loanAmt || loan.loanAmount || 0) || 0;
+    const received = parseFloat(loan.totalCollected ?? loan.totalReceived ?? 0) || 0;
+    if (loanAmt > 0) return Math.max(0, Math.round((loanAmt - received) * 100) / 100);
+    return Math.max(0, parseFloat(loan.pendingAmt) || 0);
+  }
+
+  function isLoanDueOrOverdue(loan) {
+    const dueDate = parseDateValue(loan.nextColDate || loan.nextDueDate || loan.nextDue);
+    if (!dueDate) return true;
+    const now = new Date();
+    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return dueDate.getTime() <= todayD.getTime();
+  }
+
+  function resolveLoanPendingAmt(loan) {
+    if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+    const totalBal = resolveLoanTotalBalance(loan);
+    if (totalBal <= 0) return 0;
+    const rawPending = parseFloat(loan.pendingAmt);
+    const hasExplicitOverdueFlag = Boolean(loan.isOverdue || loan.dueNow || (parseFloat(loan.overdueAmt) > 0));
+    if (!isLoanDueOrOverdue(loan) && !hasExplicitOverdueFlag) return 0;
+    if (rawPending > 0) return Math.min(rawPending, totalBal);
+    return 0;
+  }
+
   function getTodayLocalIso() {
     const now = new Date();
     const offset = now.getTimezoneOffset() * 60000;
     return new Date(now - offset).toISOString().split('T')[0];
   }
 
-  const todayIso = getTodayLocalIso();
-  rawDateValue = todayIso;
-  document.getElementById('hiddenDateInput').value = todayIso;
-  document.getElementById('displayDate').value = formatDateDisplay(todayIso);
+  document.getElementById('collectionDate').value = getTodayLocalIso();
 
-  document.getElementById('hiddenDateInput').addEventListener('change', function() {
-    if (isPartnerReadOnly) return;
-    rawDateValue = this.value;
-    document.getElementById('displayDate').value = formatDateDisplay(rawDateValue);
-  });
+  function getSelectedLoanTotalBalanceCap() {
+    const loan = loansData.find(l => l.loanId === selectedLoanId);
+    return loan ? resolveLoanTotalBalance(loan) : Infinity;
+  }
+
+  function clampInstalmentToBalance(inputEl) {
+    if (!inputEl) return;
+    let val = parseFloat(inputEl.value);
+    if (isNaN(val)) return;
+    if (val < 0) val = 0;
+    const cap = getSelectedLoanTotalBalanceCap();
+    if (selectedLoanId && val > cap) {
+      val = cap;
+      const status = document.getElementById('status');
+      if (status) {
+        status.className = "pending-txt";
+        status.innerText = `Instalment capped at Total Balance (₹${formatCleanNumber(cap)}).`;
+      }
+    }
+    inputEl.value = val;
+  }
 
   function addAmount(val) {
     if (isPartnerReadOnly) return;
     const input = document.getElementById('instalmentAmount');
     input.value = (parseFloat(input.value) || 0) + val;
+    clampInstalmentToBalance(input);
     setInputAutoMuted(input, false);
     updateSubmitButtonLabel();
   }
@@ -1093,6 +1128,7 @@
     if (isPartnerReadOnly) return;
     const input = document.getElementById('instalmentAmount');
     input.value = baseInstalment;
+    clampInstalmentToBalance(input);
     setInputAutoMuted(input, baseInstalment > 0);
     updateSubmitButtonLabel();
   }
@@ -1109,18 +1145,18 @@
     currentPendingFine = Math.max(0, Number(fineAmt) || 0);
     const badge = document.getElementById('pendingFineBadge');
     const fillBtn = document.getElementById('fillPendingFineBtn');
-    const searchInput = document.getElementById('personLoanSearch');
+    const selectEl = document.getElementById('personLoanSelect');
 
     if (currentPendingFine > 0) {
       badge.textContent = `Pending Fine: ₹${formatCleanNumber(currentPendingFine)}`;
       badge.classList.add('has-fine');
       fillBtn.textContent = `₹${formatCleanNumber(currentPendingFine)}`;
-      searchInput.classList.add('has-pending-fine');
+      if (selectEl) selectEl.classList.add('has-pending-fine');
     } else {
       badge.textContent = "Pending Fine: ₹0";
       badge.classList.remove('has-fine');
       fillBtn.textContent = "Pending";
-      searchInput.classList.remove('has-pending-fine');
+      if (selectEl) selectEl.classList.remove('has-pending-fine');
     }
     updateFineSectionVisibility();
   }
@@ -1162,15 +1198,17 @@
       document.getElementById('customerName').value = "";
       document.getElementById('customerNickname').value = "";
       document.getElementById('loanIdDisplay').value = "";
-      document.getElementById('loanAmount').value = "";
       document.getElementById('loanDateDisplay').value = "";
       document.getElementById('introducedByDisplay').value = "";
       document.getElementById('guarantorName').value = "";
+      document.getElementById('totalBalanceDisplay').value = "";
+      document.getElementById('pendingAmtDisplay').value = "";
       instInput.value = "";
       fineInput.value = "";
       setInputAutoMuted(instInput, false);
       setInputAutoMuted(fineInput, false);
       baseInstalment = 0;
+      updateCustomerScoreBadge(null);
       updatePendingFineUI(0);
       updateSubmitButtonLabel();
       return;
@@ -1182,7 +1220,6 @@
     document.getElementById('customerName').value = loan.borrowerName || "";
     document.getElementById('customerNickname').value = loan.nickName || "";
     document.getElementById('loanIdDisplay').value = loan.loanId || "";
-    document.getElementById('loanAmount').value = formatCurrency(parseFloat(loan.loanAmt || loan.loanAmount || 0));
     document.getElementById('loanDateDisplay').value = formatDateDisplay(loan.loanDate) || "-";
     const cidKey = String(loan.custId || "").trim().toLowerCase();
     const bNameKey = String(loan.borrowerName || "").trim().toLowerCase();
@@ -1190,106 +1227,22 @@
     document.getElementById('introducedByDisplay').value = resolvedIntro;
     document.getElementById('guarantorName').value = loan.guarantorName || "";
 
-    baseInstalment = parseFloat(loan.pendingAmt || 0);
+    const totalBal = resolveLoanTotalBalance(loan);
+    const pendingAmt = resolveLoanPendingAmt(loan);
+    document.getElementById('totalBalanceDisplay').value = `₹${formatCleanNumber(totalBal)}`;
+    document.getElementById('pendingAmtDisplay').value = pendingAmt > 0 ? `₹${formatCleanNumber(pendingAmt)}` : "-";
+    instInput.max = totalBal > 0 ? String(totalBal) : "0";
+
+    baseInstalment = pendingAmt;
     const isFineOnly = document.getElementById('collectionKind').value === 'fine_only';
     instInput.value = isFineOnly ? 0 : baseInstalment;
     setInputAutoMuted(instInput, !isFineOnly && baseInstalment > 0);
 
+    updateCustomerScoreBadge(loan);
     updatePendingFineUI(loan.pendingFine || 0);
     const autoFine = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
     fineInput.value = autoFine;
     setInputAutoMuted(fineInput, Boolean(autoFine));
-    updateSubmitButtonLabel();
-  }
-
-  function getFilteredLoans(filterText) {
-    const q = String(filterText || '').trim().toLowerCase();
-    return loansData.filter(loan => {
-      if (!q) return true;
-      return String(loan.borrowerName || '').toLowerCase().includes(q)
-        || String(loan.nickName || '').toLowerCase().includes(q)
-        || String(loan.loanId || '').toLowerCase().includes(q)
-        || String(loan.custId || '').toLowerCase().includes(q);
-    });
-  }
-
-  function selectPersonLoanItem(lid, lbl) {
-    const chosen = loansData.find(l => l.loanId === lid);
-    const inp = document.getElementById('personLoanSearch');
-    if (inp) inp.value = lbl;
-    if (chosen) applySelectedLoan(chosen);
-    closePersonDropdown();
-  }
-
-  function openPersonDropdown(filterText) {
-    const menu = document.getElementById('personDropdownMenu');
-    if (!menu) return;
-    const q = String(filterText || '').trim().toLowerCase();
-    const matches = getFilteredLoans(q);
-
-    if (!matches.length) {
-      menu.innerHTML = '<div class="person-dropdown-empty">No matching person found</div>';
-      menu.classList.add('open');
-      return;
-    }
-
-    // Silently auto-populate loan details in the background when 1 match is found,
-    // without overwriting what the user is currently typing or backspacing.
-    if (q && matches.length === 1 && selectedLoanId !== matches[0].loanId) {
-      applySelectedLoan(matches[0]);
-    }
-
-    menu.innerHTML = matches.map((loan, idx) => {
-      const label = buildOptionLabel(loan);
-      const safeLabel = label.replace(/"/g, '&quot;');
-      const hasFine = (Number(loan.pendingFine) || 0) > 0;
-      const isHighlighted = loan.loanId === selectedLoanId || (q && matches.length === 1 && idx === 0);
-      return `<button type="button" class="person-dropdown-item ${hasFine ? 'has-fine' : ''} ${isHighlighted ? 'active' : ''}" data-loan-id="${loan.loanId}" data-label="${safeLabel}">${label}</button>`;
-    }).join('');
-
-    menu.querySelectorAll('.person-dropdown-item').forEach(btn => {
-      btn.addEventListener('pointerdown', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        selectPersonLoanItem(
-          this.getAttribute('data-loan-id'),
-          this.getAttribute('data-label') || ''
-        );
-      });
-    });
-
-    menu.classList.add('open');
-  }
-
-  function closePersonDropdown() {
-    const menu = document.getElementById('personDropdownMenu');
-    if (menu) menu.classList.remove('open');
-  }
-
-  function clearPersonSelection() {
-    const inp = document.getElementById('personLoanSearch');
-    inp.value = "";
-    applySelectedLoan(null);
-    inp.focus();
-    openPersonDropdown("");
-  }
-
-  function clearForm() {
-    document.getElementById('collectionForm').reset();
-    document.getElementById('personLoanSearch').value = "";
-    document.getElementById('paymentMode').value = "";
-    setCollectionKind("standard");
-    const helperDetails = document.getElementById('loanHelperDetails');
-    if (helperDetails) helperDetails.open = false;
-    closePersonDropdown();
-    applySelectedLoan(null);
-
-    const resetIso = getTodayLocalIso();
-    rawDateValue = resetIso;
-    document.getElementById('hiddenDateInput').value = resetIso;
-    document.getElementById('displayDate').value = formatDateDisplay(resetIso);
-    document.getElementById('status').innerText = "";
-    applyPartnerReadOnlyState();
     updateSubmitButtonLabel();
   }
 
@@ -1301,48 +1254,95 @@
     return `${baseName} [${loan.loanId}]${fineSuffix}`;
   }
 
-  function populateLoanDatalist(loans) {
+  function getFilteredLoansWithIndex(query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) {
+      return loansData.map((loan, idx) => ({ item: loan, origIdx: idx }));
+    }
+
+    const startsWith = [];
+    const contains = [];
+
+    loansData.forEach((loan, idx) => {
+      const name = String(loan.borrowerName || "").toLowerCase();
+      const nick = String(loan.nickName || "").toLowerCase();
+      const lid = String(loan.loanId || "").toLowerCase();
+      const cid = String(loan.custId || "").toLowerCase();
+
+      if (name.startsWith(q) || nick.startsWith(q) || lid.startsWith(q) || cid.startsWith(q)) {
+        startsWith.push({ item: loan, origIdx: idx });
+      } else if (name.includes(q) || nick.includes(q) || lid.includes(q) || cid.includes(q)) {
+        contains.push({ item: loan, origIdx: idx });
+      }
+    });
+
+    return startsWith.length >= 2 ? startsWith : startsWith.concat(contains);
+  }
+
+  function populateLoanDropdown(loans, searchQuery) {
     loansData = (loans || []).slice().sort((a, b) =>
       (a.borrowerName || "").localeCompare(b.borrowerName || "")
     );
-    optionLabelToLoan = {};
-    loansData.forEach(loan => {
-      const label = buildOptionLabel(loan);
-      optionLabelToLoan[label] = loan;
-    });
-    const menu = document.getElementById('personDropdownMenu');
-    if (menu && menu.classList.contains('open')) {
-      const curVal = (document.getElementById('personLoanSearch').value || '').trim();
-      openPersonDropdown(curVal);
-    }
+    const selectEl = document.getElementById('personLoanSelect');
+    const q = searchQuery !== undefined ? searchQuery : (document.getElementById('personSearchInput').value || "");
 
-    if (selectedLoanId) {
-      const refreshed = loansData.find(l => l.loanId === selectedLoanId);
-      if (refreshed) applySelectedLoan(refreshed);
+    const filtered = getFilteredLoansWithIndex(q);
+    selectEl.innerHTML = `<option value="">${filtered.length ? "-- Select Customer --" : "-- No matching customer --"}</option>`;
+
+    filtered.forEach(({ item: loan, origIdx }) => {
+      const opt = document.createElement('option');
+      opt.value = origIdx;
+      opt.textContent = buildOptionLabel(loan);
+      if (selectedLoanId && loan.loanId === selectedLoanId) {
+        opt.selected = true;
+      }
+      selectEl.appendChild(opt);
+    });
+
+    // Auto-select customer when search narrows down to 1 match
+    if (q.trim() && filtered.length === 1) {
+      const onlyMatch = filtered[0];
+      selectEl.value = onlyMatch.origIdx;
+      if (selectedLoanId !== onlyMatch.item.loanId) {
+        applySelectedLoan(onlyMatch.item);
+      }
+    } else if (!q.trim() && !selectedLoanId) {
+      selectEl.value = "";
+    } else if (selectedLoanId) {
+      const stillInFiltered = filtered.some(f => f.item.loanId === selectedLoanId);
+      const refreshed = stillInFiltered ? loansData.find(l => l.loanId === selectedLoanId) : null;
+      if (refreshed) {
+        selectEl.value = filtered.find(f => f.item.loanId === selectedLoanId).origIdx;
+        applySelectedLoan(refreshed);
+      } else {
+        selectEl.value = "";
+        applySelectedLoan(null);
+      }
     }
   }
 
-  function handlePersonInputChange() {
-    const val = (document.getElementById('personLoanSearch').value || "").trim();
-    if (!val) {
-      applySelectedLoan(null);
-      openPersonDropdown("");
-      return;
-    }
-    if (optionLabelToLoan[val]) {
-      applySelectedLoan(optionLabelToLoan[val]);
-      openPersonDropdown(val);
-      return;
-    }
-    const matches = getFilteredLoans(val);
-    if (matches.length === 1) {
-      if (selectedLoanId !== matches[0].loanId) {
-        applySelectedLoan(matches[0]);
-      }
-    } else if (selectedLoanId) {
-      applySelectedLoan(null);
-    }
-    openPersonDropdown(val);
+  function clearPersonSelection() {
+    const inp = document.getElementById('personSearchInput');
+    inp.value = "";
+    applySelectedLoan(null);
+    populateLoanDropdown(loansData, "");
+    inp.focus();
+  }
+
+  function clearForm() {
+    document.getElementById('collectionForm').reset();
+    document.getElementById('personSearchInput').value = "";
+    document.getElementById('paymentMode').value = "";
+    setCollectionKind("standard");
+    const helperDetails = document.getElementById('loanHelperDetails');
+    if (helperDetails) helperDetails.open = false;
+    applySelectedLoan(null);
+    populateLoanDropdown(loansData, "");
+
+    document.getElementById('collectionDate').value = getTodayLocalIso();
+    document.getElementById('status').innerText = "";
+    applyPartnerReadOnlyState();
+    updateSubmitButtonLabel();
   }
 
   function buildWaUrl(mobile, message) {
@@ -1650,6 +1650,7 @@
     const instInput = document.getElementById('instalmentAmount');
     const fineInput = document.getElementById('fineAmount');
     instInput.addEventListener('input', () => {
+      clampInstalmentToBalance(instInput);
       setInputAutoMuted(instInput, false);
       updateSubmitButtonLabel();
     });
@@ -1659,47 +1660,29 @@
       updateSubmitButtonLabel();
     });
 
-    const searchInp = document.getElementById('personLoanSearch');
-    searchInp.addEventListener('focus', () => {
-      if (selectedLoanId && searchInp.value) {
-        try { searchInp.select(); } catch (_) {}
-      }
-      openPersonDropdown(selectedLoanId && optionLabelToLoan[searchInp.value.trim()] ? "" : searchInp.value);
+    const searchInp = document.getElementById('personSearchInput');
+    const selectEl = document.getElementById('personLoanSelect');
+
+    searchInp.addEventListener('input', function () {
+      selectedLoanId = "";
+      selectEl.value = "";
+      applySelectedLoan(null);
+      populateLoanDropdown(loansData, this.value);
     });
-    searchInp.addEventListener('click', () => {
-      openPersonDropdown(selectedLoanId && optionLabelToLoan[searchInp.value.trim()] ? "" : searchInp.value);
-    });
-    searchInp.addEventListener('input', handlePersonInputChange);
-    searchInp.addEventListener('change', handlePersonInputChange);
-    searchInp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const matches = getFilteredLoans(searchInp.value);
-        if (matches.length === 1) {
-          e.preventDefault();
-          selectPersonLoanItem(matches[0].loanId, buildOptionLabel(matches[0]));
-        }
-      } else if (e.key === 'Escape') {
-        closePersonDropdown();
-      }
-    });
-    document.addEventListener('click', (evt) => {
-      const wrap = document.querySelector('.person-select-wrap');
-      const clrBtn = document.querySelector('.combo-wrap .action-sub-btn');
-      if (wrap && !wrap.contains(evt.target) && (!clrBtn || !clrBtn.contains(evt.target))) {
-        if (selectedLoanId) {
-          const chosen = loansData.find(l => l.loanId === selectedLoanId);
-          if (chosen && searchInp.value.trim() !== buildOptionLabel(chosen)) {
-            searchInp.value = buildOptionLabel(chosen);
-          }
-        }
-        closePersonDropdown();
+
+    selectEl.addEventListener('change', function () {
+      const idx = this.value;
+      if (idx !== "" && loansData[idx]) {
+        applySelectedLoan(loansData[idx]);
+      } else {
+        applySelectedLoan(null);
       }
     });
 
     const cachedLoans = localStorage.getItem('npe_cached_loans');
     if (cachedLoans) {
       try {
-        populateLoanDatalist(JSON.parse(cachedLoans));
+        populateLoanDropdown(JSON.parse(cachedLoans), "");
       } catch (e) {
         console.warn("Cache parse error", e);
       }
@@ -1708,11 +1691,25 @@
     function hydratePeopleIntroMap(peopleArr) {
       peopleIntroByCustId = {};
       peopleIntroByName = {};
+      peopleScoreByCustId = {};
+      peopleScoreByName = {};
       (peopleArr || []).forEach(p => {
+        const pidKey = p.personId ? String(p.personId).trim().toLowerCase() : "";
+        const nmKey = p.name ? String(p.name).trim().toLowerCase() : "";
         const intro = String(p.defaultGuarantor || "").trim();
-        if (!intro) return;
-        if (p.personId) peopleIntroByCustId[String(p.personId).trim().toLowerCase()] = intro;
-        if (p.name) peopleIntroByName[String(p.name).trim().toLowerCase()] = intro;
+        if (intro) {
+          if (pidKey) peopleIntroByCustId[pidKey] = intro;
+          if (nmKey) peopleIntroByName[nmKey] = intro;
+        }
+        const hasSc = (p.score !== undefined && p.score !== null && p.score !== "") || Boolean(p.rank);
+        if (hasSc) {
+          const meta = {
+            score: (p.score !== undefined && p.score !== null && p.score !== "") ? Number(p.score) : null,
+            rank: String(p.rank || "").trim().toUpperCase()
+          };
+          if (pidKey) peopleScoreByCustId[pidKey] = meta;
+          if (nmKey) peopleScoreByName[nmKey] = meta;
+        }
       });
       if (selectedLoanId) {
         const cur = loansData.find(l => l.loanId === selectedLoanId);
@@ -1740,10 +1737,17 @@
       .then(response => {
         if (response && response.loans) {
           localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
-          populateLoanDatalist(response.loans);
+          populateLoanDropdown(response.loans);
+        } else if (!cachedLoans) {
+          selectEl.innerHTML = '<option value="">-- Failed to load --</option>';
         }
       })
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        if (!cachedLoans) {
+          selectEl.innerHTML = '<option value="">-- Connection error --</option>';
+        }
+      });
 
     syncTodayReceiptsFromSheet();
   });
@@ -1759,13 +1763,14 @@
       return;
     }
 
-    if (!selectedLoanId) {
-      handlePersonInputChange();
+    const selectEl = document.getElementById('personLoanSelect');
+    if (!selectedLoanId && selectEl && selectEl.value !== "" && loansData[selectEl.value]) {
+      applySelectedLoan(loansData[selectEl.value]);
     }
     const loanIdx = loansData.findIndex(l => l.loanId === selectedLoanId);
     if (loanIdx === -1) {
       status.className = "error";
-      status.innerText = "Please select a valid person from the list.";
+      status.innerText = "Please select a valid customer from the list.";
       return;
     }
 
@@ -1774,6 +1779,7 @@
     const rawInstalmentVal = parseFloat(document.getElementById('instalmentAmount').value) || 0;
     const rawFineVal = Math.max(0, parseFloat(document.getElementById('fineAmount').value) || 0);
     const chosenMode = document.getElementById('paymentMode').value;
+    const colDateVal = document.getElementById('collectionDate').value || getTodayLocalIso();
 
     if (!chosenMode) {
       status.className = "error";
@@ -1785,6 +1791,12 @@
     if (isFineOnlySubmit && rawFineVal <= 0) {
       status.className = "error";
       status.innerText = "Enter a fine amount greater than 0 for Fine Only.";
+      return;
+    }
+    const totalBalanceCap = resolveLoanTotalBalance(selectedLoan);
+    if (rawInstalmentVal > totalBalanceCap) {
+      status.className = "error";
+      status.innerText = `Instalment amount cannot exceed Total Balance (₹${formatCleanNumber(totalBalanceCap)}).`;
       return;
     }
     if (rawInstalmentVal <= 0 && rawFineVal <= 0) {
@@ -1809,7 +1821,7 @@
 
     const payload = {
       txnId: txnId,
-      cltnDate: rawDateValue,
+      cltnDate: colDateVal,
       amtRcvd: rawInstalmentVal,
       finePaid: rawFineVal,
       paymentMode: chosenMode,
@@ -1844,7 +1856,7 @@
 
       loansData[loanIdx].totalCollected = updatedTotal;
       loansData[loanIdx].pendingFine = updatedPendingFine;
-      populateLoanDatalist(loansData);
+      populateLoanDropdown(loansData);
 
       const receiptItem = {
         id: confirmedTxnId || (confirmedRow ? `row_${confirmedRow}_${selectedLoan.loanId}_${rawInstalmentVal}` : ""),
