@@ -323,6 +323,24 @@
       border-radius: 6px;
     }
 
+    .week-select-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--accent);
+      background-color: rgba(0, 188, 212, 0.14);
+      border: 1px solid rgba(0, 188, 212, 0.35);
+      border-radius: 6px;
+      padding: 2px 6px;
+      width: auto;
+      max-width: 165px;
+      cursor: pointer;
+    }
+
+    .week-select-badge:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     .split-boxes {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -504,16 +522,71 @@
       <a href="SBS.html" class="sub-nav-link admin-only-ctrl">P&amp;L / BS</a>
     </div>
 
-    <div class="sync-strip admin-only-ctrl">
-      <span id="syncMeta">Starway Daybook</span>
-      <button type="button" class="sync-btn" id="syncBtn" onclick="syncDatabase()">Sync</button>
+    <div class="ro-banner" id="roBanner">Read-only for Partner.</div>
+
+    <div id="publicDashboardView">
+      <div class="period-card">
+        <div class="period-card-head">
+          <span>Today</span>
+          <span class="period-badge" id="todayBadge">Date</span>
+        </div>
+        <div class="split-boxes">
+          <div class="box-in">
+            <div class="box-title-in">Collection</div>
+            <div class="box-amt" id="colToday">₹0</div>
+            <div class="box-meta" id="colTodaySub">Cash ₹0 • UPI ₹0</div>
+          </div>
+          <div class="box-out">
+            <div class="box-title-out">Loans Given</div>
+            <div class="box-amt" id="loanToday">₹0</div>
+            <div class="box-meta" id="loanTodaySub">Gross ₹0 • Cash ₹0 • UPI Net ₹0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="period-card">
+        <div class="period-card-head">
+          <span>This Week</span>
+          <select id="weekFilter" class="week-select-badge" aria-label="Select Week"></select>
+        </div>
+        <div class="split-boxes">
+          <div class="box-in">
+            <div class="box-title-in">Collection</div>
+            <div class="box-amt" id="colWeek">₹0</div>
+            <div class="box-meta" id="colWeekSub">0 receipts</div>
+          </div>
+          <div class="box-out">
+            <div class="box-title-out">Loans Given</div>
+            <div class="box-amt" id="loanWeek">₹0</div>
+            <div class="box-meta" id="loanWeekSub">0 loans • Gross ₹0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="period-card">
+        <div class="period-card-head">
+          <span>This Month</span>
+          <span class="period-badge" id="monthBadge">Month</span>
+        </div>
+        <div class="split-boxes">
+          <div class="box-in">
+            <div class="box-title-in">Collection</div>
+            <div class="box-amt" id="colMonth">₹0</div>
+            <div class="box-meta" id="colMonthSub">0 receipts</div>
+          </div>
+          <div class="box-out">
+            <div class="box-title-out">Loans Given</div>
+            <div class="box-amt" id="loanMonth">₹0</div>
+            <div class="box-meta" id="loanMonthSub">0 loans • Gross ₹0</div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="ro-banner" id="roBanner">Read-only for Partner.</div>
     <div class="section-box" id="unlockBox">
       <div class="section-title">Security PIN Unlock</div>
-      <div class="form-group">
-        <label for="unlockStepPin">Enter Security PIN to View</label>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="unlockStepPin">Enter Security PIN for Cash &amp; Balances</label>
         <div style="display:flex; gap:8px;">
           <input type="password" id="unlockStepPin" inputmode="numeric" placeholder="Enter Security PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockStepUpView();}">
           <button type="button" class="btn-sm" id="unlockStepBtn" onclick="unlockStepUpView()">Unlock</button>
@@ -522,92 +595,38 @@
     </div>
 
     <div id="protectedView">
-    <div class="two-col-row">
-      <div class="form-group">
-        <label for="asOfDate">As-Of Date</label>
-        <input type="date" id="asOfDate">
+      <div class="liq-box">
+        <span class="liq-label">Closing Cash in Hand</span>
+        <span class="liq-val" id="closingCash">-₹2,65,732</span>
       </div>
-      <div class="form-group">
-        <label for="fyFilter">Financial Year</label>
-        <select id="fyFilter">
-          <option value="ALL" selected>All Time</option>
-          <option value="FY_2025_26">FY 2025-26</option>
-          <option value="FY_2026_27">FY 2026-27</option>
-          <option value="FY_2027_28">FY 2027-28</option>
-        </select>
+      <div class="liq-box">
+        <span class="liq-label">Closing Bank / UPI</span>
+        <span class="liq-val" id="closingBank">₹4,26,350</span>
       </div>
-    </div>
+      <div class="liq-box">
+        <span class="liq-label">Total Net Balance</span>
+        <span class="liq-val" id="totalLiquidity">₹1,60,618</span>
+      </div>
 
-    <div class="period-card">
-      <div class="period-card-head">
-        <span>Today</span>
-        <span class="period-badge" id="todayBadge">Date</span>
+      <div class="form-group" style="margin-top:10px; margin-bottom:8px;">
+        <label for="monthFilter">Month (Updates Week List &amp; Monthly View)</label>
+        <input type="month" id="monthFilter">
       </div>
-      <div class="split-boxes">
-        <div class="box-in">
-          <div class="box-title-in">Collection</div>
-          <div class="box-amt" id="colToday">₹0</div>
-          <div class="box-meta" id="colTodaySub">Cash ₹0 • UPI ₹0</div>
+      <div class="two-col-row" style="margin-bottom:0;">
+        <div class="form-group">
+          <label for="asOfDate">As-Of Date</label>
+          <input type="date" id="asOfDate">
         </div>
-        <div class="box-out">
-          <div class="box-title-out">Loans Given</div>
-          <div class="box-amt" id="loanToday">₹0</div>
-          <div class="box-meta" id="loanTodaySub">Gross ₹0 • Cash ₹0 • UPI Net ₹0</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="period-card">
-      <div class="period-card-head">
-        <span>This Week</span>
-        <span class="period-badge" id="weekBadge">Mon–Sun</span>
-      </div>
-      <div class="split-boxes">
-        <div class="box-in">
-          <div class="box-title-in">Collection</div>
-          <div class="box-amt" id="colWeek">₹0</div>
-          <div class="box-meta" id="colWeekSub">0 receipts</div>
-        </div>
-        <div class="box-out">
-          <div class="box-title-out">Loans Given</div>
-          <div class="box-amt" id="loanWeek">₹0</div>
-          <div class="box-meta" id="loanWeekSub">0 loans • Gross ₹0</div>
+        <div class="form-group">
+          <label for="fyFilter">Financial Year</label>
+          <select id="fyFilter">
+            <option value="ALL" selected>All Time</option>
+            <option value="FY_2025_26">FY 2025-26</option>
+            <option value="FY_2026_27">FY 2026-27</option>
+            <option value="FY_2027_28">FY 2027-28</option>
+          </select>
         </div>
       </div>
-    </div>
-
-    <div class="period-card">
-      <div class="period-card-head">
-        <span>This Month</span>
-        <span class="period-badge" id="monthBadge">Month</span>
-      </div>
-      <div class="split-boxes">
-        <div class="box-in">
-          <div class="box-title-in">Collection</div>
-          <div class="box-amt" id="colMonth">₹0</div>
-          <div class="box-meta" id="colMonthSub">0 receipts</div>
-        </div>
-        <div class="box-out">
-          <div class="box-title-out">Loans Given</div>
-          <div class="box-amt" id="loanMonth">₹0</div>
-          <div class="box-meta" id="loanMonthSub">0 loans • Gross ₹0</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="liq-box">
-      <span class="liq-label">Closing Cash in Hand</span>
-      <span class="liq-val" id="closingCash">-₹2,65,732</span>
-    </div>
-    <div class="liq-box">
-      <span class="liq-label">Closing Bank / UPI</span>
-      <span class="liq-val" id="closingBank">₹4,26,350</span>
-    </div>
-    <div class="liq-box">
-      <span class="liq-label">Total Net Balance</span>
-      <span class="liq-val" id="totalLiquidity">₹1,60,618</span>
-    </div>
-
     </div>
     <div class="status-msg" id="statusMsg"></div>
   </div>
@@ -749,8 +768,7 @@
     const user = readStarwaySession_();
     const banner = document.getElementById("welcomeBanner");
     if (!user || (!user.username && !user.user && !user.name && !user.displayName && !user.role)) {
-      if (banner) banner.textContent = "Sign in on Starway Menu to sync live data";
-      document.querySelectorAll(".admin-only-ctrl").forEach(function(el) { el.style.display = "none"; });
+      if (banner) banner.textContent = "Dashboard Preview (Public View)";
       return null;
     }
 
@@ -770,11 +788,6 @@
 
     if (!isAdmin) {
       document.querySelectorAll(".admin-only-ctrl").forEach(function(el) { el.style.display = "none"; });
-      const pageFile = (window.location.pathname.split("/").pop() || "").toLowerCase();
-      if (pageFile === "dbd.html" || pageFile === "sbs.html") {
-        window.location.replace("DBE.html");
-        return null;
-      }
     } else {
       document.querySelectorAll(".admin-only-ctrl").forEach(function(el) { el.style.display = ""; });
     }
@@ -850,26 +863,105 @@
     return Math.max(0, Math.round((bankOut - cashIn) * 100) / 100);
   }
 
-  function getPeriodBounds(asOfStr) {
-    const base = new Date(asOfStr + "T00:00:00");
-    const dayOfWeek = base.getDay();
-    const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
-    const weekStart = new Date(base);
-    weekStart.setDate(base.getDate() + diffToMon);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 6);
+  function fmtShortMonthDay(isoStr) {
+    const dt = new Date(isoStr + "T00:00:00");
+    if (isNaN(dt.getTime())) return isoStr;
+    const mon = dt.toLocaleDateString("en-US", { month: "short" });
+    return mon + " " + dt.getDate();
+  }
 
-    const monthStart = new Date(base.getFullYear(), base.getMonth(), 1);
-    const monthEnd = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+  function buildClampedMonthWeeks(ymStr) {
+    const parts = (ymStr || "").split("-");
+    const now = new Date();
+    const y = Number(parts[0]) || now.getFullYear();
+    const m = (Number(parts[1]) || (now.getMonth() + 1)) - 1;
+    const firstDay = new Date(y, m, 1);
+    const lastDay = new Date(y, m + 1, 0);
+    const monthStartIso = toISODate(firstDay);
+    const monthEndIso = toISODate(lastDay);
+
+    const weeks = [];
+    let cursor = new Date(firstDay);
+    while (cursor <= lastDay) {
+      const startIso = toISODate(cursor);
+      const dow = cursor.getDay();
+      const daysUntilSun = dow === 0 ? 0 : (7 - dow);
+      const endDt = new Date(cursor);
+      endDt.setDate(cursor.getDate() + daysUntilSun);
+      if (endDt > lastDay) endDt.setTime(lastDay.getTime());
+      const endIso = toISODate(endDt);
+      weeks.push({
+        start: startIso,
+        end: endIso,
+        label: fmtShortMonthDay(startIso) + " – " + fmtShortMonthDay(endIso)
+      });
+      cursor = new Date(endDt);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return {
+      ym: y + "-" + String(m + 1).padStart(2, "0"),
+      monthStart: monthStartIso,
+      monthEnd: monthEndIso,
+      monthName: firstDay.toLocaleString("en-IN", { month: "short", year: "numeric" }),
+      weeks: weeks
+    };
+  }
+
+  function syncWeekDropdownForMonth(ymStr, preferredIso) {
+    const weekSel = document.getElementById("weekFilter");
+    const info = buildClampedMonthWeeks(ymStr);
+    if (!weekSel) return info.weeks[0] || { start: info.monthStart, end: info.monthEnd, label: "" };
+
+    const prevVal = weekSel.value;
+    weekSel.innerHTML = "";
+    let selectedIdx = 0;
+
+    info.weeks.forEach(function(w, idx) {
+      const val = w.start + "|" + w.end;
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = w.label;
+      weekSel.appendChild(opt);
+      if (preferredIso && preferredIso >= w.start && preferredIso <= w.end) {
+        selectedIdx = idx;
+      } else if (!preferredIso && prevVal === val) {
+        selectedIdx = idx;
+      }
+    });
+
+    if (info.weeks[selectedIdx]) {
+      weekSel.selectedIndex = selectedIdx;
+      return info.weeks[selectedIdx];
+    }
+    return { start: info.monthStart, end: info.monthEnd, label: "" };
+  }
+
+  function getPeriodBounds(asOfStr, ymStr) {
+    const base = new Date(asOfStr + "T00:00:00");
+    const activeYm = ymStr || toISODate(base).slice(0, 7);
+    const monthInfo = buildClampedMonthWeeks(activeYm);
+    const weekSel = document.getElementById("weekFilter");
+    let chosenWeek = null;
+
+    if (weekSel && weekSel.value) {
+      const parts = weekSel.value.split("|");
+      if (parts.length === 2 && parts[0].slice(0, 7) === activeYm) {
+        chosenWeek = { start: parts[0], end: parts[1] };
+      }
+    }
+    if (!chosenWeek) {
+      const anchorIso = (toISODate(base).slice(0, 7) === activeYm) ? toISODate(base) : monthInfo.monthStart;
+      chosenWeek = syncWeekDropdownForMonth(activeYm, anchorIso);
+    }
 
     return {
       asOf: toISODate(base),
       todayLabel: base.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
-      weekStart: toISODate(weekStart),
-      weekEnd: toISODate(weekEnd),
-      monthStart: toISODate(monthStart),
-      monthEnd: toISODate(monthEnd),
-      monthName: base.toLocaleString("en-IN", { month: "short", year: "numeric" })
+      weekStart: chosenWeek.start,
+      weekEnd: chosenWeek.end,
+      monthStart: monthInfo.monthStart,
+      monthEnd: monthInfo.monthEnd,
+      monthName: monthInfo.monthName
     };
   }
 
@@ -1048,14 +1140,12 @@
 
   async function unlockStepUpView() {
     const session = readStarwaySession_();
-    if (!session) {
-      setStatusText("Please sign in first.", true);
-      return;
-    }
-    const role = String(session.role || "").trim().toLowerCase();
-    if (role !== "admin" && role !== "administrator") {
-      setStatusText("Admin access required.", true);
-      return;
+    if (session) {
+      const role = String(session.role || "").trim().toLowerCase();
+      if (role !== "admin" && role !== "administrator") {
+        setStatusText("Admin access required.", true);
+        return;
+      }
     }
 
     const pinInp = document.getElementById("unlockStepPin");
@@ -1070,8 +1160,8 @@
     setStatusText("Verifying Security PIN...", false);
 
     try {
-      const u = encodeURIComponent(session.username || session.user || "");
-      const p = encodeURIComponent(session.pin || session.authPin || "");
+      const u = encodeURIComponent((session && (session.username || session.user)) || "");
+      const p = encodeURIComponent((session && (session.pin || session.authPin)) || "");
       const dp = encodeURIComponent(pin);
       const url = `${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}&deletePin=${dp}`;
       const res = await fetch(url);
@@ -1131,11 +1221,12 @@
 
   function refreshPage() {
     const asOfStr = document.getElementById("asOfDate").value || toISODate(new Date());
+    const monthInp = document.getElementById("monthFilter");
+    const ymStr = (monthInp && monthInp.value) ? monthInp.value : asOfStr.slice(0, 7);
     const fySel = document.getElementById("fyFilter");
     const fy = getFinancialYearBounds(fySel ? fySel.value : "ALL", asOfStr);
-    const p = getPeriodBounds(asOfStr);
+    const p = getPeriodBounds(asOfStr, ymStr);
     document.getElementById("todayBadge").textContent = p.todayLabel;
-    document.getElementById("weekBadge").textContent = p.weekStart.slice(5) + " – " + p.weekEnd.slice(5);
     document.getElementById("monthBadge").textContent = p.monthName;
 
     let colToday = 0, colTodayCash = 0, colTodayUpi = 0, colWeek = 0, colWeekCnt = 0, colMonth = 0, colMonthCnt = 0;
@@ -1192,10 +1283,36 @@
 
   window.addEventListener("DOMContentLoaded", async function() {
     enforceStarwayAuth();
-    document.getElementById("asOfDate").value = toISODate(new Date());
-    document.getElementById("asOfDate").addEventListener("change", refreshPage);
+    const todayIso = toISODate(new Date());
+    const asOfInp = document.getElementById("asOfDate");
+    const monthInp = document.getElementById("monthFilter");
+    const weekSel = document.getElementById("weekFilter");
     const fySel = document.getElementById("fyFilter");
+
+    asOfInp.value = todayIso;
+    if (monthInp) monthInp.value = todayIso.slice(0, 7);
+    syncWeekDropdownForMonth(todayIso.slice(0, 7), todayIso);
+
+    asOfInp.addEventListener("change", function() {
+      const val = asOfInp.value || toISODate(new Date());
+      if (monthInp) monthInp.value = val.slice(0, 7);
+      syncWeekDropdownForMonth(val.slice(0, 7), val);
+      refreshPage();
+    });
+
+    if (monthInp) {
+      monthInp.addEventListener("change", function() {
+        const ym = monthInp.value || (asOfInp.value || toISODate(new Date())).slice(0, 7);
+        const curAsOf = asOfInp.value || toISODate(new Date());
+        const preferred = (curAsOf.slice(0, 7) === ym) ? curAsOf : (ym + "-01");
+        syncWeekDropdownForMonth(ym, preferred);
+        refreshPage();
+      });
+    }
+
+    if (weekSel) weekSel.addEventListener("change", refreshPage);
     if (fySel) fySel.addEventListener("change", refreshPage);
+
     refreshPage();
     await fetchLiveDaybook();
     refreshPage();
