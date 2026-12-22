@@ -233,6 +233,29 @@
       font-family: inherit;
     }
 
+    input[type="date"] {
+      color-scheme: dark;
+      position: relative;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 16px 16px;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      margin: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
     select:focus, input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
@@ -566,6 +589,22 @@
         <button type="button" class="sync-btn" id="unlockPrevBtn" onclick="unlockPreviousEntries()">Unlock</button>
       </div>
       <div id="prevLockError" style="font-size: 11.5px; color: #fb7185; font-weight: 700; margin-top: 6px; display: none;"></div>
+
+      <div id="prevFilterRow" class="two-col-row" style="margin-top: 10px; display: none;">
+        <div class="form-group">
+          <select id="prevFilterType" onchange="renderTable()" aria-label="Filter previous entries by Type">
+            <option value="ALL">All Types</option>
+            <option value="Expense">Expenses</option>
+            <option value="Loan Given">Loans Given</option>
+            <option value="Instalment Collection">Collections</option>
+            <option value="Capital">Capital</option>
+            <option value="Contra">Contra</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <input type="text" id="prevFilterSearch" placeholder="Search..." oninput="renderTable()">
+        </div>
+      </div>
 
       <div class="ledger-list" id="previousLedgerBody" style="margin-top: 10px; display: none;"></div>
     </details>
@@ -1089,10 +1128,10 @@
 
     const reversed = filtered.slice().reverse();
     const recent = reversed.slice(0, 20);
-    const previous = reversed.slice(20, 70);
+    const previous = reversed.slice(20);
 
     const pillEl = document.getElementById("rowCountPill");
-    if (pillEl) pillEl.textContent = recent.length + " / " + filtered.length;
+    if (pillEl) pillEl.textContent = recent.length + " / 20";
 
     const listEl = document.getElementById("ledgerBody");
     if (listEl) {
@@ -1104,21 +1143,42 @@
     }
 
     const prevPill = document.getElementById("prevCountPill");
+    const prevFilterRow = document.getElementById("prevFilterRow");
     const prevList = document.getElementById("previousLedgerBody");
-    const totalPrevCount = Math.max(0, filtered.length - 20);
     if (prevPill) {
-      prevPill.textContent = isPreviousUnlocked ? (totalPrevCount + " older") : "Locked";
+      prevPill.textContent = isPreviousUnlocked ? (previous.length + " older") : "Locked";
     }
-    if (prevList) {
-      if (!isPreviousUnlocked) {
+    if (!isPreviousUnlocked) {
+      if (prevFilterRow) prevFilterRow.style.display = "none";
+      if (prevList) {
         prevList.innerHTML = "";
         prevList.style.display = "none";
-      } else {
+      }
+    } else {
+      if (prevFilterRow) prevFilterRow.style.display = "grid";
+      const prevTypeEl = document.getElementById("prevFilterType");
+      const prevSearchEl = document.getElementById("prevFilterSearch");
+      const prevType = prevTypeEl ? prevTypeEl.value : "ALL";
+      const prevQ = prevSearchEl ? (prevSearchEl.value || "").toLowerCase().trim() : "";
+
+      const filteredPrev = previous.filter(function(item) {
+        if (prevType !== "ALL" && item.type !== prevType) return false;
+        if (prevQ) {
+          const blob = (item.head + " " + item.details + " " + item.ref + " " + item.date).toLowerCase();
+          if (blob.indexOf(prevQ) === -1) return false;
+        }
+        return true;
+      });
+
+      if (prevPill) {
+        prevPill.textContent = filteredPrev.length + " / " + previous.length + " older";
+      }
+      if (prevList) {
         prevList.style.display = "flex";
-        if (!previous.length) {
-          prevList.innerHTML = "<div class=\"ledger-item\"><div class=\"ledger-sub\">No previous entries.</div></div>";
+        if (!filteredPrev.length) {
+          prevList.innerHTML = "<div class=\"ledger-item\"><div class=\"ledger-sub\">No matching previous entries.</div></div>";
         } else {
-          prevList.innerHTML = previous.map(formatEntryRowHtml_).join("");
+          prevList.innerHTML = filteredPrev.map(formatEntryRowHtml_).join("");
         }
       }
     }

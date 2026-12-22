@@ -156,6 +156,28 @@
       box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2);
     }
 
+    input[type="date"] {
+      color-scheme: dark;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) brightness(1.05);
+      opacity: 0.9;
+      cursor: pointer;
+    }
+
+    .grace-preview-box {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(251, 146, 60, 0.1);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      color: #fed7aa;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
     .toggle-row {
       display: flex;
       align-items: center;
@@ -294,7 +316,7 @@
     <div class="form-group">
       <label for="unlockDeletePin">Enter Security PIN to View &amp; Edit Settings</label>
       <div style="display:flex; gap:8px;">
-        <input type="password" id="unlockDeletePin" inputmode="numeric" placeholder="Enter Security PIN">
+        <input type="password" id="unlockDeletePin" inputmode="numeric" placeholder="Enter Security PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockSettings();}">
         <button type="button" class="btn-sm" id="unlockBtn" onclick="unlockSettings()">Unlock</button>
       </div>
     </div>
@@ -307,11 +329,13 @@
       <div class="two-col form-group">
         <div>
           <label for="penaltyGraceDays">Penalty Trigger Day (Days)</label>
-          <input type="number" id="penaltyGraceDays" min="0" max="60" required>
+          <input type="number" id="penaltyGraceDays" min="1" max="60" oninput="updateGracePreview()" required>
+          <div class="field-hint">Fine added on this day past due</div>
         </div>
         <div>
           <label for="penaltyRatePercent">Fine Percentage (%)</label>
           <input type="number" id="penaltyRatePercent" min="0" max="100" step="0.5" required>
+          <div class="field-hint">Late fee rate on overdue dues</div>
         </div>
       </div>
       <div class="two-col form-group">
@@ -335,8 +359,11 @@
         <input type="checkbox" id="post10wCompounding">
       </div>
       <div class="toggle-row">
-        <span>Day-4 WhatsApp Warning</span>
-        <input type="checkbox" id="day4WarningEnabled">
+        <span>Fine Alert Warning (Day Before Fine)</span>
+        <input type="checkbox" id="day4WarningEnabled" onchange="updateGracePreview()">
+      </div>
+      <div class="grace-preview-box" id="gracePreviewBox">
+        Fine Alert triggers on Day 4 (1 day before Day 5 fine).
       </div>
     </div>
 
@@ -461,6 +488,29 @@
     renderExcludedLoans();
   }
 
+  function syncPenaltyConfigCache(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    const normalized = {
+      penaltyGraceDays: Math.max(1, Number(cfg.penaltyGraceDays) || 5),
+      day4WarningEnabled: Boolean(cfg.day4WarningEnabled),
+      penaltyRatePercent: Number(cfg.penaltyRatePercent) || 10
+    };
+    try {
+      localStorage.setItem("starway_penalty_config", JSON.stringify(normalized));
+    } catch (_) {}
+  }
+
+  function updateGracePreview() {
+    const box = document.getElementById("gracePreviewBox");
+    if (!box) return;
+    const triggerDay = Math.max(1, Number(document.getElementById("penaltyGraceDays")?.value) || 5);
+    const warningDay = Math.max(1, triggerDay - 1);
+    const enabled = Boolean(document.getElementById("day4WarningEnabled")?.checked);
+    box.textContent = enabled
+      ? `Fine Alert shows on Day ${warningDay} (fine added on Day ${triggerDay} past due).`
+      : `Fine Alert warning is OFF (fine still triggers on Day ${triggerDay} past due).`;
+  }
+
   async function unlockSettings() {
     const session = getSession();
     if (!session) {
@@ -512,6 +562,12 @@
 
       excludedLoansState = Array.isArray(s.excludedDetails) ? s.excludedDetails.slice() : [];
       renderExcludedLoans();
+      updateGracePreview();
+      syncPenaltyConfigCache({
+        penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
+        day4WarningEnabled: document.getElementById("day4WarningEnabled").checked,
+        penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value)
+      });
 
       document.getElementById("unlockBox").style.display = "none";
       document.getElementById("settingsPanel").classList.add("unlocked");
@@ -576,6 +632,7 @@
         verifiedDeletePin = payload.newDeletePin;
         document.getElementById("newDeletePin").value = "";
       }
+      syncPenaltyConfigCache(payload.settings);
       setStatus("Settings saved and applied immediately!", "ok");
     } catch (err) {
       setStatus("Error saving settings. Please retry.", "err");

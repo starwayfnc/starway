@@ -108,10 +108,48 @@
       fill: none;
     }
 
+    .sw-refresh-btn.spinning svg {
+      animation: swSpin 0.8s linear infinite;
+    }
+
+    .sw-refresh-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    @keyframes swSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px 14px;
+      border-radius: 12px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .loading-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border-subtle);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: swSpin 0.75s linear infinite;
+    }
+
     .mode-switch {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
       background-color: var(--bg-page);
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
@@ -124,15 +162,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 8px 10px;
+      gap: 5px;
+      padding: 8px 6px;
       border: 1px solid transparent;
       border-radius: 9px;
       background: transparent;
       color: var(--text-muted);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
+      white-space: nowrap;
       transition: all 0.16s ease;
     }
 
@@ -145,6 +184,12 @@
       background-color: rgba(251, 191, 36, 0.14);
       color: var(--warn);
       border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .mode-switch-btn.active.fine-tomorrow-mode {
+      background-color: rgba(251, 146, 60, 0.18);
+      color: #fb923c;
+      border-color: rgba(251, 146, 60, 0.55);
     }
 
     .mode-switch-btn.active.reminders-mode {
@@ -347,6 +392,52 @@
     .pill-NEW { background: var(--warn); color: #18181b; }
     .pill-PENALTY { background: rgba(251, 191, 36, 0.2); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.45); }
     .pill-DAY4 { background: #fb923c; color: #18181b; }
+
+    .fine-tomorrow-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background-color: rgba(251, 146, 60, 0.14);
+      border: 1px solid rgba(251, 146, 60, 0.65);
+      color: #fed7aa;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .fine-tomorrow-banner.visible {
+      display: flex;
+    }
+
+    .fine-tomorrow-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 146, 60, 0.7);
+      background-color: #fb923c;
+      color: #18181b;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .fine-tomorrow-btn:hover {
+      background-color: #fdba74;
+    }
+
+    .wa-row.FINE_TOMORROW {
+      background-color: rgba(251, 146, 60, 0.14);
+      border: 1.5px solid #fb923c;
+      color: #ffedd5;
+    }
+
+    .wa-row.FINE_TOMORROW .row-sub {
+      color: #fed7aa;
+    }
     .pill-TODAY { background: var(--accent); color: #0b1320; }
     .pill-TOMORROW { background: #eab308; color: #18181b; }
     .pill-OVERDUE { background: var(--danger); color: #ffffff; }
@@ -528,7 +619,7 @@
     <h2>WhatsApp Reminders</h2>
 
     <div class="header-right">
-      <button type="button" class="sw-refresh-btn" onclick="fetchWaList(true)" title="Refresh" aria-label="Refresh">
+      <button type="button" id="refreshBtn" class="sw-refresh-btn" onclick="fetchWaList(true)" title="Refresh" aria-label="Refresh">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
           <polyline points="21 3 21 9 15 9"></polyline>
@@ -537,9 +628,13 @@
     </div>
   </div>
 
-  <!-- Primary View Toggle: Defaults to Due Penalty (newly added penalties first) -->
-  <div class="mode-switch" role="tablist" aria-label="Switch between Penalties and Reminders">
-    <button type="button" id="btnModePenalty" class="mode-switch-btn active penalty-mode" onclick="setActiveView('PENALTY')">
+  <!-- Primary View Toggle: Fine Alert | Due Penalty | Due Reminders -->
+  <div class="mode-switch" role="tablist" aria-label="Switch between Fine Alert, Penalties, and Reminders">
+    <button type="button" id="btnModeFineTomorrow" class="mode-switch-btn active fine-tomorrow-mode" onclick="setActiveView('FINE_TOMORROW')">
+      <span>Fine Alert</span>
+      <span class="mode-pill" id="cnt-FINE_TOMORROW-TAB">0</span>
+    </button>
+    <button type="button" id="btnModePenalty" class="mode-switch-btn penalty-mode" onclick="setActiveView('PENALTY')">
       <span>Due Penalty</span>
       <span class="mode-pill" id="cnt-PENALTY">0</span>
     </button>
@@ -554,8 +649,14 @@
     <span class="penalty-total-pill" id="total-PENALTY">Total: ₹0</span>
   </div>
 
+  <div id="fineTomorrowBanner" class="fine-tomorrow-banner" role="status">
+    <span id="fineTomorrowText">Tomorrow there will be fine for these persons.</span>
+    <button type="button" class="fine-tomorrow-btn" onclick="setActiveView('FINE_TOMORROW')">Open Tab</button>
+  </div>
+
   <div id="reminderFilterRow" class="filter-row" role="group" aria-label="Filter reminder sections" style="display:none;">
     <button type="button" class="chip active" data-cat="ALL" onclick="setCategory('ALL', this)">All (<span id="cnt-ALL">0</span>)</button>
+    <button type="button" class="chip" data-cat="FINE_TOMORROW" onclick="setCategory('FINE_TOMORROW', this)"><i class="dot" style="background:#fb923c;"></i> Fine Alert (<span id="cnt-FINE_TOMORROW">0</span>)</button>
     <button type="button" class="chip" data-cat="TODAY" onclick="setCategory('TODAY', this)"><i class="dot" style="background:#00bcd4;"></i> Today (<span id="cnt-TODAY">0</span>)</button>
     <button type="button" class="chip" data-cat="TOMORROW" onclick="setCategory('TOMORROW', this)"><i class="dot" style="background:#eab308;"></i> Tomorrow (<span id="cnt-TOMORROW">0</span>)</button>
     <button type="button" class="chip" data-cat="OVERDUE" onclick="setCategory('OVERDUE', this)"><i class="dot" style="background:#f43f5e;"></i> Overdue (<span id="cnt-OVERDUE">0</span>)</button>
@@ -563,8 +664,12 @@
 
   <input type="text" id="searchBox" class="search-input" placeholder="Search Loan ID, Customer Name, or Nickname..." oninput="renderLists()">
 
-  <div id="penaltyList" class="wa-list">
+  <div id="penaltyList" class="wa-list" style="display:none;">
     <div class="state-msg">Loading penalties from WA Msg...</div>
+  </div>
+
+  <div id="fineTomorrowList" class="wa-list">
+    <div class="state-msg">Checking loans due for fine tomorrow...</div>
   </div>
 
   <div id="dueList" class="wa-list" style="display:none;">
@@ -595,6 +700,38 @@
   let penaltyItems = [];
   let activeLoansById = {};
   let latestPenaltyDate = "";
+  let penaltyConfig = {
+    penaltyGraceDays: 5,
+    day4WarningEnabled: true,
+    penaltyRatePercent: 10
+  };
+
+  function getEffectiveDaysOverdue(item) {
+    if (!item) return 0;
+    const raw = Number(item.daysOverdue);
+    if (!isNaN(raw) && raw > 0) return raw;
+    const dueDt = parseWamDate(item.origDueDate || item.nextDate);
+    if (!dueDt) return 0;
+    const now = new Date();
+    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((todayD.getTime() - dueDt.getTime()) / 86400000);
+    return diff > 0 ? diff : 0;
+  }
+
+  function isFineTomorrowItem(item) {
+    if (!item || item.category === "ACTIVE") return false;
+    if (penaltyConfig.day4WarningEnabled === false) return false;
+    if (item.isDay4Warning) return true;
+    const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
+    const warningDay = Math.max(1, triggerDay - 1);
+    return getEffectiveDaysOverdue(item) === warningDay;
+  }
+
+  function openFineTomorrowReminders() {
+    setActiveView("REMINDERS");
+    const chip = document.querySelector('.chip[data-cat="FINE_TOMORROW"]');
+    setCategory("FINE_TOMORROW", chip);
+  }
 
   function parseWamDate(val) {
     if (!val) return null;
@@ -625,28 +762,6 @@
     return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
-  function formatWamDateDisplay(dateString) {
-    const date = parseWamDate(dateString);
-    if (!date) return "";
-    const day = String(date.getDate()).padStart(2, "0");
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const month = months[date.getMonth()];
-    const year = date.getFullYear();
-    const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return `${daysOfWeek[date.getDay()]}, ${day} ${month} ${year}`;
-  }
-
-  function formatReminderDateStr(val) {
-    const dt = parseWamDate(val);
-    return dt ? formatWamDateDisplay(dt) : String(val || "");
-  }
-
-  function formatWeeksCount(weeksVal) {
-    const w = Math.max(0, Number(weeksVal) || 0);
-    const wStr = formatCleanNumber(w);
-    return `${wStr} ${w === 1 ? "week" : "weeks"}`;
-  }
-
   function computeUnifiedLoanBreakdown(params) {
     const loanAmt = parseFloat(params.loanAmt) || 0;
     const totalCollected = parseFloat(params.totalCollected) || 0;
@@ -658,37 +773,6 @@
     const remainingInst = Math.max(0, Math.round((10 - completedInst) * 100) / 100);
     const isClosed = (loanAmt > 0 && totalRemaining <= 0) || completedInst >= 10;
 
-    const firstDue = parseWamDate(params.firstColDate || params.firstDueDate)
-      || (() => {
-        const ld = parseWamDate(params.loanDate);
-        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
-      })();
-
-    const expectedCloseDate = firstDue
-      ? new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 9 * 7)
-      : null;
-
-    const now = new Date();
-    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const MS_PER_DAY = 86400000;
-
-    let currentWeekNumber = 1;
-    let weeksToClose = remainingInst;
-    let isClosingDatePassed = false;
-
-    if (firstDue) {
-      const diffFromFirstWeeks = Math.floor((todayD.getTime() - firstDue.getTime()) / (7 * MS_PER_DAY)) + 1;
-      currentWeekNumber = Math.max(1, diffFromFirstWeeks);
-    }
-
-    if (expectedCloseDate) {
-      const diffDaysToClose = Math.round((expectedCloseDate.getTime() - todayD.getTime()) / MS_PER_DAY);
-      isClosingDatePassed = diffDaysToClose < 0;
-      weeksToClose = diffDaysToClose > 0 ? Math.ceil(diffDaysToClose / 7) : 0;
-    }
-
-    const showClosingDate = currentWeekNumber >= 7 || isClosingDatePassed;
-
     const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
     const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
       ? Math.round((instAmt - remainderInCycle) * 100) / 100
@@ -696,8 +780,15 @@
 
     let overdueShortfallAmt = 0;
     let overdueInstCount = 0;
+    const firstDue = parseWamDate(params.firstColDate || params.firstDueDate)
+      || (() => {
+        const ld = parseWamDate(params.loanDate);
+        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
+      })();
 
     if (!isClosed && firstDue && instAmt > 0) {
+      const now = new Date();
+      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let elapsedCycles = 0;
       for (let w = 0; w < 10; w++) {
         const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
@@ -710,22 +801,21 @@
 
     const statusLines = [];
     if (!isClosed) {
-      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 2) {
+      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
-        statusLines.push(`• Pending: *${instCntTxt} ഗഡു* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
+        const unitW = overdueInstCount === 1 ? "instalment" : "instalments";
+        statusLines.push(`Pending due now: *${instCntTxt} ${unitW} (₹${formatCleanNumber(overdueShortfallAmt)})*`);
       } else if (currentInstShortfall > 0) {
-        statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
+        statusLines.push(`Current instalment pending: *₹${formatCleanNumber(currentInstShortfall)}*`);
       }
     }
     if (pendingFine > 0) {
-      statusLines.push(`• Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
+      statusLines.push(`Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
     }
 
     const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
     const remPaymentsDisplay = formatCleanNumber(remainingInst);
     const paymentWord = remainingInst === 1 ? "payment" : "payments";
-    const remainingWeeksStr = formatWeeksCount(weeksToClose);
-    const expectedCloseDisplay = expectedCloseDate ? formatWamDateDisplay(expectedCloseDate) : "";
 
     return {
       isClosed,
@@ -737,11 +827,6 @@
       instDisplay,
       remPaymentsDisplay,
       paymentWord,
-      remainingWeeksStr,
-      currentWeekNumber,
-      showClosingDate,
-      isClosingDatePassed,
-      expectedCloseDisplay,
       statusLines
     };
   }
@@ -764,48 +849,47 @@
       loanDate: meta.loanDate
     });
 
-    const closingLine = bd.showClosingDate && bd.expectedCloseDisplay
-      ? `\nLoan closing date: *${bd.expectedCloseDisplay}*`
-      : "";
-
+    const remStr = formatCleanNumber(bd.totalRemaining);
     const summaryTail =
       (bd.statusLines.length ? "\n" + bd.statusLines.join("\n") : "") +
-      closingLine;
+      (loanAmt > 0
+        ? `\nCompleted: *${bd.instDisplay} of 10* payments\nRemaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`
+        : "");
 
     if (item.isDay4Warning) {
       return `Dear ${name},\n`
         + `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല.\n`
-        + `ദയവായി *ഇന്ന്* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക. ഇന്ന് അടച്ചില്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടയ്ക്കേണ്ടി വരും.`
+        + `ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. ഇന്ന് അടച്ചില്ലെങ്കിൽ നാളെ മുതൽ പിഴ (Late Fee) കൂടി ചേർത്ത് അടയ്ക്കേണ്ടി വരും.`
         + summaryTail;
     }
 
     if (item.category === "TOMORROW") {
-      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${formatReminderDateStr(item.nextDate)})\n`
-        + `അടയ്ക്കേണ്ട തുക: *₹${formatCleanNumber(item.baseDueAmt || instAmt)}*\n`
-        + `നാളെ വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
+      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${item.nextDate || ""})\n`
+        + `അടയ്ക്കേണ്ട തുക: *₹${formatCleanNumber(item.baseDueAmt || instAmt)}*`
         + summaryTail;
     }
 
     if (item.category === "TODAY") {
-      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${formatReminderDateStr(item.nextDate)})* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
+      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${item.nextDate || ""})* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക.`
         + summaryTail;
     }
 
     if (item.category === "OVERDUE") {
       const dw = item.daysOverdue === 1 ? "1 Day Overdue" : `${item.daysOverdue} Days Overdue`;
-      return `Dear ${name},\nനിങ്ങളുടെ (${item.partStr || ""}) ലോൺ അടവ് (${formatReminderDateStr(item.origDueDate || item.nextDate)}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* (*${dw}*) ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ഇന്ന് വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
+      return `Dear ${name},\nനിങ്ങളുടെ *(${item.partStr || ""})* ലോൺ അടവ് (${item.origDueDate || item.nextDate || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* *(${dw})* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ഇന്ന് തന്നെ എത്രയും വേഗം തുക അടയ്ക്കുക.`
         + summaryTail;
     }
 
-    return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് ഓർമ്മിപ്പിക്കുന്നു.` + summaryTail;
+    return (item.message || `Dear ${name}, ലോൺ അടവ് ഓർമ്മിപ്പിക്കുന്നു.`) + summaryTail;
   }
-  let activeView = "PENALTY"; // "PENALTY" | "REMINDERS"
+  let activeView = "FINE_TOMORROW"; // "FINE_TOMORROW" | "PENALTY" | "REMINDERS"
   let activeCategory = "ALL";
   let isOtherExpanded = false;
   const sentTodayKey = "wam_sent_" + new Date().toISOString().split("T")[0];
   const sentSet = new Set(JSON.parse(localStorage.getItem(sentTodayKey) || "[]"));
 
   const PRIORITY_ORDER = {
+    FINE_TOMORROW: 0,
     TODAY: 1,
     TOMORROW: 2,
     OVERDUE: 3
@@ -882,12 +966,16 @@
   function setActiveView(view) {
     activeView = view;
     const isPen = view === "PENALTY";
+    const isFt = view === "FINE_TOMORROW";
+    const isRem = view === "REMINDERS";
     document.getElementById("btnModePenalty").classList.toggle("active", isPen);
-    document.getElementById("btnModeReminders").classList.toggle("active", !isPen);
+    document.getElementById("btnModeFineTomorrow").classList.toggle("active", isFt);
+    document.getElementById("btnModeReminders").classList.toggle("active", isRem);
     document.getElementById("penaltySummaryBar").style.display = isPen ? "flex" : "none";
     document.getElementById("penaltyList").style.display = isPen ? "flex" : "none";
-    document.getElementById("reminderFilterRow").style.display = !isPen ? "flex" : "none";
-    document.getElementById("dueList").style.display = !isPen ? "flex" : "none";
+    document.getElementById("fineTomorrowList").style.display = isFt ? "flex" : "none";
+    document.getElementById("reminderFilterRow").style.display = isRem ? "flex" : "none";
+    document.getElementById("dueList").style.display = isRem ? "flex" : "none";
     renderLists();
   }
 
@@ -934,6 +1022,7 @@
     const lid = String(p.loanId || "").trim().toUpperCase();
     const meta = activeLoansById[lid] || {};
     const name = p.name || "";
+    const loanId = p.loanId || "";
     const instAmt = parseFloat(meta.instalmentAmt || p.baseDueAmt) || 0;
     const loanAmt = parseFloat(meta.loanAmt) || (instAmt * 10);
     const totalCollected = parseFloat(meta.totalCollected) || 0;
@@ -948,24 +1037,25 @@
       loanDate: meta.loanDate
     });
 
-    const lines = [`Dear ${name},`];
-    if (bd.statusLines.length) {
-      lines.push(bd.statusLines.join("\n"));
-    } else if (pendingFine > 0) {
-      lines.push(`• Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
-    }
-    if (bd.showClosingDate && bd.expectedCloseDisplay) {
-      lines.push(`Loan closing date: *${bd.expectedCloseDisplay}*`);
-    }
-    lines.push(`ദയവായി ഈ pending തുക എത്രയും വേഗം അടയ്ക്കുക.`);
-    return lines.join("\n");
+    const remStr = formatCleanNumber(bd.totalRemaining);
+    return (
+      `Dear ${name} (${loanId}),\n` +
+      (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `Pending fine: *₹${formatCleanNumber(pendingFine)}*\n`) +
+      (loanAmt > 0
+        ? `Completed: *${bd.instDisplay} of 10* payments\nRemaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*\n`
+        : "") +
+      `ദയവായി ഈ പെൻഡിങ് തുക എത്രയും വേഗം അടയ്ക്കുക.`
+    );
   }
 
   function updateCounts() {
     const dueItems = allItems.filter(i => i.category === "TODAY" || i.category === "TOMORROW" || i.category === "OVERDUE");
+    const fineTomorrowItems = dueItems.filter(isFineTomorrowItem);
     const counts = {
       ALL: dueItems.length,
       "DUE-TAB": dueItems.length,
+      FINE_TOMORROW: fineTomorrowItems.length,
+      "FINE_TOMORROW-TAB": fineTomorrowItems.length,
       TODAY: 0,
       TOMORROW: 0,
       OVERDUE: 0,
@@ -976,6 +1066,23 @@
     allItems.forEach(item => {
       if (counts[item.category] !== undefined) counts[item.category]++;
     });
+
+    const ftBanner = document.getElementById("fineTomorrowBanner");
+    const ftText = document.getElementById("fineTomorrowText");
+    if (ftBanner && ftText) {
+      if (fineTomorrowItems.length > 0 && activeView !== "FINE_TOMORROW") {
+        const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
+        const names = fineTomorrowItems
+          .slice(0, 3)
+          .map(i => (i.name || i.sendLabel || i.loanId || "").replace(/^Send to\s+/i, "").trim())
+          .filter(Boolean);
+        const extra = fineTomorrowItems.length > 3 ? ` +${fineTomorrowItems.length - 3} more` : "";
+        ftText.textContent = `Fine Alert — Fine starts tomorrow (Day ${triggerDay}): ${fineTomorrowItems.length} person(s) — ${names.join(", ")}${extra}`;
+        ftBanner.classList.add("visible");
+      } else {
+        ftBanner.classList.remove("visible");
+      }
+    }
 
     Object.keys(counts).forEach(k => {
       const el = document.getElementById("cnt-" + k);
@@ -1000,6 +1107,7 @@
   function renderLists() {
     const query = document.getElementById("searchBox").value.toLowerCase().trim();
     const penaltyContainer = document.getElementById("penaltyList");
+    const fineTomorrowContainer = document.getElementById("fineTomorrowList");
     const dueContainer = document.getElementById("dueList");
     const otherContainer = document.getElementById("otherList");
 
@@ -1060,7 +1168,8 @@
     const dueFiltered = allItems
       .filter(item => item.category === "TODAY" || item.category === "TOMORROW" || item.category === "OVERDUE")
       .filter(item => {
-        if (activeCategory !== "ALL" && item.category !== activeCategory) return false;
+        if (activeCategory === "FINE_TOMORROW" && !isFineTomorrowItem(item)) return false;
+        if (activeCategory !== "ALL" && activeCategory !== "FINE_TOMORROW" && item.category !== activeCategory) return false;
         if (query) {
           const hay = `${item.loanId} ${item.name} ${item.sendLabel}`.toLowerCase();
           if (!hay.includes(query)) return false;
@@ -1068,71 +1177,97 @@
         return true;
       })
       .sort((a, b) => {
-        const pDiff = (PRIORITY_ORDER[a.category] || 99) - (PRIORITY_ORDER[b.category] || 99);
-        if (pDiff !== 0) return pDiff;
+        const rankA = isFineTomorrowItem(a) ? PRIORITY_ORDER.FINE_TOMORROW : (PRIORITY_ORDER[a.category] || 99);
+        const rankB = isFineTomorrowItem(b) ? PRIORITY_ORDER.FINE_TOMORROW : (PRIORITY_ORDER[b.category] || 99);
+        if (rankA !== rankB) return rankA - rankB;
         return (a.loanId || "").localeCompare(b.loanId || "");
       });
+
+    function renderDueCard(item, idx, prefix) {
+      const displayName = item.sendLabel.replace(/^Send to\s+/i, "");
+      const isSent = sentSet.has(item.loanId);
+      const hasPhone = Boolean(item.mobile);
+      const unifiedMsg = buildUnifiedReminderMessage(Object.assign({}, item, { isDay4Warning: isFineTomorrowItem(item) }));
+      const waUrl = buildWaUrl(item.mobile, unifiedMsg);
+      const drawerId = `${prefix}-${item.loanId}-${idx}`;
+
+      const fineTomorrowFlag = isFineTomorrowItem(item);
+      const effOverdue = getEffectiveDaysOverdue(item);
+      const rowClass = fineTomorrowFlag ? "FINE_TOMORROW" : item.category;
+      let badgeHtml = "";
+      const day4Tag = fineTomorrowFlag
+        ? ' <span class="status-pill pill-DAY4">Fine Alert</span>'
+        : "";
+      const overdueTag = effOverdue > 0
+        ? ` <span class="status-pill pill-OVERDUE">${effOverdue}d Overdue</span>`
+        : "";
+
+      if (item.category === "TODAY") {
+        badgeHtml = `<span class="status-pill pill-TODAY">Due Today</span>${day4Tag}${overdueTag}`;
+      } else if (item.category === "TOMORROW") {
+        badgeHtml = `<span class="status-pill pill-TOMORROW">Tomorrow</span>${day4Tag}${overdueTag}`;
+      } else if (item.category === "OVERDUE") {
+        const dLabel = effOverdue === 1 ? "1 Day Overdue" : `${effOverdue} Days Overdue`;
+        badgeHtml = `<span class="status-pill pill-OVERDUE">${dLabel}</span>${day4Tag}`;
+      }
+
+      const subDateLabel = (effOverdue > 0 && item.category !== "OVERDUE" && item.origDueDate)
+        ? `Next: ${item.nextDate} (Missed: ${item.origDueDate})`
+        : `Next: ${item.nextDate}`;
+
+      const finePart = (Number(item.pendingFine) || 0) > 0
+        ? ` • Fine: ₹${formatCleanNumber(item.pendingFine)}`
+        : "";
+
+      return `
+        <div class="wa-row ${rowClass}">
+          <div class="row-main">
+            <div class="row-title">
+              <span class="loan-tag">${item.loanId}</span>
+              <span>${displayName}</span>
+              ${badgeHtml}
+            </div>
+            <div class="row-sub">
+              Pending Total: ₹${item.displayAmt}${finePart} (${item.partStr}) • ${subDateLabel}
+            </div>
+            <div id="${drawerId}" class="msg-preview-drawer">${unifiedMsg}</div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="preview-btn" onclick="togglePreview('${drawerId}')" title="Preview Message">&#128065;</button>
+            <a class="send-wa-btn ${!hasPhone ? "disabled" : ""} ${isSent ? "sent" : ""}"
+               href="${waUrl}" target="_blank" rel="noopener"
+               onclick="markSent('${item.loanId}', this, 'Sent ✓')">
+              ${isSent ? "Sent ✓" : "Send"}
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    if (fineTomorrowContainer) {
+      const ftFiltered = allItems
+        .filter(item => item.category === "TODAY" || item.category === "TOMORROW" || item.category === "OVERDUE")
+        .filter(isFineTomorrowItem)
+        .filter(item => {
+          if (!query) return true;
+          const hay = `${item.loanId} ${item.name} ${item.sendLabel}`.toLowerCase();
+          return hay.includes(query);
+        })
+        .sort((a, b) => (a.loanId || "").localeCompare(b.loanId || ""));
+
+      const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
+      const warnDay = Math.max(1, triggerDay - 1);
+      if (!ftFiltered.length) {
+        fineTomorrowContainer.innerHTML = `<div class="state-msg">${query ? "No matching Fine Alert loans." : `No loans on Day ${warnDay} (fine triggers on Day ${triggerDay}).`}</div>`;
+      } else {
+        fineTomorrowContainer.innerHTML = ftFiltered.map((item, idx) => renderDueCard(item, idx, "prev-ft")).join("");
+      }
+    }
 
     if (!dueFiltered.length) {
       dueContainer.innerHTML = '<div class="state-msg">No due or overdue reminders found.</div>';
     } else {
-      dueContainer.innerHTML = dueFiltered.map((item, idx) => {
-        const displayName = item.sendLabel.replace(/^Send to\s+/i, "");
-        const isSent = sentSet.has(item.loanId);
-        const hasPhone = Boolean(item.mobile);
-        const unifiedMsg = buildUnifiedReminderMessage(item);
-        const waUrl = buildWaUrl(item.mobile, unifiedMsg);
-        const drawerId = `prev-due-${item.loanId}-${idx}`;
-
-        let badgeHtml = "";
-        const day4Tag = item.isDay4Warning
-          ? ' <span class="status-pill pill-DAY4">Day 4 Warning</span>'
-          : "";
-        const overdueTag = item.daysOverdue > 0
-          ? ` <span class="status-pill pill-OVERDUE">${item.daysOverdue}d Overdue</span>`
-          : "";
-
-        if (item.category === "TODAY") {
-          badgeHtml = `<span class="status-pill pill-TODAY">Due Today</span>${day4Tag}${overdueTag}`;
-        } else if (item.category === "TOMORROW") {
-          badgeHtml = `<span class="status-pill pill-TOMORROW">Tomorrow</span>${day4Tag}${overdueTag}`;
-        } else if (item.category === "OVERDUE") {
-          const dLabel = item.daysOverdue === 1 ? "1 Day Overdue" : `${item.daysOverdue} Days Overdue`;
-          badgeHtml = `<span class="status-pill pill-OVERDUE">${dLabel}</span>${day4Tag}`;
-        }
-
-        const subDateLabel = (item.daysOverdue > 0 && item.category !== "OVERDUE" && item.origDueDate)
-          ? `Next: ${item.nextDate} (Missed: ${item.origDueDate})`
-          : `Next: ${item.nextDate}`;
-
-        const finePart = (Number(item.pendingFine) || 0) > 0
-          ? ` • Fine: ₹${formatCleanNumber(item.pendingFine)}`
-          : "";
-
-        return `
-          <div class="wa-row ${item.category}">
-            <div class="row-main">
-              <div class="row-title">
-                <span class="loan-tag">${item.loanId}</span>
-                <span>${displayName}</span>
-                ${badgeHtml}
-              </div>
-              <div class="row-sub">
-                Pending Total: ₹${item.displayAmt}${finePart} (${item.partStr}) • ${subDateLabel}
-              </div>
-              <div id="${drawerId}" class="msg-preview-drawer">${unifiedMsg}</div>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="preview-btn" onclick="togglePreview('${drawerId}')" title="Preview Message">&#128065;</button>
-              <a class="send-wa-btn ${!hasPhone ? "disabled" : ""} ${isSent ? "sent" : ""}"
-                 href="${waUrl}" target="_blank" rel="noopener"
-                 onclick="markSent('${item.loanId}', this, 'Sent ✓')">
-                ${isSent ? "Sent ✓" : "Send"}
-              </a>
-            </div>
-          </div>
-        `;
-      }).join("");
+      dueContainer.innerHTML = dueFiltered.map((item, idx) => renderDueCard(item, idx, "prev-due")).join("");
     }
 
     const otherFiltered = allItems
@@ -1196,14 +1331,30 @@
   function fetchWaList(forceRefresh) {
     const dueContainer = document.getElementById("dueList");
     const penaltyContainer = document.getElementById("penaltyList");
-    if (forceRefresh && !allItems.length && !penaltyItems.length) {
-      dueContainer.innerHTML = '<div class="state-msg">Refreshing WA Msg data...</div>';
-      penaltyContainer.innerHTML = '<div class="state-msg">Refreshing penalties...</div>';
+    const fineTomorrowContainer = document.getElementById("fineTomorrowList");
+    const otherContainer = document.getElementById("otherList");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.classList.add("spinning");
     }
 
+    if (forceRefresh || (!allItems.length && !penaltyItems.length)) {
+      allItems = [];
+      penaltyItems = [];
+      const loaderHtml = '<div class="loading-card"><div class="loading-spinner"></div><span>Loading fresh data from server...</span></div>';
+      penaltyContainer.innerHTML = loaderHtml;
+      if (fineTomorrowContainer) fineTomorrowContainer.innerHTML = loaderHtml;
+      dueContainer.innerHTML = loaderHtml;
+      if (otherContainer) otherContainer.innerHTML = loaderHtml;
+      updateCounts();
+    }
+
+    const ts = Date.now();
     Promise.all([
-      fetch(buildApiUrl("?action=wamsg")).then(r => r.json()),
-      fetch(buildApiUrl("?mode=npe")).then(r => r.json()).catch(() => null)
+      fetch(buildApiUrl(`?action=wamsg&_ts=${ts}`)).then(r => r.json()),
+      fetch(buildApiUrl(`?mode=npe&_ts=${ts}`)).then(r => r.json()).catch(() => null)
     ])
       .then(([data, npeData]) => {
         if (npeData && Array.isArray(npeData.loans)) {
@@ -1214,14 +1365,11 @@
           localStorage.setItem("npe_cached_loans", JSON.stringify(npeData.loans));
         }
         if (!data.ok) {
-          if (allItems.length || penaltyItems.length) {
-            updateCounts();
-            renderLists();
-            return;
-          }
           const errHtml = `<div class="state-msg" style="color:#fb7185;">${data.error || "Failed to load WA Msg"}</div>`;
           dueContainer.innerHTML = errHtml;
           penaltyContainer.innerHTML = errHtml;
+          if (fineTomorrowContainer) fineTomorrowContainer.innerHTML = errHtml;
+          if (otherContainer) otherContainer.innerHTML = errHtml;
           return;
         }
         allItems = data.items || [];
@@ -1229,6 +1377,10 @@
           ? data.duePenalties
           : derivePenaltyItemsFallback(allItems);
         latestPenaltyDate = data.latestPenaltyDate || "";
+        if (data.penaltyConfig && typeof data.penaltyConfig === "object") {
+          penaltyConfig = Object.assign({}, penaltyConfig, data.penaltyConfig);
+          localStorage.setItem("starway_penalty_config", JSON.stringify(penaltyConfig));
+        }
 
         localStorage.setItem("wam_cached_items", JSON.stringify(allItems));
         localStorage.setItem("wam_cached_penalties", JSON.stringify(penaltyItems));
@@ -1238,10 +1390,16 @@
       })
       .catch(err => {
         console.error(err);
-        if (!allItems.length && !penaltyItems.length) {
-          const connErr = '<div class="state-msg" style="color:#fb7185;">Connection error. Please try again.</div>';
-          dueContainer.innerHTML = connErr;
-          penaltyContainer.innerHTML = connErr;
+        const connErr = '<div class="state-msg" style="color:#fb7185;">Connection error. Please try again.</div>';
+        dueContainer.innerHTML = connErr;
+        penaltyContainer.innerHTML = connErr;
+        if (fineTomorrowContainer) fineTomorrowContainer.innerHTML = connErr;
+        if (otherContainer) otherContainer.innerHTML = connErr;
+      })
+      .finally(() => {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.classList.remove("spinning");
         }
       });
   }
@@ -1258,6 +1416,12 @@
     const cached = localStorage.getItem("wam_cached_items");
     const cachedPen = localStorage.getItem("wam_cached_penalties");
     latestPenaltyDate = localStorage.getItem("wam_cached_latest_pen_date") || "";
+    try {
+      const cachedCfg = JSON.parse(localStorage.getItem("starway_penalty_config") || "null");
+      if (cachedCfg && typeof cachedCfg === "object") {
+        penaltyConfig = Object.assign({}, penaltyConfig, cachedCfg);
+      }
+    } catch (_) {}
     if (cached) {
       try {
         allItems = JSON.parse(cached);

@@ -328,9 +328,6 @@
     <button type="button" class="legend-chip active" data-filter="ALL" onclick="setFilter('ALL', this)">
       All (<span id="pdl-cnt-ALL">0</span>)
     </button>
-    <button type="button" class="legend-chip" data-filter="OVERDUE" onclick="setFilter('OVERDUE', this)">
-      <i class="dot" style="background:#f43f5e;"></i> Overdue (<span id="pdl-cnt-OVERDUE">0</span>)
-    </button>
     <button type="button" class="legend-chip" data-filter="YESTERDAY" onclick="setFilter('YESTERDAY', this)">
       <i class="dot" style="background:#fb923c;"></i> Yesterday (<span id="pdl-cnt-YESTERDAY">0</span>)
     </button>
@@ -339,6 +336,9 @@
     </button>
     <button type="button" class="legend-chip" data-filter="TOMORROW" onclick="setFilter('TOMORROW', this)">
       <i class="dot" style="background:#eab308;"></i> Tomorrow (<span id="pdl-cnt-TOMORROW">0</span>)
+    </button>
+    <button type="button" class="legend-chip" data-filter="OVERDUE" onclick="setFilter('OVERDUE', this)">
+      <i class="dot" style="background:#f43f5e;"></i> Overdue (<span id="pdl-cnt-OVERDUE">0</span>)
     </button>
   </div>
 
@@ -351,10 +351,10 @@
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec';
 
   const SECTION_PRIORITY = {
-    OVERDUE: 1,
-    YESTERDAY: 2,
-    TODAY: 3,
-    TOMORROW: 4,
+    YESTERDAY: 1,
+    TODAY: 2,
+    TOMORROW: 3,
+    OVERDUE: 4,
     OTHER: 5
   };
 
