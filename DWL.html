@@ -220,7 +220,7 @@
     .loan-card-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       margin-bottom: 10px;
       padding-bottom: 8px;
@@ -238,6 +238,18 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--text-muted);
+    }
+
+    .due-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .due-sub strong {
+      color: #e2e8f0;
+      font-weight: 700;
     }
 
     .loan-id-pill {
@@ -359,21 +371,53 @@
 
     <div id="summaryWrap"></div>
     <div id="resultsWrap">
-      <div class="status-msg">Loading active loans...</div>
+      <div class="status-msg">Loading loans...</div>
     </div>
   </div>
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
     const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const MONTHS_MAP = {
-      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
-    };
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
     let activeLoans = [];
+    let isLoadingLoans = true;
     const todayDayIdx = new Date().getDay();
     let selectedDayIdx = todayDayIdx;
+
+    function getAuthCredentials() {
+      try {
+        const session = typeof window.getStarwayUser === "function"
+          ? window.getStarwayUser()
+          : JSON.parse(sessionStorage.getItem("starway_auth_session") || localStorage.getItem("starway_auth_session") || "null");
+        if (session && (session.username || session.user)) {
+          return {
+            user: session.username || session.user || "",
+            pin: session.pin || ""
+          };
+        }
+        if (typeof getCurrentUser === "function") {
+          const u = getCurrentUser();
+          if (u && (u.username || u.user)) {
+            return {
+              user: u.username || u.user || "",
+              pin: u.pin || ""
+            };
+          }
+        }
+      } catch (_) {}
+      return { user: "", pin: "" };
+    }
+
+    function buildApiUrl(queryString) {
+      const creds = getAuthCredentials();
+      const sep = queryString.includes("?") ? "&" : "?";
+      let url = `${WEB_APP_URL}${queryString}`;
+      if (creds.user) {
+        url += `${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
+      }
+      return url;
+    }
 
     function renderWelcomeUser() {
       const el = document.getElementById("welcomeBanner");
@@ -381,7 +425,7 @@
       try {
         const session = typeof window.getStarwayUser === "function"
           ? window.getStarwayUser()
-          : JSON.parse(localStorage.getItem("starway_auth_session") || sessionStorage.getItem("starway_auth_session") || "null");
+          : JSON.parse(sessionStorage.getItem("starway_auth_session") || localStorage.getItem("starway_auth_session") || "null");
         const displayName = session ? (session.name || session.user || "").trim() : "";
         el.textContent = displayName ? `Welcome ${displayName}` : "";
       } catch (_) {}
@@ -397,54 +441,92 @@
     }
 
     function fmtNum(val) {
-      const n = Number(val) || 0;
+      const n = Math.round(Number(val) || 0);
       return n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
     }
 
-    function parseLoanDate(raw) {
-      if (!raw) return null;
-      if (raw instanceof Date && !isNaN(raw.getTime())) {
-        return new Date(raw.getFullYear(), raw.getMonth(), raw.getDate());
-      }
-      const str = String(raw).replace(/\(.*?\)/g, "").trim();
-      if (!str) return null;
-
-      const mName = str.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
-      if (mName) {
-        const mIdx = MONTHS_MAP[mName[2].slice(0, 3).toLowerCase()];
-        if (mIdx !== undefined) return new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10));
-      }
-
-      const mSlash = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (mSlash) {
-        return new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10));
-      }
-
-      const mIso = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (mIso) {
-        return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
-      }
-
-      const d = new Date(str);
+    function parseValidDate(val) {
+      if (!val) return null;
+      const d = new Date(val);
       return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
     }
 
-    // Anchor strictly to first collection date (or loanDate + 7 days fallback)
-    function getFirstDueWeekdayIndex(loan) {
-      const firstD = parseLoanDate(loan.firstColDate);
-      if (firstD) return firstD.getDay();
-      const loanD = parseLoanDate(loan.loanDate);
-      if (loanD) {
-        const derivedFirst = new Date(loanD.getFullYear(), loanD.getMonth(), loanD.getDate() + 7);
-        return derivedFirst.getDay();
+    function addDays(dateObj, days) {
+      return dateObj ? new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + days) : null;
+    }
+
+    function fmtDate(val) {
+      const d = parseValidDate(val);
+      if (!d) return val ? String(val) : "-";
+      return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    // Matches LLU.html resolveFirstCollectionDate(loan)
+    function resolveFirstCollectionDate(loan) {
+      const explicitFirst =
+        parseValidDate(loan.firstColDate) ||
+        parseValidDate(loan.firstCollectionDate) ||
+        parseValidDate(loan.firstDueDate) ||
+        parseValidDate(loan.dueDate);
+      if (explicitFirst) return explicitFirst;
+
+      const loanDate = parseValidDate(loan.loanDate);
+      if (!loanDate) return null;
+
+      let firstDue = addDays(loanDate, 7);
+      const nextCol = parseValidDate(loan.nextColDate || loan.nextDueDate || loan.nextDue);
+      if (nextCol) {
+        let shift = nextCol.getDay() - firstDue.getDay();
+        if (shift < -3) shift += 7;
+        if (shift > 3) shift -= 7;
+        firstDue = addDays(firstDue, shift);
       }
-      return -1;
+      return firstDue;
+    }
+
+    function resolveNextColDate(loan) {
+      return parseValidDate(loan.nextColDate || loan.nextDueDate || loan.nextDue);
+    }
+
+    function getDueWeekdayIndex(loan) {
+      const firstDue = resolveFirstCollectionDate(loan);
+      if (firstDue) return firstDue.getDay();
+      const nextDue = resolveNextColDate(loan);
+      return nextDue ? nextDue.getDay() : -1;
+    }
+
+    // Matches LLU.html resolveLoanTotalBalance & resolveLoanPendingBalance
+    function resolveLoanTotalBalance(loan) {
+      if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+      const loanAmt = Number(loan.loanAmt) || 0;
+      const received = Number(loan.totalReceived ?? loan.totalCollected) || 0;
+      if (loanAmt > 0) return Math.max(0, loanAmt - received);
+      return Math.max(0, Number(loan.pendingAmt) || 0);
+    }
+
+    function isLoanDueOrOverdue(loan) {
+      const dueDate = resolveNextColDate(loan);
+      if (!dueDate) return true;
+      const now = new Date();
+      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return dueDate.getTime() <= todayD.getTime();
+    }
+
+    function resolveLoanPendingBalance(loan) {
+      if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+      const totalBal = resolveLoanTotalBalance(loan);
+      if (totalBal <= 0) return 0;
+      const rawPending = Number(loan.pendingAmt);
+      const hasExplicitOverdue = Boolean(loan.isOverdue || loan.dueNow || (Number(loan.overdueAmt) > 0));
+      if (!isLoanDueOrOverdue(loan) && !hasExplicitOverdue) return 0;
+      if (rawPending > 0) return Math.min(rawPending, totalBal);
+      return 0;
     }
 
     function updateDayCounts() {
       const counts = [0, 0, 0, 0, 0, 0, 0];
       activeLoans.forEach(loan => {
-        const idx = getFirstDueWeekdayIndex(loan);
+        const idx = getDueWeekdayIndex(loan);
         if (idx >= 0 && idx <= 6) counts[idx] += 1;
       });
       for (let d = 0; d < 7; d++) {
@@ -470,19 +552,26 @@
       const summaryWrap = document.getElementById("summaryWrap");
       const resultsWrap = document.getElementById("resultsWrap");
 
+      if (isLoadingLoans) {
+        summaryWrap.innerHTML = "";
+        resultsWrap.innerHTML = `<div class="status-msg">Loading loans...</div>`;
+        return;
+      }
+
       const matched = activeLoans
-        .filter(loan => getFirstDueWeekdayIndex(loan) === selectedDayIdx)
+        .filter(loan => getDueWeekdayIndex(loan) === selectedDayIdx)
         .map(loan => {
           const totalTaken = Number(loan.loanAmt) || 0;
-          const totalCollected = Number(loan.totalCollected) || 0;
-          const balanceAmt = Math.max(0, totalTaken - totalCollected);
-          const pendingAmt = Math.max(0, Number(loan.pendingAmt) || 0);
+          const balanceAmt = resolveLoanTotalBalance(loan);
+          const pendingAmt = resolveLoanPendingBalance(loan);
           const customerName = String(loan.borrowerName || "-").trim();
-          const nickname = String(loan.nickname || loan.nickName || "").trim();
+          const nickname = String(loan.nickName || loan.nickname || "").trim();
+          const nextColDate = resolveNextColDate(loan);
           return {
             loanId: loan.loanId || "-",
             customerName,
             nickname,
+            nextColDateStr: nextColDate ? fmtDate(nextColDate) : "-",
             pendingAmt,
             totalTaken,
             balanceAmt
@@ -528,7 +617,10 @@
         return `
           <div class="loan-card ${item.pendingAmt > 0 ? "has-overdue" : ""}">
             <div class="loan-card-top">
-              <div class="cust-name">${esc(item.customerName)}${nickHtml}</div>
+              <div>
+                <div class="cust-name">${esc(item.customerName)}${nickHtml}</div>
+                <div class="due-sub">Nxt Col. Date: <strong>${esc(item.nextColDateStr)}</strong></div>
+              </div>
               <div class="loan-id-pill">${esc(item.loanId)}</div>
             </div>
             <div class="metrics-grid">
@@ -537,7 +629,7 @@
                 <div class="metric-val ${item.pendingAmt > 0 ? "c-err" : "c-ok"}">₹${fmtNum(item.pendingAmt)}</div>
               </div>
               <div class="metric-box">
-                <div class="metric-lbl">Total Loan</div>
+                <div class="metric-lbl">Loan Amt</div>
                 <div class="metric-val c-info">₹${fmtNum(item.totalTaken)}</div>
               </div>
               <div class="metric-box">
@@ -553,23 +645,25 @@
     async function loadActiveLoans(isManual) {
       const btn = document.getElementById("refreshBtn");
       const resultsWrap = document.getElementById("resultsWrap");
+      isLoadingLoans = true;
       if (btn) btn.classList.add("spinning");
-      if (isManual) {
-        resultsWrap.innerHTML = `<div class="status-msg">Refreshing active loans...</div>`;
-      }
+      resultsWrap.innerHTML = `<div class="status-msg">${isManual ? "Refreshing loans..." : "Loading loans..."}</div>`;
 
       try {
-        const res = await fetch(`${WEB_APP_URL}?mode=npe`);
+        const res = await fetch(buildApiUrl("?mode=npe"));
         const data = await res.json();
         if (!data || !Array.isArray(data.loans)) {
+          isLoadingLoans = false;
           resultsWrap.innerHTML = `<div class="status-msg c-err">${esc((data && data.error) || "Unable to load active loans.")}</div>`;
           return;
         }
         activeLoans = data.loans;
+        isLoadingLoans = false;
         updateDayCounts();
         renderDayLoans();
       } catch (err) {
-        resultsWrap.innerHTML = `<div class="status-msg c-err">Network error while loading active loans.</div>`;
+        isLoadingLoans = false;
+        resultsWrap.innerHTML = `<div class="status-msg c-err">Network error while loading loans.</div>`;
       } finally {
         if (btn) btn.classList.remove("spinning");
       }
