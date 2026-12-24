@@ -558,12 +558,35 @@
         return;
       }
 
+      const nowD = new Date();
+      const todayMidnight = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+
+      function computeLluAlignedPending(loan, firstDueDate, totalBalance) {
+        if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
+        if (totalBalance <= 0) return 0;
+
+        const instAmt = Number(loan.instalmentAmt) || 0;
+        const received = Number(loan.totalReceived ?? loan.totalCollected) || 0;
+        const apiPending = resolveLoanPendingBalance(loan);
+
+        if (firstDueDate && instAmt > 0 && firstDueDate.getTime() <= todayMidnight.getTime()) {
+          const elapsedDays = Math.floor((todayMidnight.getTime() - firstDueDate.getTime()) / 86400000);
+          const cyclesDue = Math.min(10, Math.floor(elapsedDays / 7) + 1);
+          const expectedToDate = cyclesDue * instAmt;
+          const computed = Math.max(0, Math.min(totalBalance, expectedToDate - received));
+          return computed;
+        }
+
+        return apiPending;
+      }
+
       const matched = activeLoans
         .filter(loan => getDueWeekdayIndex(loan) === selectedDayIdx)
         .map(loan => {
           const totalTaken = Number(loan.loanAmt) || 0;
           const balanceAmt = resolveLoanTotalBalance(loan);
-          const pendingAmt = resolveLoanPendingBalance(loan);
+          const firstDueDate = resolveFirstCollectionDate(loan);
+          const pendingAmt = computeLluAlignedPending(loan, firstDueDate, balanceAmt);
           const customerName = String(loan.borrowerName || "-").trim();
           const nickname = String(loan.nickName || loan.nickname || "").trim();
           const nextColDate = resolveNextColDate(loan);
@@ -601,11 +624,11 @@
           </div>
           <div class="sum-box">
             <div class="sum-lbl">Total Pending</div>
-            <div class="sum-val ${sumPending > 0 ? "c-err" : "c-ok"}">₹${fmtNum(sumPending)}</div>
+            <div class="sum-val ${sumPending > 0 ? "c-err" : "c-ok"}">${fmtNum(sumPending)}</div>
           </div>
           <div class="sum-box">
             <div class="sum-lbl">Total Balance</div>
-            <div class="sum-val c-warn">₹${fmtNum(sumBalance)}</div>
+            <div class="sum-val c-warn">${fmtNum(sumBalance)}</div>
           </div>
         </div>
       `;
@@ -626,15 +649,15 @@
             <div class="metrics-grid">
               <div class="metric-box">
                 <div class="metric-lbl">Pending Amt</div>
-                <div class="metric-val ${item.pendingAmt > 0 ? "c-err" : "c-ok"}">₹${fmtNum(item.pendingAmt)}</div>
+                <div class="metric-val ${item.pendingAmt > 0 ? "c-err" : "c-ok"}">${fmtNum(item.pendingAmt)}</div>
               </div>
               <div class="metric-box">
                 <div class="metric-lbl">Loan Amt</div>
-                <div class="metric-val c-info">₹${fmtNum(item.totalTaken)}</div>
+                <div class="metric-val c-info">${fmtNum(item.totalTaken)}</div>
               </div>
               <div class="metric-box">
                 <div class="metric-lbl">Balance Amt</div>
-                <div class="metric-val c-warn">₹${fmtNum(item.balanceAmt)}</div>
+                <div class="metric-val c-warn">${fmtNum(item.balanceAmt)}</div>
               </div>
             </div>
           </div>
