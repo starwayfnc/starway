@@ -234,6 +234,12 @@
       word-break: break-word;
     }
 
+    .cust-nick {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
     .loan-id-pill {
       font-size: 11.5px;
       font-weight: 800;
@@ -366,8 +372,8 @@
     };
 
     let activeLoans = [];
-    let selectedDayIdx = new Date().getDay();
     const todayDayIdx = new Date().getDay();
+    let selectedDayIdx = todayDayIdx;
 
     function renderWelcomeUser() {
       const el = document.getElementById("welcomeBanner");
@@ -423,40 +429,22 @@
       return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
     }
 
-    function getDueWeekdayIndex(loan) {
-      const d = parseLoanDate(loan.nextColDate) || parseLoanDate(loan.firstColDate);
-      if (d) return d.getDay();
+    // Anchor strictly to first collection date (or loanDate + 7 days fallback)
+    function getFirstDueWeekdayIndex(loan) {
+      const firstD = parseLoanDate(loan.firstColDate);
+      if (firstD) return firstD.getDay();
       const loanD = parseLoanDate(loan.loanDate);
       if (loanD) {
-        const firstD = new Date(loanD.getFullYear(), loanD.getMonth(), loanD.getDate() + 7);
-        return firstD.getDay();
+        const derivedFirst = new Date(loanD.getFullYear(), loanD.getMonth(), loanD.getDate() + 7);
+        return derivedFirst.getDay();
       }
       return -1;
-    }
-
-    function computePendingAmount(loan) {
-      const loanAmt = Number(loan.loanAmt) || 0;
-      const collected = Number(loan.totalCollected) || 0;
-      const balance = Math.max(0, loanAmt - collected);
-      if (balance <= 0) return 0;
-
-      const instAmt = Number(loan.instalmentAmt) || (loanAmt > 0 ? loanAmt / 10 : 0);
-      const dueDate = parseLoanDate(loan.nextColDate) || parseLoanDate(loan.firstColDate);
-      if (!dueDate || instAmt <= 0) return Math.min(balance, Number(loan.pendingAmt) || instAmt);
-
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      if (dueDate > today) return 0;
-
-      const diffDays = Math.floor((today.getTime() - dueDate.getTime()) / 86400000);
-      const overdueCycles = Math.floor(diffDays / 7) + 1;
-      return Math.min(balance, overdueCycles * instAmt);
     }
 
     function updateDayCounts() {
       const counts = [0, 0, 0, 0, 0, 0, 0];
       activeLoans.forEach(loan => {
-        const idx = getDueWeekdayIndex(loan);
+        const idx = getFirstDueWeekdayIndex(loan);
         if (idx >= 0 && idx <= 6) counts[idx] += 1;
       });
       for (let d = 0; d < 7; d++) {
@@ -483,21 +471,29 @@
       const resultsWrap = document.getElementById("resultsWrap");
 
       const matched = activeLoans
-        .filter(loan => getDueWeekdayIndex(loan) === selectedDayIdx)
+        .filter(loan => getFirstDueWeekdayIndex(loan) === selectedDayIdx)
         .map(loan => {
           const totalTaken = Number(loan.loanAmt) || 0;
           const totalCollected = Number(loan.totalCollected) || 0;
           const balanceAmt = Math.max(0, totalTaken - totalCollected);
-          const pendingAmt = computePendingAmount(loan);
+          const pendingAmt = Math.max(0, Number(loan.pendingAmt) || 0);
+          const customerName = String(loan.borrowerName || "-").trim();
+          const nickname = String(loan.nickname || loan.nickName || "").trim();
           return {
             loanId: loan.loanId || "-",
-            customerName: loan.borrowerName || "-",
+            customerName,
+            nickname,
             pendingAmt,
             totalTaken,
             balanceAmt
           };
         })
-        .sort((a, b) => a.customerName.localeCompare(b.customerName));
+        .sort((a, b) => {
+          const aHasPending = a.pendingAmt > 0 ? 0 : 1;
+          const bHasPending = b.pendingAmt > 0 ? 0 : 1;
+          if (aHasPending !== bHasPending) return aHasPending - bHasPending;
+          return a.customerName.localeCompare(b.customerName, undefined, { sensitivity: "base" });
+        });
 
       if (!matched.length) {
         summaryWrap.innerHTML = "";
@@ -525,28 +521,33 @@
         </div>
       `;
 
-      resultsWrap.innerHTML = matched.map(item => `
-        <div class="loan-card ${item.pendingAmt > 0 ? "has-overdue" : ""}">
-          <div class="loan-card-top">
-            <div class="cust-name">${esc(item.customerName)}</div>
-            <div class="loan-id-pill">${esc(item.loanId)}</div>
+      resultsWrap.innerHTML = matched.map(item => {
+        const nickHtml = item.nickname && item.nickname.toLowerCase() !== item.customerName.toLowerCase()
+          ? ` <span class="cust-nick">(${esc(item.nickname)})</span>`
+          : "";
+        return `
+          <div class="loan-card ${item.pendingAmt > 0 ? "has-overdue" : ""}">
+            <div class="loan-card-top">
+              <div class="cust-name">${esc(item.customerName)}${nickHtml}</div>
+              <div class="loan-id-pill">${esc(item.loanId)}</div>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-lbl">Pending Amt</div>
+                <div class="metric-val ${item.pendingAmt > 0 ? "c-err" : "c-ok"}">₹${fmtNum(item.pendingAmt)}</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-lbl">Total Loan</div>
+                <div class="metric-val c-info">₹${fmtNum(item.totalTaken)}</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-lbl">Balance Amt</div>
+                <div class="metric-val c-warn">₹${fmtNum(item.balanceAmt)}</div>
+              </div>
+            </div>
           </div>
-          <div class="metrics-grid">
-            <div class="metric-box">
-              <div class="metric-lbl">Pending Amt</div>
-              <div class="metric-val ${item.pendingAmt > 0 ? "c-err" : "c-ok"}">₹${fmtNum(item.pendingAmt)}</div>
-            </div>
-            <div class="metric-box">
-              <div class="metric-lbl">Total Loan</div>
-              <div class="metric-val c-info">₹${fmtNum(item.totalTaken)}</div>
-            </div>
-            <div class="metric-box">
-              <div class="metric-lbl">Balance Amt</div>
-              <div class="metric-val c-warn">₹${fmtNum(item.balanceAmt)}</div>
-            </div>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function loadActiveLoans(isManual) {
