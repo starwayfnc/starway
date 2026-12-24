@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day-Wise Due Loans</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css" />
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 36px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.35;
+      font-size: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--page-max-width);
+    }
+
+    .panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      min-height: 22px;
+    }
+
+    .top-meta-row .welcome-banner {
+      margin-bottom: 0;
+    }
+
+    .refresh-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-elevated);
+    }
+
+    .refresh-btn.spinning svg {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 7-Day Segmented Top Bar */
+    .weekday-bar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      padding: 5px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+    }
+
+    .day-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 2px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .day-btn:hover {
+      color: var(--text-main);
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .day-btn.is-today:not(.active) {
+      border-color: rgba(0, 188, 212, 0.45);
+      color: var(--accent);
+    }
+
+    .day-btn.active {
+      background-color: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
+    }
+
+    .day-short {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.1;
+    }
+
+    .day-count {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.09);
+      color: inherit;
+      line-height: 1.25;
+    }
+
+    .day-btn.active .day-count {
+      background-color: rgba(11, 19, 32, 0.2);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sum-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 10px;
+    }
+
+    .sum-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .sum-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-msg {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .loan-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    .loan-card.has-overdue {
+      border-left-color: var(--danger);
+    }
+
+    .loan-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .cust-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .loan-id-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--accent);
+      background-color: var(--bg-page);
+      border: 1px solid #2e4c6d;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .metric-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 7px 8px;
+      min-width: 0;
+    }
+
+    .metric-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.25px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-info { color: var(--accent); }
+    .c-warn { color: var(--warn); }
+    .c-err { color: var(--danger); }
+    .c-ok { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="panel">
+      <div class="top-meta-row">
+        <div class="welcome-banner" id="welcomeBanner"></div>
+      </div>
+
+      <div class="page-header-row">
+        <div class="header-left">
+          <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+            <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+              <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+              <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <h1>Day-Wise Due Loans</h1>
+
+        <div class="header-right">
+          <button type="button" class="refresh-btn" id="refreshBtn" onclick="loadActiveLoans(true)" title="Refresh" aria-label="Refresh">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7-Day Segmented Top Bar -->
+      <div class="weekday-bar" role="tablist" aria-label="Select due weekday">
+        <button type="button" class="day-btn" data-day="0" onclick="selectDay(0)">
+          <span class="day-short">Sun</span>
+          <span class="day-count" id="cnt-0">0</span>
+        </button>
+        <button type="button" class="day-btn" data-day="1" onclick="selectDay(1)">
+          <span class="day-short">Mon</span>
+          <span class="day-count" id="cnt-1">0</span>
+        </button>
+        <button type="button" class="day-btn" data-day="2" onclick="selectDay(2)">
+          <span class="day-short">Tue</span>
+          <span class="day-count" id="cnt-2">0</span>
+        </button>
+        <button type="button" class="day-btn" data-day="3" onclick="selectDay(3)">
+          <span class="day-short">Wed</span>
+          <span class="day-count" id="cnt-3">0</span>
+        </button>
+        <button type="button" class="day-btn" data-day="4" onclick="selectDay(4)">
+          <span class="day-short">Thu</span>
+          <span class="day-count" id="cnt-4">0</span>
+        </button>
+        <button type="button" class="day-btn" data-day="5" onclick="selectDay(5)">
+          <span class="day-short">Fri</span>
+          <span class="day-count" id="cnt-5">0</span>
+        </button>
+        <button type="button" class="day-btn" data-day="6" onclick="selectDay(6)">
+          <span class="day-short">Sat</span>
+          <span class="day-count" id="cnt-6">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="summaryWrap"></div>
+    <div id="resultsWrap">
+      <div class="status-msg">Loading active loans...</div>
+    </div>
+  </div>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const MONTHS_MAP = {
+      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+    };
+
+    let activeLoans = [];
+    let selectedDayIdx = new Date().getDay();
+    const todayDayIdx = new Date().getDay();
+
+    function renderWelcomeUser() {
+      const el = document.getElementById("welcomeBanner");
+      if (!el) return;
+      try {
+        const session = typeof window.getStarwayUser === "function"
+          ? window.getStarwayUser()
+          : JSON.parse(localStorage.getItem("starway_auth_session") || sessionStorage.getItem("starway_auth_session") || "null");
+        const displayName = session ? (session.name || session.user || "").trim() : "";
+        el.textContent = displayName ? `Welcome ${displayName}` : "";
+      } catch (_) {}
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtNum(val) {
+      const n = Number(val) || 0;
+      return n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+
+    function parseLoanDate(raw) {
+      if (!raw) return null;
+      if (raw instanceof Date && !isNaN(raw.getTime())) {
+        return new Date(raw.getFullYear(), raw.getMonth(), raw.getDate());
+      }
+      const str = String(raw).replace(/\(.*?\)/g, "").trim();
+      if (!str) return null;
+
+      const mName = str.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
+      if (mName) {
+        const mIdx = MONTHS_MAP[mName[2].slice(0, 3).toLowerCase()];
+        if (mIdx !== undefined) return new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10));
+      }
+
+      const mSlash = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (mSlash) {
+        return new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10));
+      }
+
+      const mIso = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (mIso) {
+        return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+      }
+
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function getDueWeekdayIndex(loan) {
+      const d = parseLoanDate(loan.nextColDate) || parseLoanDate(loan.firstColDate);
+      if (d) return d.getDay();
+      const loanD = parseLoanDate(loan.loanDate);
+      if (loanD) {
+        const firstD = new Date(loanD.getFullYear(), loanD.getMonth(), loanD.getDate() + 7);
+        return firstD.getDay();
+      }
+      return -1;
+    }
+
+    function computePendingAmount(loan) {
+      const loanAmt = Number(loan.loanAmt) || 0;
+      const collected = Number(loan.totalCollected) || 0;
+      const balance = Math.max(0, loanAmt - collected);
+      if (balance <= 0) return 0;
+
+      const instAmt = Number(loan.instalmentAmt) || (loanAmt > 0 ? loanAmt / 10 : 0);
+      const dueDate = parseLoanDate(loan.nextColDate) || parseLoanDate(loan.firstColDate);
+      if (!dueDate || instAmt <= 0) return Math.min(balance, Number(loan.pendingAmt) || instAmt);
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (dueDate > today) return 0;
+
+      const diffDays = Math.floor((today.getTime() - dueDate.getTime()) / 86400000);
+      const overdueCycles = Math.floor(diffDays / 7) + 1;
+      return Math.min(balance, overdueCycles * instAmt);
+    }
+
+    function updateDayCounts() {
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      activeLoans.forEach(loan => {
+        const idx = getDueWeekdayIndex(loan);
+        if (idx >= 0 && idx <= 6) counts[idx] += 1;
+      });
+      for (let d = 0; d < 7; d++) {
+        const el = document.getElementById(`cnt-${d}`);
+        if (el) el.textContent = counts[d];
+      }
+    }
+
+    function selectDay(dayIdx) {
+      selectedDayIdx = Number(dayIdx);
+      document.querySelectorAll(".day-btn").forEach(btn => {
+        const d = Number(btn.getAttribute("data-day"));
+        const isAct = d === selectedDayIdx;
+        btn.classList.toggle("active", isAct);
+        btn.classList.toggle("is-today", d === todayDayIdx);
+        btn.setAttribute("aria-selected", isAct ? "true" : "false");
+      });
+      renderDayLoans();
+    }
+
+    function renderDayLoans() {
+      const dayName = WEEKDAYS[selectedDayIdx] || "";
+      const summaryWrap = document.getElementById("summaryWrap");
+      const resultsWrap = document.getElementById("resultsWrap");
+
+      const matched = activeLoans
+        .filter(loan => getDueWeekdayIndex(loan) === selectedDayIdx)
+        .map(loan => {
+          const totalTaken = Number(loan.loanAmt) || 0;
+          const totalCollected = Number(loan.totalCollected) || 0;
+          const balanceAmt = Math.max(0, totalTaken - totalCollected);
+          const pendingAmt = computePendingAmount(loan);
+          return {
+            loanId: loan.loanId || "-",
+            customerName: loan.borrowerName || "-",
+            pendingAmt,
+            totalTaken,
+            balanceAmt
+          };
+        })
+        .sort((a, b) => a.customerName.localeCompare(b.customerName));
+
+      if (!matched.length) {
+        summaryWrap.innerHTML = "";
+        resultsWrap.innerHTML = `<div class="status-msg">No active loans scheduled for ${esc(dayName)}.</div>`;
+        return;
+      }
+
+      const sumPending = matched.reduce((s, x) => s + x.pendingAmt, 0);
+      const sumBalance = matched.reduce((s, x) => s + x.balanceAmt, 0);
+
+      summaryWrap.innerHTML = `
+        <div class="summary-strip">
+          <div class="sum-box">
+            <div class="sum-lbl">${esc(dayName)} Loans</div>
+            <div class="sum-val c-info">${matched.length}</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-lbl">Total Pending</div>
+            <div class="sum-val ${sumPending > 0 ? "c-err" : "c-ok"}">₹${fmtNum(sumPending)}</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-lbl">Total Balance</div>
+            <div class="sum-val c-warn">₹${fmtNum(sumBalance)}</div>
+          </div>
+        </div>
+      `;
+
+      resultsWrap.innerHTML = matched.map(item => `
+        <div class="loan-card ${item.pendingAmt > 0 ? "has-overdue" : ""}">
+          <div class="loan-card-top">
+            <div class="cust-name">${esc(item.customerName)}</div>
+            <div class="loan-id-pill">${esc(item.loanId)}</div>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-lbl">Pending Amt</div>
+              <div class="metric-val ${item.pendingAmt > 0 ? "c-err" : "c-ok"}">₹${fmtNum(item.pendingAmt)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">Total Loan</div>
+              <div class="metric-val c-info">₹${fmtNum(item.totalTaken)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">Balance Amt</div>
+              <div class="metric-val c-warn">₹${fmtNum(item.balanceAmt)}</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function loadActiveLoans(isManual) {
+      const btn = document.getElementById("refreshBtn");
+      const resultsWrap = document.getElementById("resultsWrap");
+      if (btn) btn.classList.add("spinning");
+      if (isManual) {
+        resultsWrap.innerHTML = `<div class="status-msg">Refreshing active loans...</div>`;
+      }
+
+      try {
+        const res = await fetch(`${WEB_APP_URL}?mode=npe`);
+        const data = await res.json();
+        if (!data || !Array.isArray(data.loans)) {
+          resultsWrap.innerHTML = `<div class="status-msg c-err">${esc((data && data.error) || "Unable to load active loans.")}</div>`;
+          return;
+        }
+        activeLoans = data.loans;
+        updateDayCounts();
+        renderDayLoans();
+      } catch (err) {
+        resultsWrap.innerHTML = `<div class="status-msg c-err">Network error while loading active loans.</div>`;
+      } finally {
+        if (btn) btn.classList.remove("spinning");
+      }
+    }
+
+    renderWelcomeUser();
+    selectDay(todayDayIdx);
+    loadActiveLoans(false);
+  </script>
+</body>
+</html>
