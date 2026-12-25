@@ -490,13 +490,16 @@
 
   function syncPenaltyConfigCache(cfg) {
     if (!cfg || typeof cfg !== "object") return;
+    const sessionHours = Math.max(1, Number(cfg.sessionHours) || 8);
     const normalized = {
       penaltyGraceDays: Math.max(1, Number(cfg.penaltyGraceDays) || 5),
       day4WarningEnabled: Boolean(cfg.day4WarningEnabled),
-      penaltyRatePercent: Number(cfg.penaltyRatePercent) || 10
+      penaltyRatePercent: Number(cfg.penaltyRatePercent) || 10,
+      sessionHours: sessionHours
     };
     try {
       localStorage.setItem("starway_penalty_config", JSON.stringify(normalized));
+      localStorage.setItem("starway_session_hours", String(sessionHours));
     } catch (_) {}
   }
 
@@ -566,7 +569,8 @@
       syncPenaltyConfigCache({
         penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
         day4WarningEnabled: document.getElementById("day4WarningEnabled").checked,
-        penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value)
+        penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value),
+        sessionHours: Number(document.getElementById("sessionHours").value)
       });
 
       document.getElementById("unlockBox").style.display = "none";

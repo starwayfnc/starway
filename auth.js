@@ -2,9 +2,26 @@
 (function () {
   const AUTH_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
   const SESSION_KEY = "starway_auth_session";
+  const SESSION_HOURS_KEY = "starway_session_hours";
   const EXPIRED_FLAG_KEY = "starway_session_expired";
   const LEGACY_KEYS = ["starway_user", "sw_auth_user"];
   const DEFAULT_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+
+  function getConfiguredSessionTtlMs() {
+    try {
+      const hours = Number(localStorage.getItem(SESSION_HOURS_KEY));
+      if (isFinite(hours) && hours > 0) return hours * 60 * 60 * 1000;
+    } catch (e) {}
+    try {
+      const rawCfg = localStorage.getItem("starway_penalty_config");
+      if (rawCfg) {
+        const cfg = JSON.parse(rawCfg);
+        const hours = Number(cfg && cfg.sessionHours);
+        if (isFinite(hours) && hours > 0) return hours * 60 * 60 * 1000;
+      }
+    } catch (e) {}
+    return DEFAULT_SESSION_TTL_MS;
+  }
 
   let pendingRedirectUrl = null;
 
@@ -43,7 +60,7 @@
       name: String(parsed.name || parsed.user).trim(),
       role: String(parsed.role || "partner").trim().toLowerCase(),
       ts: createdTs || Date.now(),
-      expiresAt: explicitExp || ((createdTs || Date.now()) + DEFAULT_SESSION_TTL_MS)
+      expiresAt: explicitExp || ((createdTs || Date.now()) + getConfiguredSessionTtlMs())
     };
   }
 
@@ -56,7 +73,7 @@
       name: String(sessionObj.name || sessionObj.user || "").trim(),
       role: String(sessionObj.role || "partner").trim().toLowerCase(),
       ts: Number(sessionObj.ts || sessionObj.loginAt || now),
-      expiresAt: Number(sessionObj.expiresAt || (now + DEFAULT_SESSION_TTL_MS))
+      expiresAt: Number(sessionObj.expiresAt || (now + getConfiguredSessionTtlMs()))
     };
     const serialized = JSON.stringify(normalized);
     try { localStorage.setItem(SESSION_KEY, serialized); } catch (e) {}
@@ -216,7 +233,11 @@
         }
 
         if (data && data.ok && data.user) {
-          const ttlMs = (Number(data.sessionHours) > 0 ? Number(data.sessionHours) : 8) * 60 * 60 * 1000;
+          const configuredHours = Number(data.sessionHours) > 0
+            ? Number(data.sessionHours)
+            : (getConfiguredSessionTtlMs() / (60 * 60 * 1000));
+          try { localStorage.setItem(SESSION_HOURS_KEY, String(configuredHours)); } catch (e) {}
+          const ttlMs = configuredHours * 60 * 60 * 1000;
           const newSession = writeSession({
             user: user,
             username: user,
