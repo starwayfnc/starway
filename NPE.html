@@ -1297,7 +1297,7 @@
     const q = searchQuery !== undefined ? searchQuery : (document.getElementById('personSearchInput').value || "");
 
     const filtered = getFilteredLoansWithIndex(q);
-    selectEl.innerHTML = `<option value="">${filtered.length ? "-- Select Customer --" : "-- No matching customer --"}</option>`;
+    selectEl.innerHTML = `<option value="">${!q.trim() ? "Select Customer" : (filtered.length ? `Select Customer (${filtered.length} Matched)` : "No matching customer (0)")}</option>`;
 
     filtered.forEach(({ item: loan, origIdx }) => {
       const opt = document.createElement('option');
@@ -1309,10 +1309,10 @@
       selectEl.appendChild(opt);
     });
 
-    // Auto-select customer when search narrows down to 1 match
-    if (q.trim() && filtered.length === 1) {
+    // Auto-select customer when only 1 match exists (whether typing or in list)
+    if (filtered.length === 1) {
       const onlyMatch = filtered[0];
-      selectEl.value = onlyMatch.origIdx;
+      selectEl.value = String(onlyMatch.origIdx);
       if (selectedLoanId !== onlyMatch.item.loanId) {
         applySelectedLoan(onlyMatch.item);
       }
@@ -1488,15 +1488,17 @@
     const finePaidStr = formatCleanNumber(finePaid);
     const pendingFineStr = formatCleanNumber(bd.pendingFine);
 
+    const nextDueDisplay = resolveLoanNextDueDisplay(loanMeta);
+    const nextDueLine = (nextDueDisplay && nextDueDisplay !== "-") ? `Next due date: *${nextDueDisplay}*` : "";
+
     const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
     let message = "";
     if (isFineOnlyReceipt) {
-      message =
-        `Dear ${name},\n` +
-        `Fine received: *₹${finePaidStr}* via *${mode}*\n` +
-        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `• Pending fine: *₹${pendingFineStr}*\n`) +
-        `Completed: *${bd.instDisplay} of 10* payments\n` +
-        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`;
+      message = [
+        `Dear ${name},`,
+        `Fine received: *₹${finePaidStr}* via *${mode}*`,
+        nextDueLine
+      ].filter(Boolean).join("\n");
     } else if (bd.isClosed) {
       message =
         `Dear ${name},\n` +
@@ -1504,13 +1506,13 @@
         `*Loan Closed*\n` +
         `Thank you for choosing Starway!`;
     } else {
-      message =
-        `Dear ${name},\n` +
-        `Payment received: *₹${paidStr}* via *${mode}*\n` +
-        (finePaid > 0 ? `Fine paid: *₹${finePaidStr}*\n` : "") +
-        (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : "") +
-        `Completed: *${bd.instDisplay} of 10* payments\n` +
-        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`;
+      message = [
+        `Dear ${name},`,
+        `Payment received: *₹${paidStr}* via *${mode}*`,
+        `Completed: *${bd.instDisplay} of 10* payments`,
+        `Remaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`,
+        nextDueLine
+      ].filter(Boolean).join("\n");
     }
 
     return {
@@ -1749,13 +1751,13 @@
           localStorage.setItem('npe_cached_loans', JSON.stringify(response.loans));
           populateLoanDropdown(response.loans);
         } else if (!cachedLoans) {
-          selectEl.innerHTML = '<option value="">-- Failed to load --</option>';
+          selectEl.innerHTML = '<option value="">Failed to load</option>';
         }
       })
       .catch(err => {
         console.error(err);
         if (!cachedLoans) {
-          selectEl.innerHTML = '<option value="">-- Connection error --</option>';
+          selectEl.innerHTML = '<option value="">Connection error</option>';
         }
       });
 
