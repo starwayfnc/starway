@@ -1,4 +1,30 @@
 <!DOCTYPE html>
+<!--
+================================================================================
+LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
+1. Do NOT alter any WhatsApp message wording, emojis, line breaks, or order:
+   - Due Tomorrow: plain "*നാളെയാണ്.*" (NO green dot) + Loan closing date (Week 7+)
+   - Due Today (not overdue): "🔴" at start of line 2 + Loan closing date (Week 7+)
+   - Due Today + Overdue (e.g. 21 days overdue):
+     "നിങ്ങളുടെ ലോൺ അടവ്  *<days> ദിവസം കുടിശ്ശികയാണ്*"
+     "🔴 ഈ ഗഡു: *<inst>*"
+     "🔴 Pending: *<cnt> ഗഡു* (*<pendingAmt>*)"
+     "🔴 Pending fine: *<fine>*"
+     "ആകെ അടയ്ക്കേണ്ടത്: *<total>*"
+     "ദയവായി *ഇന്ന് (<day, DD Mon YYYY>)* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക."
+     + Loan closing date (Week 7+)
+   - Overdue (Option B): "ഈ ഗഡു" | "ആകെ അടയ്ക്കേണ്ടത്", "🔴 Pending:", "🔴 Pending fine:", Loan closing date (Week 7+)
+   - Fine Alert: "⚠️ ദയവായി *ഇന്ന്*... അല്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടക്കണം."
+   - Overdue Past Closing Date: "നിങ്ങളുടെ ലോൺ കാലാവധി (*...*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.", "🔴 Pending balance:", "🔴 Pending fine:", "ആകെ അടയ്ക്കേണ്ടത്:"
+   - Due Penalty: "Pending due now:", "Pending fine:", "Total"
+2. Formatting rules:
+   - NO "₹", NO decimals on currency/amounts (keep digit grouping).
+   - Keep instalment fractions/counts as-is (e.g., 6/10, 1.90).
+   - Dates: "12 Dec 2026" (no hyphens); with day: "Fri, 25 Dec 2026" (day first with comma).
+3. Closing date = firstDueDate + 9 weeks (fallback: loanDate + 7 days),
+   displayed ONLY from Week 7 onward on Due Tomorrow, Due Today, and Overdue.
+================================================================================
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -359,6 +385,14 @@
 
     .wa-row.OVERDUE .row-sub { color: #fda4af; }
 
+    .wa-row.PAST_CLOSING {
+      background-color: #2d1118;
+      border: 1.5px solid #ef4444;
+      color: #fecaca;
+    }
+
+    .wa-row.PAST_CLOSING .row-sub { color: #fca5a5; }
+
     .row-main {
       flex: 1;
       min-width: 0;
@@ -392,6 +426,7 @@
     .pill-NEW { background: var(--warn); color: #18181b; }
     .pill-PENALTY { background: rgba(251, 191, 36, 0.2); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.45); }
     .pill-DAY4 { background: #fb923c; color: #18181b; }
+    .pill-PAST_CLOSING { background: #dc2626; color: #ffffff; }
 
     .fine-tomorrow-banner {
       display: none;
@@ -646,7 +681,7 @@
 
   <div id="penaltySummaryBar" class="penalty-summary-bar">
     <span id="newPenaltySummary">Pending Fines</span>
-    <span class="penalty-total-pill" id="total-PENALTY">Total: ₹0</span>
+    <span class="penalty-total-pill" id="total-PENALTY">Total: 0</span>
   </div>
 
   <div id="fineTomorrowBanner" class="fine-tomorrow-banner" role="status">
@@ -660,6 +695,7 @@
     <button type="button" class="chip" data-cat="TODAY" onclick="setCategory('TODAY', this)"><i class="dot" style="background:#00bcd4;"></i> Today (<span id="cnt-TODAY">0</span>)</button>
     <button type="button" class="chip" data-cat="TOMORROW" onclick="setCategory('TOMORROW', this)"><i class="dot" style="background:#eab308;"></i> Tomorrow (<span id="cnt-TOMORROW">0</span>)</button>
     <button type="button" class="chip" data-cat="OVERDUE" onclick="setCategory('OVERDUE', this)"><i class="dot" style="background:#f43f5e;"></i> Overdue (<span id="cnt-OVERDUE">0</span>)</button>
+    <button type="button" class="chip" data-cat="PAST_CLOSING" onclick="setCategory('PAST_CLOSING', this)"><i class="dot" style="background:#ef4444;"></i> Past Closing (<span id="cnt-PAST_CLOSING">0</span>)</button>
   </div>
 
   <input type="text" id="searchBox" class="search-input" placeholder="Search Loan ID, Customer Name, or Nickname..." oninput="renderLists()">
@@ -695,6 +731,7 @@
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+  const MS_PER_DAY = 86400000;
 
   let allItems = [];
   let penaltyItems = [];
@@ -706,15 +743,58 @@
     penaltyRatePercent: 10
   };
 
+  function getTodayIstDate() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date()).split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  }
+
+  // Preferred format: "Fri, 25 Dec 2026" (day first with comma, date without hyphens)
+  function formatDayDateNoHyphen(d) {
+    if (!d || !(d instanceof Date) || isNaN(d.getTime())) return "";
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  // Preferred format: "12 Dec 2026" (date without hyphens)
+  function formatDateOnlyNoHyphen(d) {
+    if (!d || !(d instanceof Date) || isNaN(d.getTime())) return "";
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  function formatDisplayDatePref(val) {
+    const dt = parseWamDate(val);
+    if (dt) return formatDayDateNoHyphen(dt);
+    return String(val || "").trim();
+  }
+
+  function formatAmountInt(num) {
+    const val = Number(String(num ?? 0).replace(/,/g, "").replace(/₹/g, "").trim());
+    if (!isFinite(val)) return "0";
+    return Math.round(val).toLocaleString("en-IN");
+  }
+
+  function formatCleanNumber(num) {
+    const val = Number(num) || 0;
+    return val % 1 === 0
+      ? val.toLocaleString("en-IN")
+      : val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function getEffectiveDaysOverdue(item) {
     if (!item) return 0;
     const raw = Number(item.daysOverdue);
     if (!isNaN(raw) && raw > 0) return raw;
     const dueDt = parseWamDate(item.origDueDate || item.nextDate);
     if (!dueDt) return 0;
-    const now = new Date();
-    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diff = Math.round((todayD.getTime() - dueDt.getTime()) / 86400000);
+    const todayD = getTodayIstDate();
+    const diff = Math.round((todayD.getTime() - dueDt.getTime()) / MS_PER_DAY);
     return diff > 0 ? diff : 0;
   }
 
@@ -744,7 +824,10 @@
       const dtIso = new Date(str);
       if (!isNaN(dtIso.getTime())) return new Date(dtIso.getFullYear(), dtIso.getMonth(), dtIso.getDate());
     }
-    const cleaned = str.replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "").trim();
+    const cleaned = str
+      .replace(/^[A-Za-z]{3,9},\s*/, "")
+      .replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "")
+      .trim();
     const months = {
       jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
       jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
@@ -760,6 +843,59 @@
     if (mIso) return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
     const d = new Date(cleaned);
     return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function getLoanClosingDetails(item, meta) {
+    const firstDue = parseWamDate((meta && meta.firstColDate) || (item && item.firstColDate))
+      || (() => {
+        const ld = parseWamDate((meta && meta.loanDate) || (item && item.loanDate));
+        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
+      })();
+
+    if (!firstDue) {
+      return {
+        firstDue: null,
+        closingDate: null,
+        closingDateStr: "",
+        weekNum: 0,
+        showClosingDate: false,
+        isPastClosing: false
+      };
+    }
+
+    // Closing date = firstDueDate + 9 weeks (63 days)
+    const closingDate = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 63);
+    const todayD = getTodayIstDate();
+    const elapsedDays = Math.floor((todayD.getTime() - firstDue.getTime()) / MS_PER_DAY);
+    const weekNum = Math.floor(elapsedDays / 7) + 1;
+    const showClosingDate = weekNum >= 7;
+    const isPastClosing = todayD.getTime() > closingDate.getTime();
+
+    return {
+      firstDue,
+      closingDate,
+      closingDateStr: formatDayDateNoHyphen(closingDate),
+      weekNum,
+      showClosingDate,
+      isPastClosing
+    };
+  }
+
+  function isPastClosingDateItem(item) {
+    if (!item || item.category === "ACTIVE") return false;
+    const lid = String(item.loanId || "").trim().toUpperCase();
+    const meta = activeLoansById[lid] || {};
+    const cd = getLoanClosingDetails(item, meta);
+    if (!cd.isPastClosing) return false;
+    const bd = computeUnifiedLoanBreakdown({
+      loanAmt: parseFloat(meta.loanAmt) || ((parseFloat(meta.instalmentAmt || item.instAmt || item.baseDueAmt) || 0) * 10),
+      totalCollected: parseFloat(meta.totalCollected) || 0,
+      instalmentAmt: parseFloat(meta.instalmentAmt || item.instAmt || item.baseDueAmt) || 0,
+      pendingFine: Math.max(0, parseFloat(item.pendingFine !== undefined ? item.pendingFine : meta.pendingFine) || 0),
+      firstColDate: meta.firstColDate,
+      loanDate: meta.loanDate
+    });
+    return !bd.isClosed && (bd.totalRemaining > 0 || bd.pendingFine > 0);
   }
 
   function computeUnifiedLoanBreakdown(params) {
@@ -787,8 +923,7 @@
       })();
 
     if (!isClosed && firstDue && instAmt > 0) {
-      const now = new Date();
-      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const todayD = getTodayIstDate();
       let elapsedCycles = 0;
       for (let w = 0; w < 10; w++) {
         const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
@@ -804,13 +939,13 @@
       if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
         const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
         const unitW = overdueInstCount === 1 ? "instalment" : "instalments";
-        statusLines.push(`Pending due now: *${instCntTxt} ${unitW} (₹${formatCleanNumber(overdueShortfallAmt)})*`);
+        statusLines.push(`Pending due now: *${instCntTxt} ${unitW} (${formatAmountInt(overdueShortfallAmt)})*`);
       } else if (currentInstShortfall > 0) {
-        statusLines.push(`Current instalment pending: *₹${formatCleanNumber(currentInstShortfall)}*`);
+        statusLines.push(`Current instalment pending: *${formatAmountInt(currentInstShortfall)}*`);
       }
     }
     if (pendingFine > 0) {
-      statusLines.push(`Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
+      statusLines.push(`Pending fine: *${formatAmountInt(pendingFine)}*`);
     }
 
     const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
@@ -831,6 +966,9 @@
     };
   }
 
+  // ============================================================================
+  // LOCKED MESSAGE TEMPLATES — DO NOT ALTER WORDING WITHOUT USER AUTHORIZATION
+  // ============================================================================
   function buildUnifiedReminderMessage(item) {
     const lid = String(item.loanId || "").trim().toUpperCase();
     const meta = activeLoansById[lid] || {};
@@ -849,39 +987,125 @@
       loanDate: meta.loanDate
     });
 
-    const remStr = formatCleanNumber(bd.totalRemaining);
-    const summaryTail =
-      (bd.statusLines.length ? "\n" + bd.statusLines.join("\n") : "") +
-      (loanAmt > 0
-        ? `\nCompleted: *${bd.instDisplay} of 10* payments\nRemaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*`
-        : "");
+    const cd = getLoanClosingDetails(item, meta);
+    const closingLine = (cd.showClosingDate && cd.closingDateStr)
+      ? `Loan closing date: *${cd.closingDateStr}*`
+      : "";
 
+    const formattedNextDate = formatDisplayDatePref(item.nextDate || item.origDueDate || "");
+    const effOverdue = getEffectiveDaysOverdue(item);
+
+    // 1. Overdue Past Closing Date
+    if (cd.isPastClosing && !bd.isClosed && (bd.totalRemaining > 0 || pendingFine > 0)) {
+      const balanceAmt = bd.totalRemaining > 0
+        ? bd.totalRemaining
+        : (parseFloat(meta.pendingAmt || item.baseDueAmt) || 0);
+      const totalPastClose = balanceAmt + pendingFine;
+      const lines = [
+        `Dear ${name},`,
+        `നിങ്ങളുടെ ലോൺ കാലാവധി (*${cd.closingDateStr}*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.`,
+        `🔴 Pending balance: *${formatAmountInt(balanceAmt)}*`
+      ];
+      if (pendingFine > 0) {
+        lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
+      }
+      lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalPastClose)}*`);
+      lines.push(`ദയവായി ഉടൻ തന്നെ മുഴുവൻ തുകയും അടയ്ക്കുക.`);
+      return lines.join("\n");
+    }
+
+    // 2. Fine Alert (Day 4 warning)
     if (item.isDay4Warning) {
-      return `Dear ${name},\n`
-        + `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല.\n`
-        + `ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. ഇന്ന് അടച്ചില്ലെങ്കിൽ നാളെ മുതൽ പിഴ (Late Fee) കൂടി ചേർത്ത് അടയ്ക്കേണ്ടി വരും.`
-        + summaryTail;
+      return [
+        `Dear ${name},`,
+        `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *${formatAmountInt(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല.`,
+        `⚠️ ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. അല്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടക്കണം.`
+      ].join("\n");
     }
 
+    // 3. Due Tomorrow (plain "*നാളെയാണ്.*", NO green dot + Week 7+ closing date)
     if (item.category === "TOMORROW") {
-      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${item.nextDate || ""})\n`
-        + `അടയ്ക്കേണ്ട തുക: *₹${formatCleanNumber(item.baseDueAmt || instAmt)}*`
-        + summaryTail;
+      return [
+        `Dear ${name},`,
+        `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${formattedNextDate})`,
+        `അടയ്ക്കേണ്ട തുക: *${formatAmountInt(item.baseDueAmt || instAmt)}*`,
+        `നാളെ വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`,
+        closingLine
+      ].filter(Boolean).join("\n");
     }
 
+    // 4A. Due Today WITH Multi-Week Overdue (e.g. 21 days overdue)
+    if (item.category === "TODAY" && effOverdue > 0) {
+      const priorOverdueAmt = Math.max(0, bd.overdueShortfallAmt - instAmt);
+      const priorOverdueCount = instAmt > 0 && priorOverdueAmt > 0
+        ? (Math.round((priorOverdueAmt / instAmt) * 100) / 100)
+        : 0;
+      const priorCntLabel = priorOverdueCount > 0
+        ? (priorOverdueCount % 1 === 0 ? String(priorOverdueCount) : priorOverdueCount.toFixed(2))
+        : "";
+      const totalTodayOverdue = instAmt + priorOverdueAmt + pendingFine;
+
+      const lines = [
+        `Dear ${name},`,
+        `നിങ്ങളുടെ ലോൺ അടവ്  *${effOverdue} ദിവസം കുടിശ്ശികയാണ്*`,
+        `🔴 ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
+      ];
+      if (priorOverdueAmt > 0) {
+        const cntTxt = priorCntLabel ? `${priorCntLabel} ഗഡു` : "Pending";
+        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(priorOverdueAmt)}*)`);
+      }
+      if (pendingFine > 0) {
+        lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
+      }
+      lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalTodayOverdue)}*`);
+      lines.push(`ദയവായി *ഇന്ന് (${formattedNextDate})* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`);
+      if (closingLine) {
+        lines.push(closingLine);
+      }
+      return lines.join("\n");
+    }
+
+    // 4B. Due Today (Standard — "🔴" at start of line 2 + Week 7+ closing date)
     if (item.category === "TODAY") {
-      return `Dear ${name},\nനിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${item.nextDate || ""})* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക.`
-        + summaryTail;
+      return [
+        `Dear ${name},`,
+        `🔴 നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) തുക *${formatAmountInt(item.baseDueAmt || instAmt)}* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി *ഇന്ന് (${formattedNextDate})* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`,
+        closingLine
+      ].filter(Boolean).join("\n");
     }
 
+    // 5. Overdue (Option B: "ഈ ഗഡു" | "ആകെ അടയ്ക്കേണ്ടത്", "🔴 Pending:", "🔴 Pending fine:", Week 7+ closing date)
     if (item.category === "OVERDUE") {
-      const dw = item.daysOverdue === 1 ? "1 Day Overdue" : `${item.daysOverdue} Days Overdue`;
-      return `Dear ${name},\nനിങ്ങളുടെ *(${item.partStr || ""})* ലോൺ അടവ് (${item.origDueDate || item.nextDate || ""}) തുക *₹${formatCleanNumber(item.baseDueAmt || instAmt)}* *(${dw})* ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ഇന്ന് തന്നെ എത്രയും വേഗം തുക അടയ്ക്കുക.`
-        + summaryTail;
+      const overduePendingAmt = bd.overdueShortfallAmt > 0
+        ? bd.overdueShortfallAmt
+        : Math.max(0, (parseFloat(meta.pendingAmt || item.baseDueAmt) || 0) - instAmt);
+      const overduePendingCount = bd.overdueInstCount > 0
+        ? (bd.overdueInstCount % 1 === 0 ? String(bd.overdueInstCount) : bd.overdueInstCount.toFixed(2))
+        : (instAmt > 0 && overduePendingAmt > 0 ? String(Math.round(overduePendingAmt / instAmt)) : "");
+      const totalOverdueDue = instAmt + overduePendingAmt + pendingFine;
+
+      const lines = [
+        `Dear ${name},`,
+        `നിങ്ങളുടെ ലോൺ അടവ് (${item.partStr || ""}) *നാളെയാണ്.* (${formattedNextDate})`,
+        `ഈ ഗഡു: *${formatAmountInt(instAmt)}* | ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalOverdueDue)}*`,
+        `നാളെ വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`
+      ];
+      if (overduePendingAmt > 0) {
+        const cntLabel = overduePendingCount ? `${overduePendingCount} ഗഡു` : "Pending";
+        lines.push(`🔴 Pending: *${cntLabel}* (*${formatAmountInt(overduePendingAmt)}*)`);
+      }
+      if (pendingFine > 0) {
+        lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
+      }
+      if (closingLine) {
+        lines.push(closingLine);
+      }
+      return lines.join("\n");
     }
 
-    return (item.message || `Dear ${name}, ലോൺ അടവ് ഓർമ്മിപ്പിക്കുന്നു.`) + summaryTail;
+    return item.message || `Dear ${name}, ലോൺ അടവ് ഓർമ്മിപ്പിക്കുന്നു.`;
   }
+
   let activeView = "FINE_TOMORROW"; // "FINE_TOMORROW" | "PENALTY" | "REMINDERS"
   let activeCategory = "ALL";
   let isOtherExpanded = false;
@@ -889,10 +1113,11 @@
   const sentSet = new Set(JSON.parse(localStorage.getItem(sentTodayKey) || "[]"));
 
   const PRIORITY_ORDER = {
-    FINE_TOMORROW: 0,
-    TODAY: 1,
-    TOMORROW: 2,
-    OVERDUE: 3
+    PAST_CLOSING: 0,
+    FINE_TOMORROW: 1,
+    TODAY: 2,
+    TOMORROW: 3,
+    OVERDUE: 4
   };
 
   function getAuthSession() {
@@ -936,13 +1161,6 @@
       url += `${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
     }
     return url;
-  }
-
-  function formatCleanNumber(num) {
-    const val = Number(num) || 0;
-    return val % 1 === 0
-      ? val.toLocaleString("en-IN")
-      : val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function renderWelcomeUser() {
@@ -1018,6 +1236,7 @@
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
 
+  // 6. Due Penalty (Locked wording, no ₹ or decimals on amounts; instalment fractions kept)
   function buildPenaltyReminderMessage(p) {
     const lid = String(p.loanId || "").trim().toUpperCase();
     const meta = activeLoansById[lid] || {};
@@ -1037,25 +1256,34 @@
       loanDate: meta.loanDate
     });
 
-    const remStr = formatCleanNumber(bd.totalRemaining);
-    return (
-      `Dear ${name} (${loanId}),\n` +
-      (bd.statusLines.length ? bd.statusLines.join("\n") + "\n" : `Pending fine: *₹${formatCleanNumber(pendingFine)}*\n`) +
-      (loanAmt > 0
-        ? `Completed: *${bd.instDisplay} of 10* payments\nRemaining: *${bd.remPaymentsDisplay} ${bd.paymentWord} (₹${remStr})*\n`
-        : "") +
-      `ദയവായി ഈ പെൻഡിങ് തുക എത്രയും വേഗം അടയ്ക്കുക.`
-    );
+    const dueNowAmt = bd.overdueShortfallAmt > 0
+      ? bd.overdueShortfallAmt
+      : (bd.currentInstShortfall > 0 ? bd.currentInstShortfall : Math.max(0, Number(p.baseDueAmt) || 0));
+    const totalAmt = dueNowAmt + pendingFine;
+
+    const lines = [`Dear ${name} (${loanId}),`];
+    if (bd.overdueShortfallAmt > bd.currentInstShortfall && bd.overdueInstCount >= 1) {
+      const instCntTxt = bd.overdueInstCount % 1 === 0 ? String(bd.overdueInstCount) : bd.overdueInstCount.toFixed(2);
+      const unitW = bd.overdueInstCount === 1 ? "instalment" : "instalments";
+      lines.push(`Pending due now: *${instCntTxt} ${unitW} (${formatAmountInt(dueNowAmt)})*`);
+    } else {
+      lines.push(`Pending due now: *${formatAmountInt(dueNowAmt)}*`);
+    }
+    lines.push(`Pending fine: *${formatAmountInt(pendingFine)}*`);
+    lines.push(`Total: *${formatAmountInt(totalAmt)}*`);
+    return lines.join("\n");
   }
 
   function updateCounts() {
     const dueItems = allItems.filter(i => i.category === "TODAY" || i.category === "TOMORROW" || i.category === "OVERDUE");
     const fineTomorrowItems = dueItems.filter(isFineTomorrowItem);
+    const pastClosingItems = dueItems.filter(isPastClosingDateItem);
     const counts = {
       ALL: dueItems.length,
       "DUE-TAB": dueItems.length,
       FINE_TOMORROW: fineTomorrowItems.length,
       "FINE_TOMORROW-TAB": fineTomorrowItems.length,
+      PAST_CLOSING: pastClosingItems.length,
       TODAY: 0,
       TOMORROW: 0,
       OVERDUE: 0,
@@ -1092,14 +1320,16 @@
     const totalFine = penaltyItems.reduce((sum, p) => sum + (Number(p.pendingFine) || 0), 0);
     const totalEl = document.getElementById("total-PENALTY");
     if (totalEl) {
-      totalEl.textContent = `Total: ₹${formatCleanNumber(totalFine)}`;
+      totalEl.textContent = `Total: ${formatAmountInt(totalFine)}`;
     }
 
     const newCount = penaltyItems.filter(p => Boolean(p.isNewPenalty)).length;
     const summaryEl = document.getElementById("newPenaltySummary");
     if (summaryEl) {
+      const penDtObj = parseWamDate(latestPenaltyDate);
+      const penDtDisp = penDtObj ? formatDateOnlyNoHyphen(penDtObj) : latestPenaltyDate;
       summaryEl.textContent = newCount > 0
-        ? `${newCount} Newly Added${latestPenaltyDate ? " (" + latestPenaltyDate + ")" : ""} • Shown First`
+        ? `${newCount} Newly Added${penDtDisp ? " (" + penDtDisp + ")" : ""} • Shown First`
         : "Sorted by highest pending fine";
     }
   }
@@ -1133,10 +1363,12 @@
         const hasPhone = Boolean(String(p.mobile || "").replace(/\D/g, ""));
         const msg = buildPenaltyReminderMessage(p);
         const waUrl = buildWaUrl(p.mobile, msg);
-        const fineStr = p.displayFine || formatCleanNumber(p.pendingFine);
-        const totalStr = p.displayTotal || formatCleanNumber((Number(p.pendingFine) || 0) + (Number(p.baseDueAmt) || 0));
+        const fineStr = formatAmountInt(p.pendingFine);
+        const totalStr = formatAmountInt((Number(p.pendingFine) || 0) + (Number(p.baseDueAmt) || 0));
         const drawerId = `prev-pen-${p.loanId}-${idx}`;
         const isNew = Boolean(p.isNewPenalty);
+        const penDateObj = parseWamDate(p.penaltyDate);
+        const penDateStr = penDateObj ? formatDateOnlyNoHyphen(penDateObj) : (p.penaltyDate || "");
 
         return `
           <div class="wa-row PENALTY ${isNew ? "NEW_PENALTY" : ""}">
@@ -1145,10 +1377,10 @@
                 <span class="loan-tag">${p.loanId}</span>
                 <span>${p.name}</span>
                 ${isNew ? '<span class="status-pill pill-NEW">New</span>' : ""}
-                <span class="status-pill pill-PENALTY">Fine ₹${fineStr}</span>
+                <span class="status-pill pill-PENALTY">Fine ${fineStr}</span>
               </div>
               <div class="row-sub">
-                Pending Fine: ₹${fineStr} • Total Pending: ₹${totalStr}${p.penaltyDate ? ` • Date: ${p.penaltyDate}` : ""}
+                Pending Fine: ${fineStr} • Total Pending: ${totalStr}${penDateStr ? ` • Date: ${penDateStr}` : ""}
               </div>
               <div id="${drawerId}" class="msg-preview-drawer">${msg}</div>
             </div>
@@ -1168,8 +1400,9 @@
     const dueFiltered = allItems
       .filter(item => item.category === "TODAY" || item.category === "TOMORROW" || item.category === "OVERDUE")
       .filter(item => {
+        if (activeCategory === "PAST_CLOSING" && !isPastClosingDateItem(item)) return false;
         if (activeCategory === "FINE_TOMORROW" && !isFineTomorrowItem(item)) return false;
-        if (activeCategory !== "ALL" && activeCategory !== "FINE_TOMORROW" && item.category !== activeCategory) return false;
+        if (activeCategory !== "ALL" && activeCategory !== "FINE_TOMORROW" && activeCategory !== "PAST_CLOSING" && item.category !== activeCategory) return false;
         if (query) {
           const hay = `${item.loanId} ${item.name} ${item.sendLabel}`.toLowerCase();
           if (!hay.includes(query)) return false;
@@ -1177,8 +1410,12 @@
         return true;
       })
       .sort((a, b) => {
-        const rankA = isFineTomorrowItem(a) ? PRIORITY_ORDER.FINE_TOMORROW : (PRIORITY_ORDER[a.category] || 99);
-        const rankB = isFineTomorrowItem(b) ? PRIORITY_ORDER.FINE_TOMORROW : (PRIORITY_ORDER[b.category] || 99);
+        const rankA = isPastClosingDateItem(a)
+          ? PRIORITY_ORDER.PAST_CLOSING
+          : (isFineTomorrowItem(a) ? PRIORITY_ORDER.FINE_TOMORROW : (PRIORITY_ORDER[a.category] || 99));
+        const rankB = isPastClosingDateItem(b)
+          ? PRIORITY_ORDER.PAST_CLOSING
+          : (isFineTomorrowItem(b) ? PRIORITY_ORDER.FINE_TOMORROW : (PRIORITY_ORDER[b.category] || 99));
         if (rankA !== rankB) return rankA - rankB;
         return (a.loanId || "").localeCompare(b.loanId || "");
       });
@@ -1187,14 +1424,20 @@
       const displayName = item.sendLabel.replace(/^Send to\s+/i, "");
       const isSent = sentSet.has(item.loanId);
       const hasPhone = Boolean(item.mobile);
-      const unifiedMsg = buildUnifiedReminderMessage(Object.assign({}, item, { isDay4Warning: isFineTomorrowItem(item) }));
+      const pastClosingFlag = isPastClosingDateItem(item);
+      const fineTomorrowFlag = !pastClosingFlag && isFineTomorrowItem(item);
+      const unifiedMsg = buildUnifiedReminderMessage(Object.assign({}, item, { isDay4Warning: fineTomorrowFlag }));
       const waUrl = buildWaUrl(item.mobile, unifiedMsg);
       const drawerId = `${prefix}-${item.loanId}-${idx}`;
 
-      const fineTomorrowFlag = isFineTomorrowItem(item);
       const effOverdue = getEffectiveDaysOverdue(item);
-      const rowClass = fineTomorrowFlag ? "FINE_TOMORROW" : item.category;
+      const rowClass = pastClosingFlag
+        ? "PAST_CLOSING"
+        : (fineTomorrowFlag ? "FINE_TOMORROW" : item.category);
       let badgeHtml = "";
+      const pastCloseTag = pastClosingFlag
+        ? ' <span class="status-pill pill-PAST_CLOSING">Past Closing</span>'
+        : "";
       const day4Tag = fineTomorrowFlag
         ? ' <span class="status-pill pill-DAY4">Fine Alert</span>'
         : "";
@@ -1202,7 +1445,9 @@
         ? ` <span class="status-pill pill-OVERDUE">${effOverdue}d Overdue</span>`
         : "";
 
-      if (item.category === "TODAY") {
+      if (pastClosingFlag) {
+        badgeHtml = `${pastCloseTag}${overdueTag}`;
+      } else if (item.category === "TODAY") {
         badgeHtml = `<span class="status-pill pill-TODAY">Due Today</span>${day4Tag}${overdueTag}`;
       } else if (item.category === "TOMORROW") {
         badgeHtml = `<span class="status-pill pill-TOMORROW">Tomorrow</span>${day4Tag}${overdueTag}`;
@@ -1211,13 +1456,20 @@
         badgeHtml = `<span class="status-pill pill-OVERDUE">${dLabel}</span>${day4Tag}`;
       }
 
-      const subDateLabel = (effOverdue > 0 && item.category !== "OVERDUE" && item.origDueDate)
-        ? `Next: ${item.nextDate} (Missed: ${item.origDueDate})`
-        : `Next: ${item.nextDate}`;
+      const lid = String(item.loanId || "").trim().toUpperCase();
+      const cd = getLoanClosingDetails(item, activeLoansById[lid] || {});
+      const dispNextDate = formatDisplayDatePref(item.nextDate);
+      const dispOrigDate = formatDisplayDatePref(item.origDueDate);
+      const subDateLabel = pastClosingFlag && cd.closingDateStr
+        ? `Closed: ${cd.closingDateStr}`
+        : ((effOverdue > 0 && item.category !== "OVERDUE" && dispOrigDate)
+          ? `Next: ${dispNextDate} (Missed: ${dispOrigDate})`
+          : `Next: ${dispNextDate}`);
 
       const finePart = (Number(item.pendingFine) || 0) > 0
-        ? ` • Fine: ₹${formatCleanNumber(item.pendingFine)}`
+        ? ` • Fine: ${formatAmountInt(item.pendingFine)}`
         : "";
+      const totalDisplayInt = formatAmountInt(item.displayAmt);
 
       return `
         <div class="wa-row ${rowClass}">
@@ -1228,7 +1480,7 @@
               ${badgeHtml}
             </div>
             <div class="row-sub">
-              Pending Total: ₹${item.displayAmt}${finePart} (${item.partStr}) • ${subDateLabel}
+              Pending Total: ${totalDisplayInt}${finePart} (${item.partStr}) • ${subDateLabel}
             </div>
             <div id="${drawerId}" class="msg-preview-drawer">${unifiedMsg}</div>
           </div>
@@ -1289,6 +1541,7 @@
         const displayName = item.sendLabel.replace(/^Send to\s+/i, "");
         const hasPhone = Boolean(item.mobile);
         const blankWaUrl = buildWaUrl(item.mobile, "");
+        const dispNextDate = formatDisplayDatePref(item.nextDate);
 
         return `
           <div class="wa-row">
@@ -1298,7 +1551,7 @@
                 <span>${displayName}</span>
               </div>
               <div class="row-sub">
-                ₹${item.displayAmt} (${item.partStr}) • Next: ${item.nextDate}
+                ${formatAmountInt(item.displayAmt)} (${item.partStr}) • Next: ${dispNextDate}
               </div>
             </div>
             <div class="row-actions">
@@ -1322,8 +1575,8 @@
         mobile: i.mobile || "",
         pendingFine: Number(i.pendingFine) || 0,
         baseDueAmt: Number(i.baseDueAmt) || 0,
-        displayFine: formatCleanNumber(i.pendingFine),
-        displayTotal: i.displayAmt || formatCleanNumber(i.pendingFine),
+        displayFine: formatAmountInt(i.pendingFine),
+        displayTotal: formatAmountInt(i.displayAmt || i.pendingFine),
         isNewPenalty: false
       }));
   }
