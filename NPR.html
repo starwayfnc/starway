@@ -83,11 +83,11 @@
       font-size: 13px;
     }
 
-    .age-hint {
+    .age-hint, .country-hint {
       color: var(--accent);
       font-weight: 700;
       font-size: 11.5px;
-      margin-left: 4px;
+      margin-left: 5px;
     }
 
     input, select {
@@ -122,6 +122,51 @@
 
     input[readonly] {
       cursor: not-allowed;
+    }
+
+    .combo-wrap {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .combo-wrap input {
+      flex: 1;
+    }
+
+    .careof-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .careof-prefix {
+      width: 92px;
+      flex-shrink: 0;
+    }
+
+    .careof-wrap input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .action-sub-btn {
+      padding: 0 11px;
+      background-color: var(--bg-page);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .action-sub-btn:hover:not(:disabled) {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--accent-hover);
     }
 
     .btn-row {
@@ -244,19 +289,19 @@
 
       <div class="form-group">
         <label for="aadhaar">Aadhaar Number (12 digits)</label>
-        <input type="text" id="aadhaar" required maxlength="14" placeholder="XXXX XXXX XXXX">
+        <input type="tel" id="aadhaar" inputmode="numeric" pattern="[0-9 ]*" required maxlength="14" placeholder="XXXX XXXX XXXX">
       </div>
     </div>
 
     <div class="form-row">
       <div class="form-group">
-        <label for="phoneNum">Phone Number</label>
-        <input type="tel" id="phoneNum" required maxlength="10" placeholder="e.g., 9876543210">
+        <label for="phoneNum">Phone Number <span id="phoneCountryHint" class="country-hint"></span></label>
+        <input type="tel" id="phoneNum" inputmode="numeric" pattern="[0-9]*" required maxlength="12" placeholder="10-digit or 974/971/973...">
       </div>
 
       <div class="form-group">
-        <label for="waNumber">WA Number (Optional)</label>
-        <input type="tel" id="waNumber" maxlength="10" placeholder="If different">
+        <label for="waNumber">WA Number (Optional) <span id="waCountryHint" class="country-hint"></span></label>
+        <input type="tel" id="waNumber" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="If different">
       </div>
     </div>
 
@@ -269,8 +314,16 @@
     <div class="section-title">Address Details</div>
 
     <div class="form-group">
-      <label for="careOf">Care Of (C/O, W/O, S/O)</label>
-      <input type="text" id="careOf" placeholder="e.g., S/O Rajan or W/O Suresh">
+      <label for="careOf">Care Of (C/O, W/O, S/O, D/O) · Guardian / Parent</label>
+      <div class="careof-wrap">
+        <select id="careOfPrefix" class="careof-prefix" aria-label="Care Of Prefix">
+          <option value="C/O" selected>C/O</option>
+          <option value="W/O">W/O</option>
+          <option value="S/O">S/O</option>
+          <option value="D/O">D/O</option>
+        </select>
+        <input type="text" id="careOf" placeholder="Guardian / Parent name (e.g., Madhu)">
+      </div>
     </div>
 
     <div class="form-group">
@@ -291,7 +344,7 @@
 
       <div class="form-group">
         <label for="pinCode">Pin Code</label>
-        <input type="tel" id="pinCode" required maxlength="6" placeholder="e.g., 680565">
+        <input type="tel" id="pinCode" inputmode="numeric" required maxlength="6" placeholder="e.g., 680565">
       </div>
     </div>
 
@@ -301,6 +354,15 @@
 
       <div class="form-group">
         <label for="guarantorSelect">Introduced By Person</label>
+        <div class="combo-wrap">
+          <input
+            type="text"
+            id="guarantorSearchInput"
+            autocomplete="off"
+            placeholder="Search person name or nickname..."
+          >
+          <button type="button" class="action-sub-btn" onclick="clearIntroducerSearch()" title="Clear search">&times;</button>
+        </div>
         <select id="guarantorSelect">
           <option value="">-- Loading People... --</option>
         </select>
@@ -375,8 +437,8 @@
     const session = getAuthSessionObj();
     if (session && (session.username || session.user)) {
       return {
-        user: session.username || session.user || "",
-        pin: session.pin || ""
+        user: (session.username || session.user || "").toString().trim(),
+        pin: (session.pin || session.authPin || "").toString().trim()
       };
     }
     return { user: "", pin: "" };
@@ -410,8 +472,12 @@
       console.warn("Logout helper error:", e);
     }
 
-    sessionStorage.removeItem("starway_auth_session");
-    location.reload();
+    try { sessionStorage.removeItem("starway_auth_session"); } catch (_) {}
+    try {
+      localStorage.removeItem("starway_auth_session");
+      localStorage.removeItem("starway_user");
+    } catch (_) {}
+    window.location.href = "index.html";
   }
 
   function getTodayLocalIso() {
@@ -442,35 +508,188 @@
     hintEl.textContent = age !== null ? `(${age} yrs)` : "";
   }
 
+  function detectCountryFromPhone(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '').replace(/^00/, '');
+    if (!digits) return '';
+    if (digits.length === 10) return 'India';
+    if (digits.startsWith('91') && digits.length === 12) return 'India';
+    if (digits.startsWith('974')) return 'Qatar';
+    if (digits.startsWith('971')) return 'UAE';
+    if (digits.startsWith('973')) return 'Bahrain';
+    if (digits.startsWith('966')) return 'Saudi Arabia';
+    if (digits.startsWith('965')) return 'Kuwait';
+    if (digits.startsWith('968')) return 'Oman';
+    return 'Intl';
+  }
+
+  function updatePhoneCountryHints() {
+    const pVal = document.getElementById('phoneNum').value;
+    const wVal = document.getElementById('waNumber').value;
+    const pHint = document.getElementById('phoneCountryHint');
+    const wHint = document.getElementById('waCountryHint');
+
+    const pCountry = detectCountryFromPhone(pVal);
+    const wCountry = detectCountryFromPhone(wVal);
+    if (pHint) pHint.textContent = pCountry ? `· ${pCountry}` : '';
+    if (wHint) wHint.textContent = wCountry ? `· ${wCountry}` : '';
+  }
+
+  function isValidPhoneNumber(digits) {
+    const clean = String(digits || '').replace(/\D/g, '');
+    if (/^[6-9]\d{9}$/.test(clean)) return true;
+    return /^\d{11,12}$/.test(clean);
+  }
+
+  function formatAadhaarGroups(rawVal) {
+    const digits = String(rawVal || '').replace(/\D/g, '').substring(0, 12);
+    const parts = [];
+    for (let i = 0; i < digits.length; i += 4) {
+      parts.push(digits.substring(i, i + 4));
+    }
+    return parts.join(' ');
+  }
+
+  function stripCareOfPrefix_(rawVal) {
+    return String(rawVal || "").replace(/^\s*(C\/O|W\/O|S\/O|D\/O)\s*:?\s*/i, "").trim();
+  }
+
+  function buildCareOfValue_() {
+    const prefix = (document.getElementById('careOfPrefix')?.value || "C/O").trim();
+    const rawName = stripCareOfPrefix_(document.getElementById('careOf')?.value || "");
+    return rawName ? `${prefix} ${rawName}` : "";
+  }
+
+  function syncCareOfPrefixChange_() {
+    const inp = document.getElementById('careOf');
+    if (!inp) return;
+    const rawName = formatAddressProperOnBlur_(stripCareOfPrefix_(inp.value));
+    if (rawName) {
+      inp.value = rawName;
+    }
+  }
+
+  function formatFullNameOnBlur_(rawVal) {
+    const trimmed = String(rawVal || "").replace(/\s+/g, " ").trim();
+    if (!trimmed) return "";
+
+    // Keep already all-uppercase names as-is
+    if (trimmed === trimmed.toUpperCase() && /[A-Z\p{L}]/u.test(trimmed)) {
+      return trimmed;
+    }
+
+    // Only apply when lowercase — no realtime correction
+    if (trimmed !== trimmed.toLowerCase()) {
+      return trimmed;
+    }
+
+    return trimmed.split(" ").map((tok, idx) => {
+      if (/^[a-z]\.[a-z]\.?$/i.test(tok)) {
+        return tok.toUpperCase();
+      }
+      if (idx > 0 && /^[a-z]{1,2}$/i.test(tok)) {
+        return tok.toUpperCase();
+      }
+      return tok.replace(/(^|[-־’'])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
+    }).join(" ");
+  }
+
+  function formatAddressProperOnBlur_(rawVal) {
+    const trimmed = String(rawVal || "").replace(/\s+/g, " ").trim();
+    if (!trimmed) return "";
+
+    // Keep already all-uppercase addresses as-is
+    if (trimmed === trimmed.toUpperCase() && /[A-Z\p{L}]/u.test(trimmed)) {
+      return trimmed;
+    }
+
+    // Only apply when lowercase — no realtime correction
+    if (trimmed !== trimmed.toLowerCase()) {
+      return trimmed;
+    }
+
+    return trimmed.split(" ").map(tok => {
+      return tok.replace(/(^|[-־’'\/])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
+    }).join(" ");
+  }
+
   function resetPersonForm() {
     document.getElementById('personForm').reset();
+    document.getElementById('careOfPrefix').value = "C/O";
+    document.getElementById('guarantorSearchInput').value = "";
     document.getElementById('joinDate').value = getTodayLocalIso();
     document.getElementById('personRole').value = "Both";
     document.getElementById('guarantorPhone').value = "";
     document.getElementById('dobAgeHint').textContent = "";
+    document.getElementById('phoneCountryHint').textContent = "";
+    document.getElementById('waCountryHint').textContent = "";
     document.getElementById('status').innerText = "";
     applyPartnerReadOnlyLock();
   }
 
-  function populateIntroducerDropdown(list) {
-    peopleOptions = list || [];
+  function getFilteredIntroducers(query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) {
+      return peopleOptions.map((p, idx) => ({ item: p, origIdx: idx }));
+    }
+
+    const startsWith = [];
+    const contains = [];
+
+    peopleOptions.forEach((p, idx) => {
+      const name = String(p.name || "").toLowerCase();
+      const nick = String(p.nickName || "").toLowerCase();
+      if (name.startsWith(q) || nick.startsWith(q)) {
+        startsWith.push({ item: p, origIdx: idx });
+      } else if (name.includes(q) || nick.includes(q)) {
+        contains.push({ item: p, origIdx: idx });
+      }
+    });
+
+    return startsWith.length >= 2 ? startsWith : startsWith.concat(contains);
+  }
+
+  function populateIntroducerDropdown(list, searchQuery) {
+    peopleOptions = (list || []).slice().sort((a, b) =>
+      String(a.name || "").localeCompare(String(b.name || ""))
+    );
     const sel = document.getElementById('guarantorSelect');
+    const searchInp = document.getElementById('guarantorSearchInput');
+    const q = searchQuery !== undefined ? searchQuery : (searchInp ? searchInp.value : "");
     const prevId = sel.value !== "" && peopleOptions[sel.value]
       ? (peopleOptions[sel.value].personId || "")
       : "";
 
-    sel.innerHTML = '<option value="">-- Select Person (Optional) --</option>';
-    peopleOptions.forEach((p, idx) => {
+    const filtered = getFilteredIntroducers(q);
+    sel.innerHTML = `<option value="">${!q.trim() ? "-- Select Person (Optional) --" : (filtered.length ? `-- Select Person (${filtered.length} Matched) --` : "-- No matching person (0) --")}</option>`;
+
+    filtered.forEach(({ item: p, origIdx }) => {
       const opt = document.createElement('option');
-      opt.value = idx;
-      const pid = p.personId ? ` • ${p.personId}` : "";
-      opt.textContent = p.nickName ? `${p.name} (${p.nickName}${pid})` : `${p.name}${pid ? ` (${p.personId})` : ""}`;
+      opt.value = origIdx;
+      const nick = String(p.nickName || "").trim();
+      opt.textContent = nick ? `${p.name} (${nick})` : String(p.name || "");
       if (prevId && p.personId === prevId) {
         opt.selected = true;
       }
       sel.appendChild(opt);
     });
+
+    if (q.trim() && filtered.length === 1 && sel.value === "") {
+      sel.value = String(filtered[0].origIdx);
+      const onlyP = filtered[0].item;
+      document.getElementById('guarantorPhone').value = onlyP ? (onlyP.phone || onlyP.mobileNum || "") : "";
+    }
+
     applyPartnerReadOnlyLock();
+  }
+
+  function clearIntroducerSearch() {
+    const inp = document.getElementById('guarantorSearchInput');
+    const sel = document.getElementById('guarantorSelect');
+    if (inp) inp.value = "";
+    if (sel) sel.value = "";
+    document.getElementById('guarantorPhone').value = "";
+    populateIntroducerDropdown(peopleOptions, "");
+    if (inp) inp.focus();
   }
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -503,7 +722,28 @@
       });
   });
 
+  document.getElementById('fullName').addEventListener('blur', function () {
+    if (isPartnerReadOnly) return;
+    this.value = formatFullNameOnBlur_(this.value);
+  });
+
+  ['houseName', 'streetName', 'postOffice'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('blur', function () {
+      if (isPartnerReadOnly) return;
+      this.value = formatAddressProperOnBlur_(this.value);
+    });
+  });
+
   document.getElementById('dob').addEventListener('change', updateDobAgeHint);
+
+  document.getElementById('guarantorSearchInput').addEventListener('input', function () {
+    const sel = document.getElementById('guarantorSelect');
+    if (sel) sel.value = "";
+    document.getElementById('guarantorPhone').value = "";
+    populateIntroducerDropdown(peopleOptions, this.value);
+  });
 
   document.getElementById('guarantorSelect').addEventListener('change', function () {
     const idx = this.value;
@@ -513,12 +753,30 @@
 
   document.getElementById('aadhaar').addEventListener('input', function () {
     if (isPartnerReadOnly) return;
-    const val = this.value.replace(/\D/g, '').substring(0, 12);
-    const parts = [];
-    for (let i = 0; i < val.length; i += 4) {
-      parts.push(val.substring(i, i + 4));
+    this.value = formatAadhaarGroups(this.value);
+  });
+
+  ['phoneNum', 'waNumber'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      if (isPartnerReadOnly) return;
+      this.value = this.value.replace(/\D/g, '').substring(0, 12);
+      updatePhoneCountryHints();
+    });
+  });
+
+  document.getElementById('careOfPrefix').addEventListener('change', function () {
+    if (isPartnerReadOnly) return;
+    syncCareOfPrefixChange_();
+  });
+
+  document.getElementById('careOf').addEventListener('blur', function () {
+    if (isPartnerReadOnly) return;
+    const cleaned = stripCareOfPrefix_(this.value);
+    if (cleaned) {
+      this.value = formatAddressProperOnBlur_(cleaned);
     }
-    this.value = parts.join(' ');
   });
 
   document.getElementById('pinCode').addEventListener('input', function () {
@@ -545,15 +803,23 @@
       return;
     }
 
-    const phoneVal = document.getElementById('phoneNum').value.trim();
-    if (!/^[6-9]\d{9}$/.test(phoneVal)) {
+    const phoneVal = document.getElementById('phoneNum').value.replace(/\D/g, '').trim();
+    if (!isValidPhoneNumber(phoneVal)) {
       status.className = "error";
-      status.innerText = "Please enter a valid 10-digit Indian phone number.";
+      status.innerText = "Enter a valid 10-digit Indian phone number or 11–12 digit international number.";
       return;
     }
 
-    const aadhaarVal = document.getElementById('aadhaar').value.replace(/\s/g, '');
-    if (!/^\d{12}$/.test(aadhaarVal)) {
+    const waVal = document.getElementById('waNumber').value.replace(/\D/g, '').trim();
+    if (waVal && !isValidPhoneNumber(waVal)) {
+      status.className = "error";
+      status.innerText = "Enter a valid 10-digit Indian WA number or 11–12 digit international number.";
+      return;
+    }
+
+    const aadhaarFormatted = formatAadhaarGroups(document.getElementById('aadhaar').value);
+    const aadhaarDigits = aadhaarFormatted.replace(/\s/g, '');
+    if (!/^\d{12}$/.test(aadhaarDigits)) {
       status.className = "error";
       status.innerText = "Aadhaar number must be exactly 12 digits.";
       return;
@@ -582,17 +848,17 @@
       role: selectedRole,
       joinDate: document.getElementById('joinDate').value,
       dob: dobVal,
-      fullName: document.getElementById('fullName').value.trim(),
-      borrowerName: document.getElementById('fullName').value.trim(),
-      guarantorName: document.getElementById('fullName').value.trim(),
+      fullName: formatFullNameOnBlur_(document.getElementById('fullName').value),
+      borrowerName: formatFullNameOnBlur_(document.getElementById('fullName').value),
+      guarantorName: formatFullNameOnBlur_(document.getElementById('fullName').value),
       phoneNum: phoneVal,
-      waNumber: document.getElementById('waNumber').value.trim(),
-      aadhaar: document.getElementById('aadhaar').value,
+      waNumber: waVal,
+      aadhaar: String(aadhaarFormatted),
       nickName: document.getElementById('nickName').value.trim(),
-      careOf: document.getElementById('careOf').value.trim(),
-      houseName: document.getElementById('houseName').value.trim(),
-      streetName: document.getElementById('streetName').value.trim(),
-      postOffice: document.getElementById('postOffice').value.trim(),
+      careOf: buildCareOfValue_(),
+      houseName: formatAddressProperOnBlur_(document.getElementById('houseName').value),
+      streetName: formatAddressProperOnBlur_(document.getElementById('streetName').value),
+      postOffice: formatAddressProperOnBlur_(document.getElementById('postOffice').value),
       pinCode: pinVal,
       introducedBy: selectedIntroducer ? selectedIntroducer.name : "",
       introducedById: selectedIntroducer ? (selectedIntroducer.personId || "") : ""
@@ -600,22 +866,28 @@
 
     fetch(SCRIPT_URL, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     })
-    .then(() => {
+    .then(res => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(serverResp => {
+      if (!serverResp || (serverResp.result !== "success" && serverResp.ok !== true)) {
+        throw new Error((serverResp && serverResp.message) || "Server did not confirm save.");
+      }
       localStorage.removeItem(CACHE_PEOPLE_KEY);
       localStorage.removeItem('nle_cached_customers_v2');
       localStorage.removeItem('nle_cached_guarantors_v2');
       resetPersonForm();
       status.className = "success";
-      status.innerText = `Saved to People as ${selectedRole}!`;
+      status.innerText = `Saved to People as ${selectedRole}!${serverResp.personId ? " (" + serverResp.personId + ")" : ""}`;
     })
     .catch(err => {
       console.error(err);
       status.className = "error";
-      status.innerText = "Failed to save person.";
+      status.innerText = "Failed to save person: " + (err.message || err);
     })
     .finally(() => {
       submitBtn.disabled = isPartnerReadOnly;
