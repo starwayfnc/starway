@@ -1029,14 +1029,14 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
 
     // 3A. Due Tomorrow WITH Overdue Days (Loan ID on line 2 + breakdown + closing date)
     if (item.category === "TOMORROW" && effOverdue > 0) {
-      const priorOverdueAmt = Math.max(0, bd.overdueShortfallAmt - instAmt);
-      const priorOverdueCount = instAmt > 0 && priorOverdueAmt > 0
-        ? (Math.round((priorOverdueAmt / instAmt) * 100) / 100)
+      const pendingInstAmt = Math.max(0, bd.overdueShortfallAmt);
+      const pendingInstCount = instAmt > 0 && pendingInstAmt > 0
+        ? (Math.round((pendingInstAmt / instAmt) * 100) / 100)
         : 0;
-      const priorCntLabel = priorOverdueCount > 0
-        ? (priorOverdueCount % 1 === 0 ? String(priorOverdueCount) : priorOverdueCount.toFixed(2))
+      const pendingCntLabel = pendingInstCount > 0
+        ? (pendingInstCount % 1 === 0 ? String(pendingInstCount) : pendingInstCount.toFixed(2))
         : "";
-      const totalTomorrowOverdue = instAmt + priorOverdueAmt + pendingFine;
+      const totalTomorrowOverdue = instAmt + pendingInstAmt + pendingFine;
 
       const lines = [
         `Dear ${name},`,
@@ -1044,9 +1044,9 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
         `നിങ്ങളുടെ ലോൺ അടവ് *${effOverdue} ദിവസം കുടിശ്ശികയാണ്*`,
         `🔴 ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
       ];
-      if (priorOverdueAmt > 0) {
-        const cntTxt = priorCntLabel ? `${priorCntLabel} ഗഡു` : "Pending";
-        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(priorOverdueAmt)}*)`);
+      if (pendingInstAmt > 0) {
+        const cntTxt = pendingCntLabel ? `${pendingCntLabel} ഗഡു` : "Pending";
+        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(pendingInstAmt)}*)`);
       }
       if (pendingFine > 0) {
         lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
@@ -1073,14 +1073,14 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
 
     // 4A. Due Today WITH Multi-Week Overdue (e.g. 21 days overdue)
     if (item.category === "TODAY" && effOverdue > 0) {
-      const priorOverdueAmt = Math.max(0, bd.overdueShortfallAmt - instAmt);
-      const priorOverdueCount = instAmt > 0 && priorOverdueAmt > 0
-        ? (Math.round((priorOverdueAmt / instAmt) * 100) / 100)
+      const pendingInstAmt = Math.max(0, bd.overdueShortfallAmt);
+      const pendingInstCount = instAmt > 0 && pendingInstAmt > 0
+        ? (Math.round((pendingInstAmt / instAmt) * 100) / 100)
         : 0;
-      const priorCntLabel = priorOverdueCount > 0
-        ? (priorOverdueCount % 1 === 0 ? String(priorOverdueCount) : priorOverdueCount.toFixed(2))
+      const pendingCntLabel = pendingInstCount > 0
+        ? (pendingInstCount % 1 === 0 ? String(pendingInstCount) : pendingInstCount.toFixed(2))
         : "";
-      const totalTodayOverdue = instAmt + priorOverdueAmt + pendingFine;
+      const totalTodayOverdue = instAmt + pendingInstAmt + pendingFine;
 
       const lines = [
         `Dear ${name},`,
@@ -1088,9 +1088,9 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
         `നിങ്ങളുടെ ലോൺ അടവ്  *${effOverdue} ദിവസം കുടിശ്ശികയാണ്*`,
         `🔴 ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
       ];
-      if (priorOverdueAmt > 0) {
-        const cntTxt = priorCntLabel ? `${priorCntLabel} ഗഡു` : "Pending";
-        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(priorOverdueAmt)}*)`);
+      if (pendingInstAmt > 0) {
+        const cntTxt = pendingCntLabel ? `${pendingCntLabel} ഗഡു` : "Pending";
+        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(pendingInstAmt)}*)`);
       }
       if (pendingFine > 0) {
         lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
