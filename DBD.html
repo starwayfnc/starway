@@ -341,26 +341,44 @@
       border-color: var(--accent);
     }
 
-    .split-boxes {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+    .single-kpi-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
     }
 
-    .box-in, .box-out {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 9px;
-      padding: 8px 9px;
+    .kpi-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 9px;
     }
 
-    .box-in { border-left: 3px solid var(--wa-green); }
-    .box-out { border-left: 3px solid var(--danger); }
+    .kpi-line-in { border-left: 3px solid var(--wa-green); }
+    .kpi-line-out { border-left: 3px solid var(--danger); }
 
-    .box-title-in { font-size: 10px; font-weight: 800; color: var(--wa-green-hover); text-transform: uppercase; }
-    .box-title-out { font-size: 10px; font-weight: 800; color: #fb7185; text-transform: uppercase; }
-    .box-amt { font-size: 15px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .box-meta { font-size: 10px; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
+    .kpi-line-divider {
+      height: 1px;
+      background-color: var(--border-subtle);
+      margin: 0;
+    }
+
+    .kpi-line-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .box-title-in { font-size: 10.5px; font-weight: 800; color: var(--wa-green-hover); text-transform: uppercase; letter-spacing: 0.3px; }
+    .box-title-out { font-size: 10.5px; font-weight: 800; color: #fb7185; text-transform: uppercase; letter-spacing: 0.3px; }
+    .box-meta { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
+    .box-amt { font-size: 15.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+    .box-amt-in { color: var(--wa-green-hover); }
+    .box-amt-out { color: #fb7185; }
 
     .liq-box {
       background-color: var(--bg-page);
@@ -530,16 +548,21 @@
           <span>Today</span>
           <span class="period-badge" id="todayBadge">Date</span>
         </div>
-        <div class="split-boxes">
-          <div class="box-in">
-            <div class="box-title-in">Collection</div>
-            <div class="box-amt" id="colToday">₹0</div>
-            <div class="box-meta" id="colTodaySub">Cash ₹0 • UPI ₹0</div>
+        <div class="single-kpi-box">
+          <div class="kpi-line kpi-line-in">
+            <div class="kpi-line-left">
+              <div class="box-title-in">Instalment Collection</div>
+              <div class="box-meta" id="colTodaySub">Cash ₹0 • UPI ₹0</div>
+            </div>
+            <div class="box-amt box-amt-in" id="colToday">₹0</div>
           </div>
-          <div class="box-out">
-            <div class="box-title-out">Loans Given</div>
-            <div class="box-amt" id="loanToday">₹0</div>
-            <div class="box-meta" id="loanTodaySub">Gross ₹0 • Cash ₹0 • UPI Net ₹0</div>
+          <div class="kpi-line-divider"></div>
+          <div class="kpi-line kpi-line-out">
+            <div class="kpi-line-left">
+              <div class="box-title-out">Loans Given</div>
+              <div class="box-meta" id="loanTodaySub">Gross ₹0 • Cash ₹0 • UPI Net ₹0</div>
+            </div>
+            <div class="box-amt box-amt-out" id="loanToday">₹0</div>
           </div>
         </div>
       </div>
@@ -549,16 +572,21 @@
           <span>This Week</span>
           <select id="weekFilter" class="week-select-badge" aria-label="Select Week"></select>
         </div>
-        <div class="split-boxes">
-          <div class="box-in">
-            <div class="box-title-in">Collection</div>
-            <div class="box-amt" id="colWeek">₹0</div>
-            <div class="box-meta" id="colWeekSub">0 receipts</div>
+        <div class="single-kpi-box">
+          <div class="kpi-line kpi-line-in">
+            <div class="kpi-line-left">
+              <div class="box-title-in">Instalment Collection</div>
+              <div class="box-meta" id="colWeekSub">0 receipts</div>
+            </div>
+            <div class="box-amt box-amt-in" id="colWeek">₹0</div>
           </div>
-          <div class="box-out">
-            <div class="box-title-out">Loans Given</div>
-            <div class="box-amt" id="loanWeek">₹0</div>
-            <div class="box-meta" id="loanWeekSub">0 loans • Gross ₹0</div>
+          <div class="kpi-line-divider"></div>
+          <div class="kpi-line kpi-line-out">
+            <div class="kpi-line-left">
+              <div class="box-title-out">Loans Given</div>
+              <div class="box-meta" id="loanWeekSub">0 loans • Gross ₹0</div>
+            </div>
+            <div class="box-amt box-amt-out" id="loanWeek">₹0</div>
           </div>
         </div>
       </div>
@@ -568,16 +596,21 @@
           <span>This Month</span>
           <span class="period-badge" id="monthBadge">Month</span>
         </div>
-        <div class="split-boxes">
-          <div class="box-in">
-            <div class="box-title-in">Collection</div>
-            <div class="box-amt" id="colMonth">₹0</div>
-            <div class="box-meta" id="colMonthSub">0 receipts</div>
+        <div class="single-kpi-box">
+          <div class="kpi-line kpi-line-in">
+            <div class="kpi-line-left">
+              <div class="box-title-in">Instalment Collection</div>
+              <div class="box-meta" id="colMonthSub">0 receipts</div>
+            </div>
+            <div class="box-amt box-amt-in" id="colMonth">₹0</div>
           </div>
-          <div class="box-out">
-            <div class="box-title-out">Loans Given</div>
-            <div class="box-amt" id="loanMonth">₹0</div>
-            <div class="box-meta" id="loanMonthSub">0 loans • Gross ₹0</div>
+          <div class="kpi-line-divider"></div>
+          <div class="kpi-line kpi-line-out">
+            <div class="kpi-line-left">
+              <div class="box-title-out">Loans Given</div>
+              <div class="box-meta" id="loanMonthSub">0 loans • Gross ₹0</div>
+            </div>
+            <div class="box-amt box-amt-out" id="loanMonth">₹0</div>
           </div>
         </div>
       </div>
