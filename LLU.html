@@ -1705,6 +1705,117 @@
       document.getElementById("output").innerHTML = `<div class="card"><div class="match-list">${itemsHtml}</div></div>`;
     }
 
+    function evaluateReissueEligibility_(loan, chronologicalLoans, firstDueDate) {
+      const isClosed = String(loan.status || "").trim().toUpperCase() === "CLOSED";
+      const totalBalance = resolveLoanTotalBalance(loan);
+      const payments = loan.payments || [];
+      const instAmt = Number(loan.instalmentAmt) || ((Number(loan.loanAmt) || 0) / STANDARD_INSTALLMENTS);
+
+      const now = new Date();
+      const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const anchorDue = firstDueDate || addDays(parseValidDate(loan.loanDate), 7);
+      const week8UnlockDate = anchorDue ? addDays(anchorDue, 49) : null; // Option A: 7 full weeks after 1st Due (8th due date)
+
+      const elapsedSinceFirstDue = anchorDue ? diffInDays(anchorDue, todayD) : null;
+      const weekNum = (elapsedSinceFirstDue !== null)
+        ? Math.max(1, Math.floor(elapsedSinceFirstDue / 7) + 1)
+        : 1;
+      const daysUntilWeek8 = week8UnlockDate ? Math.max(0, diffInDays(todayD, week8UnlockDate)) : 0;
+      const week8Passed = week8UnlockDate ? (todayD.getTime() >= week8UnlockDate.getTime()) : false;
+
+      // 40% on-time check across first 7 due cycles with 2-day grace for completed part-payments
+      const computedRows = computePaymentRows(loan, anchorDue);
+      const evalCount = Math.min(7, Math.max(1, Math.min(weekNum, 7)));
+      let onTimeCycles = 0;
+      let cycleAcc = 0;
+      let cycleStartDate = null;
+      let cycleIdx = 0;
+
+      for (let i = 0; i < computedRows.length && cycleIdx < 7; i++) {
+        const r = computedRows[i];
+        const amt = Number(r.amtRcvd) || 0;
+        const payD = parseValidDate(r.cltnDate);
+        if (!payD || amt <= 0) continue;
+
+        const dueForCycle = anchorDue ? addDays(anchorDue, cycleIdx * 7) : null;
+        if (!cycleStartDate) cycleStartDate = payD;
+
+        if (instAmt > 0 && (cycleAcc + amt) < instAmt) {
+          cycleAcc += amt;
+        } else {
+          const completionDate = payD;
+          const allowedCutoff = dueForCycle ? addDays(dueForCycle, 2) : null; // 2-day grace for part-payment completion
+          const isOnTime = (typeof r.dayDiffNum === "number" && r.dayDiffNum <= 1) ||
+            (allowedCutoff && completionDate.getTime() <= allowedCutoff.getTime());
+          if (isOnTime) onTimeCycles += 1;
+
+          const covered = instAmt > 0 ? Math.max(1, Math.floor((cycleAcc + amt) / instAmt)) : 1;
+          cycleIdx += covered;
+          cycleAcc = instAmt > 0 ? ((cycleAcc + amt) % instAmt) : 0;
+          cycleStartDate = null;
+        }
+      }
+
+      const requiredOnTime = Math.ceil(evalCount * 0.4);
+      const onTimeOk = onTimeCycles >= requiredOnTime;
+      const warnings = [];
+
+      if (isClosed) {
+        const closedDate = resolveLoanClosedDate(loan);
+        const nextLoan = findNextLoanAfter(loan, closedDate, chronologicalLoans);
+        const daysSinceClose = (closedDate && !nextLoan) ? diffInDays(closedDate, todayD) : null;
+        const oneWeekAfterCloseOk = nextLoan
+          ? (nextLoan.daysAfterClose !== null && nextLoan.daysAfterClose >= 7)
+          : (daysSinceClose === null || daysSinceClose >= 7);
+
+        if (!oneWeekAfterCloseOk) {
+          const remDays = nextLoan ? Math.max(0, 7 - (nextLoan.daysAfterClose || 0)) : Math.max(0, 7 - (daysSinceClose || 0));
+          warnings.push(`Wait ${remDays}d after close`);
+        }
+        if (!onTimeOk) {
+          warnings.push(`On-time ${onTimeCycles}/${evalCount} (<40%, 2d part-pay grace)`);
+        }
+
+        if (warnings.length) {
+          return {
+            status: `Warning (${warnings.join(" • ")})`,
+            cls: "warn",
+            title: `Closed loan check: ${warnings.join("; ")}`
+          };
+        }
+        return {
+          status: `Closed • OK (${onTimeCycles}/${evalCount} on-time)`,
+          cls: "ok",
+          title: `Closed loan met 1-week post-close rule and ${onTimeCycles}/${evalCount} on-time check`
+        };
+      }
+
+      // Active loan
+      if (!week8Passed) {
+        warnings.push(`Wk ${weekNum} • Wait ${daysUntilWeek8}d for Wk 8`);
+      }
+      if (!onTimeOk) {
+        warnings.push(`On-time ${onTimeCycles}/${evalCount} (<40%, 2d part-pay grace)`);
+      }
+      if (totalBalance > 0) {
+        warnings.push("Close active loan first");
+      }
+
+      if (!week8Passed || !onTimeOk) {
+        return {
+          status: `Warning: ${warnings.join(" • ")}`,
+          cls: "warn",
+          title: warnings.join("; ")
+        };
+      }
+
+      return {
+        status: `OK after close (Wk ${weekNum}, ${onTimeCycles}/${evalCount} on-time)`,
+        cls: "ok",
+        title: `Week 8+ reached and ${onTimeCycles}/${evalCount} on-time; eligible after closing current loan`
+      };
+    }
+
     function renderLookup(data) {
       const c = data.customer || {};
       const s = data.summary || {};
@@ -1854,7 +1965,13 @@
         const loanPendingFine = Math.max(0, Number(loan.pendingFine) || 0);
         const totalDueNow = loanPending + loanPendingFine;
         const dueCopyLine = buildDueText(loan, c.borrowerName);
-        const weeksLeft = isLoanClosed ? 0 : Math.max(0, STANDARD_WEEKS - tenure.activeWeeks);
+        const instAmtNum = Number(loan.instalmentAmt) || ((Number(loan.loanAmt) || 0) / STANDARD_WEEKS);
+        const weeksLeftRaw = isLoanClosed
+          ? 0
+          : (instAmtNum > 0
+              ? Math.max(0, Math.round((loanTotalBalance / instAmtNum) * 100) / 100)
+              : Math.max(0, STANDARD_WEEKS - tenure.activeWeeks));
+        const weeksLeftLabel = weeksLeftRaw % 1 === 0 ? String(weeksLeftRaw) : weeksLeftRaw.toFixed(2);
         const modeBreakdown = summarizePaymentModes(payments);
         const computedRows = computePaymentRows(loan, firstDueDate);
         const guarantorDisplay = loan.guarantorName || c.guarantorName || "-";
@@ -1896,17 +2013,24 @@
           ? `₹${fmtNum(latestPay.amtRcvd)} • ${latestPay.remarks || "-"}`
           : "No payments";
 
+        const reissueInfo = evaluateReissueEligibility_(loan, chronologicalLoans, firstDueDate);
+        const lastColFullText = latestPay
+          ? `${fmtDateWithDay(latestPay.date)} • ${lastColSubText}`
+          : "No payments";
+
         const secondaryMetaHtml = (isLoanClosed && tenure.discount)
           ? `
-            <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+            <div><div class="lbl">Last Col.</div><div class="val">${esc(lastColFullText)}</div></div>
             <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
             <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
-            <div><div class="lbl">Discount</div><div class="val">${fmtNum(tenure.discount.amount)}</div></div>
+            <div><div class="lbl">Reissue Status</div><div class="val ${reissueInfo.cls}" title="${esc(reissueInfo.title)}">${esc(reissueInfo.status)}</div></div>
+            <div style="grid-column: 1 / -1;"><div class="lbl">Discount</div><div class="val">${fmtNum(tenure.discount.amount)}</div></div>
           `
           : `
-            <div><div class="lbl">Inst. Amt</div><div class="val">${fmtNum(loan.instalmentAmt)}</div></div>
+            <div><div class="lbl">Last Col.</div><div class="val">${esc(lastColFullText)}</div></div>
             <div><div class="lbl">Duration</div><div class="val">${tenure.weeksSpan !== null ? `${tenure.weeksSpan}W (${tenure.daysSpan}D)` : "-"}</div></div>
-            <div style="grid-column: 1 / -1;"><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+            <div><div class="lbl">Modes</div><div class="val">${esc(modeBreakdown)}</div></div>
+            <div><div class="lbl">Reissue Status</div><div class="val ${reissueInfo.cls}" title="${esc(reissueInfo.title)}">${esc(reissueInfo.status)}</div></div>
           `;
 
         html += `
@@ -1979,16 +2103,15 @@
 
               <div class="kpi-box">
                 <div class="kpi-lbl">Weeks Left</div>
-                <div class="kpi-val">${weeksLeft} WKS</div>
+                <div class="kpi-val">${esc(weeksLeftLabel)} WKS</div>
               </div>
               <div class="kpi-box ${loanPendingFine > 0 ? "fine-alert" : ""}">
                 <div class="kpi-lbl">Pending Fine</div>
                 <div class="kpi-val ${loanPendingFine > 0 ? "warn" : "ok"}">${fmtNum(loanPendingFine)}</div>
               </div>
               <div class="kpi-box">
-                <div class="kpi-lbl">Last Col.${esc(latestPay ? getDayTag(latestPay.date) : "")}</div>
-                <div class="kpi-val">${esc(latestPay ? fmtDate(latestPay.date) : "-")}</div>
-                <div class="kpi-sub">${esc(lastColSubText)}</div>
+                <div class="kpi-lbl">Inst. Amt</div>
+                <div class="kpi-val info">${fmtNum(loan.instalmentAmt)}</div>
               </div>
             </div>
 
