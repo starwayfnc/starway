@@ -175,8 +175,8 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
 
     .mode-switch {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 5px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
       background-color: var(--bg-page);
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
@@ -189,13 +189,13 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 8px 6px;
+      gap: 6px;
+      padding: 9px 10px;
       border: 1px solid transparent;
       border-radius: 9px;
       background: transparent;
       color: var(--text-muted);
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
@@ -211,12 +211,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       background-color: rgba(251, 191, 36, 0.14);
       color: var(--warn);
       border-color: rgba(251, 191, 36, 0.45);
-    }
-
-    .mode-switch-btn.active.fine-tomorrow-mode {
-      background-color: rgba(251, 146, 60, 0.18);
-      color: #fb923c;
-      border-color: rgba(251, 146, 60, 0.55);
     }
 
     .mode-switch-btn.active.reminders-mode {
@@ -664,33 +658,29 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
     </div>
   </div>
 
-  <!-- Primary View Toggle: Fine Alert | Due Penalty | Due Reminders -->
-  <div class="mode-switch" role="tablist" aria-label="Switch between Fine Alert, Penalties, and Reminders">
-    <button type="button" id="btnModeFineTomorrow" class="mode-switch-btn active fine-tomorrow-mode" onclick="setActiveView('FINE_TOMORROW')">
-      <span>Fine Alert</span>
-      <span class="mode-pill" id="cnt-FINE_TOMORROW-TAB">0</span>
+  <!-- Primary View Toggle: Due Reminders | Due Penalty -->
+  <div class="mode-switch" role="tablist" aria-label="Switch between Due Reminders and Due Penalty">
+    <button type="button" id="btnModeReminders" class="mode-switch-btn active reminders-mode" onclick="setActiveView('REMINDERS')">
+      <span>Due Reminders</span>
+      <span class="mode-pill" id="cnt-DUE-TAB">0</span>
     </button>
     <button type="button" id="btnModePenalty" class="mode-switch-btn penalty-mode" onclick="setActiveView('PENALTY')">
       <span>Due Penalty</span>
       <span class="mode-pill" id="cnt-PENALTY">0</span>
     </button>
-    <button type="button" id="btnModeReminders" class="mode-switch-btn reminders-mode" onclick="setActiveView('REMINDERS')">
-      <span>Due Reminders</span>
-      <span class="mode-pill" id="cnt-DUE-TAB">0</span>
-    </button>
   </div>
 
-  <div id="penaltySummaryBar" class="penalty-summary-bar">
+  <div id="penaltySummaryBar" class="penalty-summary-bar" style="display:none;">
     <span id="newPenaltySummary">Pending Fines</span>
     <span class="penalty-total-pill" id="total-PENALTY">Total: 0</span>
   </div>
 
   <div id="fineTomorrowBanner" class="fine-tomorrow-banner" role="status">
     <span id="fineTomorrowText">Tomorrow there will be fine for these persons.</span>
-    <button type="button" class="fine-tomorrow-btn" onclick="setActiveView('FINE_TOMORROW')">Open Tab</button>
+    <button type="button" class="fine-tomorrow-btn" onclick="openFineTomorrowReminders()">Show</button>
   </div>
 
-  <div id="reminderFilterRow" class="filter-row" role="group" aria-label="Filter reminder sections" style="display:none;">
+  <div id="reminderFilterRow" class="filter-row" role="group" aria-label="Filter reminder sections">
     <button type="button" class="chip active" data-cat="ALL" onclick="setCategory('ALL', this)">All (<span id="cnt-ALL">0</span>)</button>
     <button type="button" class="chip" data-cat="FINE_TOMORROW" onclick="setCategory('FINE_TOMORROW', this)"><i class="dot" style="background:#fb923c;"></i> Fine Alert (<span id="cnt-FINE_TOMORROW">0</span>)</button>
     <button type="button" class="chip" data-cat="TODAY" onclick="setCategory('TODAY', this)"><i class="dot" style="background:#00bcd4;"></i> Today (<span id="cnt-TODAY">0</span>)</button>
@@ -705,11 +695,7 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
     <div class="state-msg">Loading penalties from WA Msg...</div>
   </div>
 
-  <div id="fineTomorrowList" class="wa-list">
-    <div class="state-msg">Checking loans due for fine tomorrow...</div>
-  </div>
-
-  <div id="dueList" class="wa-list" style="display:none;">
+  <div id="dueList" class="wa-list">
     <div class="state-msg">Loading reminders from WA Msg...</div>
   </div>
 </div>
@@ -803,9 +789,24 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
     if (!item || item.category === "ACTIVE") return false;
     if (penaltyConfig.day4WarningEnabled === false) return false;
     if (item.isDay4Warning) return true;
+
     const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
     const warningDay = Math.max(1, triggerDay - 1);
-    return getEffectiveDaysOverdue(item) === warningDay;
+    if (getEffectiveDaysOverdue(item) === warningDay) return true;
+
+    // Also include past-closing loans whose next weekly post-10W 10% fine triggers tomorrow
+    if (isPastClosingDateItem(item)) {
+      const lid = String(item.loanId || "").trim().toUpperCase();
+      const cd = getLoanClosingDetails(item, activeLoansById[lid] || {});
+      if (cd.closingDate) {
+        const tomorrowD = new Date(getTodayIstDate().getTime() + MS_PER_DAY);
+        const daysAfterCloseTomorrow = Math.round((tomorrowD.getTime() - cd.closingDate.getTime()) / MS_PER_DAY);
+        if (daysAfterCloseTomorrow >= 7 && daysAfterCloseTomorrow % 7 === 0) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   function openFineTomorrowReminders() {
@@ -1013,7 +1014,11 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
         lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
       }
       lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalPastClose)}*`);
-      lines.push(`ദയവായി ഉടൻ തന്നെ മുഴുവൻ തുകയും അടയ്ക്കുക.`);
+      if (item.isPastClosingFineAlert) {
+        lines.push(`⚠️ ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. അല്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടക്കണം.`);
+      } else {
+        lines.push(`ദയവായി ഉടൻ തന്നെ മുഴുവൻ തുകയും അടയ്ക്കുക.`);
+      }
       return lines.join("\n");
     }
 
@@ -1141,7 +1146,7 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
     return item.message || `Dear ${name},\nLoan ID: ${item.loanId || ""}\nലോൺ അടവ് ഓർമ്മിപ്പിക്കുന്നു.`;
   }
 
-  let activeView = "FINE_TOMORROW"; // "FINE_TOMORROW" | "PENALTY" | "REMINDERS"
+  let activeView = "REMINDERS"; // "REMINDERS" | "PENALTY"
   let activeCategory = "ALL";
   let isOtherExpanded = false;
   const sentTodayKey = "wam_sent_" + new Date().toISOString().split("T")[0];
@@ -1219,23 +1224,22 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
   function setActiveView(view) {
     activeView = view;
     const isPen = view === "PENALTY";
-    const isFt = view === "FINE_TOMORROW";
     const isRem = view === "REMINDERS";
-    document.getElementById("btnModePenalty").classList.toggle("active", isPen);
-    document.getElementById("btnModeFineTomorrow").classList.toggle("active", isFt);
     document.getElementById("btnModeReminders").classList.toggle("active", isRem);
+    document.getElementById("btnModePenalty").classList.toggle("active", isPen);
     document.getElementById("penaltySummaryBar").style.display = isPen ? "flex" : "none";
     document.getElementById("penaltyList").style.display = isPen ? "flex" : "none";
-    document.getElementById("fineTomorrowList").style.display = isFt ? "flex" : "none";
     document.getElementById("reminderFilterRow").style.display = isRem ? "flex" : "none";
     document.getElementById("dueList").style.display = isRem ? "flex" : "none";
+    updateCounts();
     renderLists();
   }
 
   function setCategory(cat, btn) {
     activeCategory = cat;
     document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-    btn.classList.add("active");
+    if (btn) btn.classList.add("active");
+    updateCounts();
     renderLists();
   }
 
@@ -1317,7 +1321,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       ALL: dueItems.length,
       "DUE-TAB": dueItems.length,
       FINE_TOMORROW: fineTomorrowItems.length,
-      "FINE_TOMORROW-TAB": fineTomorrowItems.length,
       PAST_CLOSING: pastClosingItems.length,
       TODAY: 0,
       TOMORROW: 0,
@@ -1333,7 +1336,7 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
     const ftBanner = document.getElementById("fineTomorrowBanner");
     const ftText = document.getElementById("fineTomorrowText");
     if (ftBanner && ftText) {
-      if (fineTomorrowItems.length > 0 && activeView !== "FINE_TOMORROW") {
+      if (fineTomorrowItems.length > 0 && activeView === "REMINDERS" && activeCategory !== "FINE_TOMORROW") {
         const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
         const names = fineTomorrowItems
           .slice(0, 3)
@@ -1372,7 +1375,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
   function renderLists() {
     const query = document.getElementById("searchBox").value.toLowerCase().trim();
     const penaltyContainer = document.getElementById("penaltyList");
-    const fineTomorrowContainer = document.getElementById("fineTomorrowList");
     const dueContainer = document.getElementById("dueList");
     const otherContainer = document.getElementById("otherList");
 
@@ -1460,8 +1462,8 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       const isSent = sentSet.has(item.loanId);
       const hasPhone = Boolean(item.mobile);
       const pastClosingFlag = isPastClosingDateItem(item);
-      const fineTomorrowFlag = !pastClosingFlag && isFineTomorrowItem(item);
-      const unifiedMsg = buildUnifiedReminderMessage(Object.assign({}, item, { isDay4Warning: fineTomorrowFlag }));
+      const fineTomorrowFlag = isFineTomorrowItem(item);
+      const unifiedMsg = buildUnifiedReminderMessage(Object.assign({}, item, { isDay4Warning: !pastClosingFlag && fineTomorrowFlag, isPastClosingFineAlert: pastClosingFlag && fineTomorrowFlag }));
       const waUrl = buildWaUrl(item.mobile, unifiedMsg);
       const drawerId = `${prefix}-${item.loanId}-${idx}`;
 
@@ -1481,7 +1483,7 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
         : "";
 
       if (pastClosingFlag) {
-        badgeHtml = `${pastCloseTag}${overdueTag}`;
+        badgeHtml = `${pastCloseTag}${day4Tag}${overdueTag}`;
       } else if (item.category === "TODAY") {
         badgeHtml = `<span class="status-pill pill-TODAY">Due Today</span>${day4Tag}${overdueTag}`;
       } else if (item.category === "TOMORROW") {
@@ -1529,26 +1531,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
           </div>
         </div>
       `;
-    }
-
-    if (fineTomorrowContainer) {
-      const ftFiltered = allItems
-        .filter(item => item.category === "TODAY" || item.category === "TOMORROW" || item.category === "OVERDUE")
-        .filter(isFineTomorrowItem)
-        .filter(item => {
-          if (!query) return true;
-          const hay = `${item.loanId} ${item.name} ${item.sendLabel}`.toLowerCase();
-          return hay.includes(query);
-        })
-        .sort((a, b) => (a.loanId || "").localeCompare(b.loanId || ""));
-
-      const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
-      const warnDay = Math.max(1, triggerDay - 1);
-      if (!ftFiltered.length) {
-        fineTomorrowContainer.innerHTML = `<div class="state-msg">${query ? "No matching Fine Alert loans." : `No loans on Day ${warnDay} (fine triggers on Day ${triggerDay}).`}</div>`;
-      } else {
-        fineTomorrowContainer.innerHTML = ftFiltered.map((item, idx) => renderDueCard(item, idx, "prev-ft")).join("");
-      }
     }
 
     if (!dueFiltered.length) {
@@ -1619,7 +1601,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
   function fetchWaList(forceRefresh) {
     const dueContainer = document.getElementById("dueList");
     const penaltyContainer = document.getElementById("penaltyList");
-    const fineTomorrowContainer = document.getElementById("fineTomorrowList");
     const otherContainer = document.getElementById("otherList");
     const refreshBtn = document.getElementById("refreshBtn");
 
@@ -1633,7 +1614,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       penaltyItems = [];
       const loaderHtml = '<div class="loading-card"><div class="loading-spinner"></div><span>Loading fresh data from server...</span></div>';
       penaltyContainer.innerHTML = loaderHtml;
-      if (fineTomorrowContainer) fineTomorrowContainer.innerHTML = loaderHtml;
       dueContainer.innerHTML = loaderHtml;
       if (otherContainer) otherContainer.innerHTML = loaderHtml;
       updateCounts();
@@ -1656,7 +1636,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
           const errHtml = `<div class="state-msg" style="color:#fb7185;">${data.error || "Failed to load WA Msg"}</div>`;
           dueContainer.innerHTML = errHtml;
           penaltyContainer.innerHTML = errHtml;
-          if (fineTomorrowContainer) fineTomorrowContainer.innerHTML = errHtml;
           if (otherContainer) otherContainer.innerHTML = errHtml;
           return;
         }
@@ -1681,7 +1660,6 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
         const connErr = '<div class="state-msg" style="color:#fb7185;">Connection error. Please try again.</div>';
         dueContainer.innerHTML = connErr;
         penaltyContainer.innerHTML = connErr;
-        if (fineTomorrowContainer) fineTomorrowContainer.innerHTML = connErr;
         if (otherContainer) otherContainer.innerHTML = connErr;
       })
       .finally(() => {
