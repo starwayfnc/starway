@@ -99,6 +99,50 @@
       white-space: nowrap;
     }
 
+    .settings-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 14px;
+    }
+
+    .settings-tab-btn {
+      padding: 9px 6px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .settings-tab-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-elevated);
+    }
+
+    .settings-tab-btn.active {
+      background: var(--accent);
+      color: #0b1320;
+      border-color: var(--accent);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
     .section-box {
       background: var(--bg-page);
       border: 1px solid var(--border-subtle);
@@ -176,6 +220,18 @@
       font-size: 12px;
       font-weight: 700;
       line-height: 1.4;
+    }
+
+    .reissue-preview-box {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(0, 188, 212, 0.1);
+      border: 1px solid rgba(0, 188, 212, 0.4);
+      color: #bae6fd;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
     }
 
     .toggle-row {
@@ -310,88 +366,155 @@
     </div>
   </div>
 
-  <!-- Step 1: Unlock with DELETE_PIN -->
+  <!-- Step 1: Unlock with Login PIN -->
   <div class="section-box" id="unlockBox">
-    <div class="section-title">Security PIN Unlock</div>
+    <div class="section-title">Login PIN Verification</div>
     <div class="form-group">
-      <label for="unlockDeletePin">Enter Security PIN to View &amp; Edit Settings</label>
+      <label for="unlockLoginPin">Enter Login PIN to View Settings</label>
       <div style="display:flex; gap:8px;">
-        <input type="password" id="unlockDeletePin" inputmode="numeric" placeholder="Enter Security PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockSettings();}">
+        <input type="password" id="unlockLoginPin" inputmode="numeric" placeholder="Enter Login PIN" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockSettings();}">
         <button type="button" class="btn-sm" id="unlockBtn" onclick="unlockSettings()">Unlock</button>
       </div>
     </div>
   </div>
 
-  <!-- Step 2: Editable Settings Panel -->
+  <!-- Step 2: Editable Settings Panel with Top Tabs -->
   <form id="settingsPanel" onsubmit="saveSettings(event)">
-    <div class="section-box">
-      <div class="section-title">Penalty Rules</div>
-      <div class="two-col form-group">
-        <div>
-          <label for="penaltyGraceDays">Penalty Trigger Day (Days)</label>
-          <input type="number" id="penaltyGraceDays" min="1" max="60" oninput="updateGracePreview()" required>
-          <div class="field-hint">Fine added on this day past due</div>
+    <div class="settings-tabs" role="tablist" aria-label="Settings Categories">
+      <button type="button" class="settings-tab-btn active" data-tab="general" onclick="switchSettingsTab('general', this)">General</button>
+      <button type="button" class="settings-tab-btn" data-tab="loan" onclick="switchSettingsTab('loan', this)">Loan</button>
+      <button type="button" class="settings-tab-btn" data-tab="penalty" onclick="switchSettingsTab('penalty', this)">Penalty</button>
+    </div>
+
+    <!-- TAB 1: GENERAL -->
+    <div class="tab-pane active" id="tab-general">
+      <div class="section-box">
+        <div class="section-title">Session, Duplicate Guard &amp; PIN</div>
+        <div class="two-col form-group">
+          <div>
+            <label for="sessionHours">Session Duration (Hours)</label>
+            <input type="number" id="sessionHours" min="1" max="72" required>
+          </div>
+          <div>
+            <label for="suspiciousDupMinutes">Duplicate Alert Window (Mins)</label>
+            <input type="number" id="suspiciousDupMinutes" min="1" max="1440" required>
+          </div>
         </div>
-        <div>
-          <label for="penaltyRatePercent">Fine Percentage (%)</label>
-          <input type="number" id="penaltyRatePercent" min="0" max="100" step="0.5" required>
-          <div class="field-hint">Late fee rate on overdue dues</div>
+        <div class="form-group">
+          <label for="testDateOverride">Test Date Override (Optional)</label>
+          <input type="date" id="testDateOverride">
+          <div class="field-hint">Simulates current date across reminders &amp; penalties</div>
+        </div>
+        <div class="form-group">
+          <label for="newDeletePin">Update Delete / Security PIN (Optional, 4+ digits)</label>
+          <input type="password" id="newDeletePin" inputmode="numeric" placeholder="Leave blank to keep current PIN">
         </div>
       </div>
-      <div class="two-col form-group">
-        <div>
-          <label for="penaltyStartDate">Fine Start Date</label>
-          <input type="date" id="penaltyStartDate" required>
-          <div class="field-hint">When late fees start</div>
+    </div>
+
+    <!-- TAB 2: LOAN & REISSUE RULES -->
+    <div class="tab-pane" id="tab-loan">
+      <div class="section-box">
+        <div class="section-title">Loan Reissue Rules</div>
+        <div class="two-col form-group">
+          <div>
+            <label for="reissueMinWeek">Current Reissue Unlock Week</label>
+            <input type="number" id="reissueMinWeek" min="2" max="15" oninput="updateReissuePreview()" required>
+            <div class="field-hint">e.g. 8 = after 7 full weeks from 1st Due</div>
+          </div>
+          <div>
+            <label for="reissueLegacyWeek">Legacy Unlock Week (Prior)</label>
+            <input type="number" id="reissueLegacyWeek" min="2" max="15" oninput="updateReissuePreview()" required>
+            <div class="field-hint">e.g. 7 = after 6 full weeks from 1st Due</div>
+          </div>
         </div>
-        <div>
-          <label for="daybookFineStartDate">Daybook Fine Start Date</label>
-          <input type="date" id="daybookFineStartDate">
-          <div class="field-hint">Blank uses Fine Start Date</div>
+        <div class="two-col form-group">
+          <div>
+            <label for="reissueEffectiveDate">New Rule Effective Date</label>
+            <input type="date" id="reissueEffectiveDate" oninput="updateReissuePreview()" required>
+            <div class="field-hint">Loans on/after this date use Current Week</div>
+          </div>
+          <div>
+            <label for="reissueCooldownDays">Post-Close Wait (Days)</label>
+            <input type="number" id="reissueCooldownDays" min="0" max="60" oninput="updateReissuePreview()" required>
+            <div class="field-hint">Min wait after closing a loan</div>
+          </div>
+        </div>
+        <div class="two-col form-group">
+          <div>
+            <label for="reissueMinOnTimePercent">Min On-Time Payments (%)</label>
+            <input type="number" id="reissueMinOnTimePercent" min="0" max="100" step="5" oninput="updateReissuePreview()" required>
+            <div class="field-hint">40% = at least 3 of 7 payments on time</div>
+          </div>
+          <div>
+            <label for="reissuePartPayGraceDays">Part-Pay Grace (Days)</label>
+            <input type="number" id="reissuePartPayGraceDays" min="0" max="10" oninput="updateReissuePreview()" required>
+            <div class="field-hint">Grace days to finish partial payment</div>
+          </div>
+        </div>
+        <div class="reissue-preview-box" id="reissuePreviewBox">
+          Loans before 20 Nov 2026 unlock on Week 7; loans from 20 Nov 2026 unlock on Week 8 (40% on-time, 2d part-pay grace, 7d post-close wait).
         </div>
       </div>
-      <div class="form-group">
-        <label for="testDateOverride">Test Date Override (Optional)</label>
-        <input type="date" id="testDateOverride">
+    </div>
+
+    <!-- TAB 3: PENALTY & EXCLUDED LOANS -->
+    <div class="tab-pane" id="tab-penalty">
+      <div class="section-box">
+        <div class="section-title">Penalty Rules</div>
+        <div class="two-col form-group">
+          <div>
+            <label for="penaltyGraceDays">Penalty Trigger Day (Days)</label>
+            <input type="number" id="penaltyGraceDays" min="1" max="60" oninput="updateGracePreview()" required>
+            <div class="field-hint">Fine added on this day past due</div>
+          </div>
+          <div>
+            <label for="penaltyRatePercent">Fine Percentage (%)</label>
+            <input type="number" id="penaltyRatePercent" min="0" max="100" step="0.5" required>
+            <div class="field-hint">Late fee rate on overdue dues</div>
+          </div>
+        </div>
+        <div class="two-col form-group">
+          <div>
+            <label for="penaltyStartDate">Fine Start Date</label>
+            <input type="date" id="penaltyStartDate" required>
+            <div class="field-hint">When late fees start</div>
+          </div>
+          <div>
+            <label for="daybookFineStartDate">Daybook Fine Start Date</label>
+            <input type="date" id="daybookFineStartDate">
+            <div class="field-hint">Blank uses Fine Start Date</div>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span>Post-10-Week Weekly Compounding</span>
+          <input type="checkbox" id="post10wCompounding">
+        </div>
+        <div class="toggle-row">
+          <span>Fine Alert Warning (Day Before Fine)</span>
+          <input type="checkbox" id="day4WarningEnabled" onchange="updateGracePreview()">
+        </div>
+        <div class="grace-preview-box" id="gracePreviewBox">
+          Fine Alert triggers on Day 4 (1 day before Day 5 fine).
+        </div>
       </div>
-      <div class="toggle-row">
-        <span>Post-10-Week Weekly Compounding</span>
-        <input type="checkbox" id="post10wCompounding">
-      </div>
-      <div class="toggle-row">
-        <span>Fine Alert Warning (Day Before Fine)</span>
-        <input type="checkbox" id="day4WarningEnabled" onchange="updateGracePreview()">
-      </div>
-      <div class="grace-preview-box" id="gracePreviewBox">
-        Fine Alert triggers on Day 4 (1 day before Day 5 fine).
+
+      <div class="section-box">
+        <div class="section-title">Excluded Loans (No Fine)</div>
+        <div class="add-ex-row">
+          <input type="text" id="newExLoanId" placeholder="Loan ID (e.g. SW_L0020)">
+          <input type="text" id="newExNote" placeholder="Reason / Note">
+          <button type="button" class="btn-sm" onclick="addExcludedLoan()">+ Add</button>
+        </div>
+        <div class="ex-list" id="excludedLoansList"></div>
       </div>
     </div>
 
     <div class="section-box">
-      <div class="section-title">Excluded Loans (No Fine)</div>
-      <div class="add-ex-row">
-        <input type="text" id="newExLoanId" placeholder="Loan ID (e.g. SW_L0020)">
-        <input type="text" id="newExNote" placeholder="Reason / Note">
-        <button type="button" class="btn-sm" onclick="addExcludedLoan()">+ Add</button>
-      </div>
-      <div class="ex-list" id="excludedLoansList"></div>
-    </div>
-
-    <div class="section-box">
-      <div class="section-title">Session, Duplicate Guard &amp; PIN</div>
-      <div class="two-col form-group">
-        <div>
-          <label for="sessionHours">Session Duration (Hours)</label>
-          <input type="number" id="sessionHours" min="1" max="72" required>
-        </div>
-        <div>
-          <label for="suspiciousDupMinutes">Duplicate Alert Window (Mins)</label>
-          <input type="number" id="suspiciousDupMinutes" min="1" max="1440" required>
-        </div>
-      </div>
+      <div class="section-title">Confirm Save with Security PIN</div>
       <div class="form-group">
-        <label for="newDeletePin">Update Delete / Security PIN (Optional, 4+ digits)</label>
-        <input type="password" id="newDeletePin" inputmode="numeric" placeholder="Leave blank to keep current PIN">
+        <label for="saveSecurityPin">Enter Security PIN to Save Changes</label>
+        <input type="password" id="saveSecurityPin" inputmode="numeric" placeholder="Enter Security PIN" required>
       </div>
     </div>
 
@@ -403,8 +526,16 @@
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
-  let verifiedDeletePin = "";
+  let verifiedLoginPin = "";
   let excludedLoansState = [];
+
+  function switchSettingsTab(tabKey, btnEl) {
+    document.querySelectorAll(".settings-tab-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    const pane = document.getElementById("tab-" + tabKey);
+    if (pane) pane.classList.add("active");
+  }
 
   function getSession() {
     try {
@@ -488,17 +619,24 @@
     renderExcludedLoans();
   }
 
-  function syncPenaltyConfigCache(cfg) {
+  function syncSettingsCache(cfg) {
     if (!cfg || typeof cfg !== "object") return;
     const sessionHours = Math.max(1, Number(cfg.sessionHours) || 8);
     const normalized = {
       penaltyGraceDays: Math.max(1, Number(cfg.penaltyGraceDays) || 5),
       day4WarningEnabled: Boolean(cfg.day4WarningEnabled),
       penaltyRatePercent: Number(cfg.penaltyRatePercent) || 10,
-      sessionHours: sessionHours
+      sessionHours: sessionHours,
+      reissueMinWeek: Math.max(2, Number(cfg.reissueMinWeek) || 8),
+      reissueLegacyWeek: Math.max(2, Number(cfg.reissueLegacyWeek) || 7),
+      reissueEffectiveDate: cfg.reissueEffectiveDate || "2026-11-20",
+      reissueCooldownDays: Math.max(0, Number(cfg.reissueCooldownDays) ?? 7),
+      reissueMinOnTimePercent: Math.max(0, Number(cfg.reissueMinOnTimePercent) ?? 40),
+      reissuePartPayGraceDays: Math.max(0, Number(cfg.reissuePartPayGraceDays) ?? 2)
     };
     try {
       localStorage.setItem("starway_penalty_config", JSON.stringify(normalized));
+      localStorage.setItem("starway_reissue_config", JSON.stringify(normalized));
       localStorage.setItem("starway_session_hours", String(sessionHours));
     } catch (_) {}
   }
@@ -514,6 +652,28 @@
       : `Fine Alert warning is OFF (fine still triggers on Day ${triggerDay} past due).`;
   }
 
+  function formatIsoPref(iso) {
+    if (!iso) return "";
+    const parts = String(iso).split("-");
+    if (parts.length !== 3) return iso;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return `${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+  }
+
+  function updateReissuePreview() {
+    const box = document.getElementById("reissuePreviewBox");
+    if (!box) return;
+    const curW = Math.max(2, Number(document.getElementById("reissueMinWeek")?.value) || 8);
+    const legW = Math.max(2, Number(document.getElementById("reissueLegacyWeek")?.value) || 7);
+    const effRaw = document.getElementById("reissueEffectiveDate")?.value || "2026-11-20";
+    const effDisp = formatIsoPref(effRaw);
+    const cdDays = Math.max(0, Number(document.getElementById("reissueCooldownDays")?.value) ?? 7);
+    const pct = Math.max(0, Number(document.getElementById("reissueMinOnTimePercent")?.value) ?? 40);
+    const ppGrace = Math.max(0, Number(document.getElementById("reissuePartPayGraceDays")?.value) ?? 2);
+    box.textContent = `Loans before ${effDisp} unlock on Week ${legW}; loans from ${effDisp} unlock on Week ${curW} (${pct}% on-time, ${ppGrace}d part-pay grace, ${cdDays}d post-close wait).`;
+  }
+
   async function unlockSettings() {
     const session = getSession();
     if (!session) {
@@ -526,31 +686,41 @@
       return;
     }
 
-    const pin = (document.getElementById("unlockDeletePin").value || "").trim();
-    if (!pin) {
-      setStatus("Enter your Delete / Security PIN.", "err");
+    const loginPin = (document.getElementById("unlockLoginPin").value || "").trim();
+    if (!loginPin) {
+      setStatus("Enter your Login PIN.", "err");
       return;
     }
 
     const btn = document.getElementById("unlockBtn");
     btn.disabled = true;
     btn.textContent = "Checking...";
-    setStatus("Verifying Security PIN...", "info");
+    setStatus("Verifying Login PIN...", "info");
 
     try {
-      const u = encodeURIComponent(session.username || session.user || "");
-      const p = encodeURIComponent(session.pin || "");
-      const dp = encodeURIComponent(pin);
-      const url = `${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}&deletePin=${dp}`;
+      const username = session.username || session.user || "";
+      const u = encodeURIComponent(username);
+      const p = encodeURIComponent(loginPin);
+
+      // Step A: Verify Login PIN against Users sheet
+      const loginRes = await fetch(`${SCRIPT_URL}?action=login&user=${u}&pin=${p}`);
+      const loginData = await loginRes.json();
+      if (!loginData || !loginData.ok || !loginData.user || String(loginData.user.role || "").toLowerCase() !== "admin") {
+        setStatus((loginData && loginData.error) || "Invalid Login PIN.", "err");
+        return;
+      }
+
+      // Step B: Load settings using verified Login PIN (no Security PIN sent on read)
+      const url = `${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}`;
       const res = await fetch(url);
       const data = await res.json();
 
       if (!data || !data.ok || !data.settings) {
-        setStatus((data && data.error) || "Could not unlock settings.", "err");
+        setStatus((data && data.error) || "Could not load settings.", "err");
         return;
       }
 
-      verifiedDeletePin = pin;
+      verifiedLoginPin = loginPin;
       const s = data.settings;
       document.getElementById("penaltyGraceDays").value = s.penaltyGraceDays ?? 5;
       document.getElementById("penaltyRatePercent").value = s.penaltyRatePercent ?? 10;
@@ -563,14 +733,31 @@
       document.getElementById("suspiciousDupMinutes").value = s.suspiciousDupMinutes ?? 15;
       document.getElementById("newDeletePin").value = "";
 
+      // Loan & Reissue Settings (fall back to local cache or defaults if backend hasn't stored them yet)
+      let cachedReissue = {};
+      try { cachedReissue = JSON.parse(localStorage.getItem("starway_reissue_config") || "{}") || {}; } catch (_) {}
+      document.getElementById("reissueMinWeek").value = s.reissueMinWeek ?? cachedReissue.reissueMinWeek ?? 8;
+      document.getElementById("reissueLegacyWeek").value = s.reissueLegacyWeek ?? cachedReissue.reissueLegacyWeek ?? 7;
+      document.getElementById("reissueEffectiveDate").value = s.reissueEffectiveDate || cachedReissue.reissueEffectiveDate || "2026-11-20";
+      document.getElementById("reissueCooldownDays").value = s.reissueCooldownDays ?? cachedReissue.reissueCooldownDays ?? 7;
+      document.getElementById("reissueMinOnTimePercent").value = s.reissueMinOnTimePercent ?? cachedReissue.reissueMinOnTimePercent ?? 40;
+      document.getElementById("reissuePartPayGraceDays").value = s.reissuePartPayGraceDays ?? cachedReissue.reissuePartPayGraceDays ?? 2;
+
       excludedLoansState = Array.isArray(s.excludedDetails) ? s.excludedDetails.slice() : [];
       renderExcludedLoans();
       updateGracePreview();
-      syncPenaltyConfigCache({
+      updateReissuePreview();
+      syncSettingsCache({
         penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
         day4WarningEnabled: document.getElementById("day4WarningEnabled").checked,
         penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value),
-        sessionHours: Number(document.getElementById("sessionHours").value)
+        sessionHours: Number(document.getElementById("sessionHours").value),
+        reissueMinWeek: Number(document.getElementById("reissueMinWeek").value),
+        reissueLegacyWeek: Number(document.getElementById("reissueLegacyWeek").value),
+        reissueEffectiveDate: document.getElementById("reissueEffectiveDate").value,
+        reissueCooldownDays: Number(document.getElementById("reissueCooldownDays").value),
+        reissueMinOnTimePercent: Number(document.getElementById("reissueMinOnTimePercent").value),
+        reissuePartPayGraceDays: Number(document.getElementById("reissuePartPayGraceDays").value)
       });
 
       document.getElementById("unlockBox").style.display = "none";
@@ -591,8 +778,14 @@
       setStatus("Admin login required.", "err");
       return;
     }
-    if (!verifiedDeletePin) {
-      setStatus("Unlock settings with Security PIN first.", "err");
+    if (!verifiedLoginPin) {
+      setStatus("Unlock settings with your Login PIN first.", "err");
+      return;
+    }
+    const securityPin = (document.getElementById("saveSecurityPin").value || "").trim();
+    if (!securityPin) {
+      setStatus("Enter your Security PIN to save changes.", "err");
+      document.getElementById("saveSecurityPin").focus();
       return;
     }
 
@@ -604,8 +797,8 @@
     const payload = {
       type: "save_settings",
       authUser: session.username || session.user || "",
-      authPin: session.pin || "",
-      deletePin: verifiedDeletePin,
+      authPin: verifiedLoginPin,
+      deletePin: securityPin,
       newDeletePin: (document.getElementById("newDeletePin").value || "").trim(),
       settings: {
         penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
@@ -616,7 +809,13 @@
         post10wCompounding: document.getElementById("post10wCompounding").checked,
         day4WarningEnabled: document.getElementById("day4WarningEnabled").checked,
         sessionHours: Number(document.getElementById("sessionHours").value),
-        suspiciousDupMinutes: Number(document.getElementById("suspiciousDupMinutes").value)
+        suspiciousDupMinutes: Number(document.getElementById("suspiciousDupMinutes").value),
+        reissueMinWeek: Number(document.getElementById("reissueMinWeek").value),
+        reissueLegacyWeek: Number(document.getElementById("reissueLegacyWeek").value),
+        reissueEffectiveDate: document.getElementById("reissueEffectiveDate").value || "2026-11-20",
+        reissueCooldownDays: Number(document.getElementById("reissueCooldownDays").value),
+        reissueMinOnTimePercent: Number(document.getElementById("reissueMinOnTimePercent").value),
+        reissuePartPayGraceDays: Number(document.getElementById("reissuePartPayGraceDays").value)
       },
       excludedLoans: excludedLoansState
     };
@@ -633,10 +832,10 @@
         return;
       }
       if (payload.newDeletePin && payload.newDeletePin.length >= 4) {
-        verifiedDeletePin = payload.newDeletePin;
         document.getElementById("newDeletePin").value = "";
       }
-      syncPenaltyConfigCache(payload.settings);
+      document.getElementById("saveSecurityPin").value = "";
+      syncSettingsCache(payload.settings);
       setStatus("Settings saved and applied immediately!", "ok");
     } catch (err) {
       setStatus("Error saving settings. Please retry.", "err");
