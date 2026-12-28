@@ -148,6 +148,7 @@
     .ok { color: #4ade80; }
     .info { color: var(--accent); }
     .warn { color: #fbbf24; }
+    .white-txt { color: #ffffff; }
     .muted { color: var(--text-muted); }
 
     .card {
@@ -211,12 +212,14 @@
     }
 
     .cust-id-inline {
+      display: inline-block;
+      margin-top: 4px;
       font-size: 11px;
       font-weight: 700;
       color: var(--accent);
       background-color: var(--bg-page);
       border: 1px solid #2e4c6d;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       letter-spacing: 0.3px;
     }
@@ -226,7 +229,7 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--accent);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .intro-kpi-box {
@@ -249,13 +252,34 @@
     }
 
     .contact-row {
-      margin-top: 6px;
+      margin-top: 8px;
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
+      align-items: center;
     }
+
+    .score-pill-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #15191e;
+      border: 1px solid #2b4c6b;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .score-pill-chip.rank-a { color: #4ade80; border-color: #245c38; }
+    .score-pill-chip.rank-b { color: #7dd3fc; border-color: #2b4c6b; }
+    .score-pill-chip.rank-c { color: #fbbf24; border-color: #6b4f1d; }
+    .score-pill-chip.rank-d { color: #fca5a5; border-color: #7f2727; }
 
     .contact-link, .contact-static {
       display: inline-flex;
@@ -264,7 +288,7 @@
       background: #15191e;
       border: 1px solid #2b323b;
       padding: 5px 10px;
-      border-radius: 7px;
+      border-radius: 999px;
       text-decoration: none;
       color: #f8fafc;
     }
@@ -445,10 +469,17 @@
       margin-bottom: 10px;
     }
 
+    .due-callout-bar.callout-danger {
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+
+    .due-callout-bar.callout-neutral {
+      border-color: var(--border-subtle);
+    }
+
     .due-callout-text {
       font-size: 12px;
       font-weight: 700;
-      color: #f8fafc;
       line-height: 1.3;
     }
 
@@ -1199,19 +1230,21 @@
     }
 
     function summarizePaymentModes(payments) {
-      let upi = 0, cash = 0, other = 0;
+      let upi = 0, cash = 0, bank = 0, other = 0;
       (payments || []).forEach(p => {
         const r = String(p.remarks || "").trim().toUpperCase();
         if (!r) return;
         if (r.includes("UPI")) upi += 1;
         else if (r.includes("CASH")) cash += 1;
+        else if (r.includes("BANK")) bank += 1;
         else other += 1;
       });
       const parts = [];
       if (upi > 0) parts.push(`UPI: ${upi}`);
       if (cash > 0) parts.push(`Cash: ${cash}`);
+      if (bank > 0) parts.push(`Bank: ${bank}`);
       if (other > 0) parts.push(`Other: ${other}`);
-      return parts.length ? parts.join(" \u2022 ") : "-";
+      return parts.length ? parts.join(" • ") : "-";
     }
 
     function resolveFirstCollectionDate(loan) {
@@ -1522,7 +1555,7 @@
     function computeCustomerScore(customer, orderedLoans) {
       const isBlacklisted = String(customer.status || "").trim().toUpperCase().includes("BLACK");
       if (isBlacklisted) {
-        return { score: 0, rank: "D", badgeCls: "tag-rank-d", reason: "Black Listed", onTimeSummary: "-" };
+        return { score: 0, rank: "D", badgeCls: "tag-rank-d", pillCls: "rank-d", reason: "Black Listed", onTimeSummary: "-" };
       }
 
       let totalPaymentPoints = 0;
@@ -1557,26 +1590,30 @@
         ? `Black Mark (≤6W + Same/Next Day Renewal) • ${onTimeSummary}`
         : (scoredPaymentsCount > 0 ? `Avg ${avgPts.toFixed(1)} pts • ${onTimeSummary}` : "Initial baseline score");
 
-      if (typeof customer.score === "number" && !isNaN(customer.score) && customer.rank && !hasQuickHigherRenewal) {
-        const r = String(customer.rank).toUpperCase();
+      const serverScore = customer.score !== null && customer.score !== undefined && customer.score !== ""
+        ? Number(customer.score)
+        : NaN;
+      if (!isNaN(serverScore) && customer.rank && !hasQuickHigherRenewal) {
+        const r = String(customer.rank).trim().toUpperCase();
         const badgeCls = r === "A" ? "tag-rank-a" : r === "B" ? "tag-rank-b" : r === "C" ? "tag-rank-c" : "tag-rank-d";
-        return { score: customer.score, rank: r, badgeCls, reason: reasonText, onTimeSummary };
+        const pillCls = r === "A" ? "rank-a" : r === "B" ? "rank-b" : r === "C" ? "rank-c" : "rank-d";
+        return { score: Math.round(serverScore), rank: r, badgeCls, pillCls, reason: reasonText, onTimeSummary };
       }
       if (!orderedLoans.length) {
-        return { score: 65, rank: "B", badgeCls: "tag-rank-b", reason: "No loans yet", onTimeSummary: "-" };
+        return { score: 65, rank: "B", badgeCls: "tag-rank-b", pillCls: "rank-b", reason: "No loans yet", onTimeSummary: "-" };
       }
 
       const normalizedPaymentScore = Math.max(0, Math.min(65, ((avgPts + 1) / 6) * 65));
       let rawScore = Math.max(0, Math.min(100, Math.round(25 + normalizedPaymentScore + loanAdjustments)));
       if (hasQuickHigherRenewal && rawScore > 49) rawScore = 49;
 
-      let rank = "B", badgeCls = "tag-rank-b";
-      if (rawScore >= 80) { rank = "A"; badgeCls = "tag-rank-a"; }
-      else if (rawScore >= 60) { rank = "B"; badgeCls = "tag-rank-b"; }
-      else if (rawScore >= 40) { rank = "C"; badgeCls = "tag-rank-c"; }
-      else { rank = "D"; badgeCls = "tag-rank-d"; }
+      let rank = "B", badgeCls = "tag-rank-b", pillCls = "rank-b";
+      if (rawScore >= 80) { rank = "A"; badgeCls = "tag-rank-a"; pillCls = "rank-a"; }
+      else if (rawScore >= 60) { rank = "B"; badgeCls = "tag-rank-b"; pillCls = "rank-b"; }
+      else if (rawScore >= 40) { rank = "C"; badgeCls = "tag-rank-c"; pillCls = "rank-c"; }
+      else { rank = "D"; badgeCls = "tag-rank-d"; pillCls = "rank-d"; }
 
-      return { score: rawScore, rank, badgeCls, reason: reasonText, onTimeSummary };
+      return { score: rawScore, rank, badgeCls, pillCls, reason: reasonText, onTimeSummary };
     }
 
     async function getPeopleForNicknameSearch() {
@@ -1908,6 +1945,8 @@
       const whitePhoneSvg = `<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z"/></svg>`;
       const whiteWaSvg = `<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.16 1.6 5.97L0 24l6.25-1.64a11.9 11.9 0 0 0 5.79 1.48h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.47-8.42zM12.05 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.71.97.99-3.62-.24-.37a9.84 9.84 0 0 1-1.51-5.22c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.85-9.9 9.85zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.5s1.07 2.9 1.22 3.1c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
 
+      const scoreChip = `<span class="score-pill-chip ${scoreInfo.pillCls}" title="${esc(scoreInfo.reason)}">SCORE ${scoreInfo.score} &bull; RANK ${esc(scoreInfo.rank)}</span>`;
+
       const phoneChip = telHref
         ? `<a class="contact-link" href="${esc(telHref)}" onclick="event.stopPropagation()">${whitePhoneSvg} ${esc(rawPhone)}</a>`
         : `<span class="contact-static">${whitePhoneSvg} ${esc(rawPhone || "-")}</span>`;
@@ -1925,8 +1964,8 @@
               <div class="customer-title-block">
                 <div class="customer-name">
                   <span>&#128100; ${esc(c.borrowerName || "-")}</span>
-                  ${c.custId ? `<span class="cust-id-inline">${esc(c.custId)}</span>` : ""}
                 </div>
+                ${c.custId ? `<div><span class="cust-id-inline">${esc(c.custId)}</span></div>` : ""}
                 ${c.nickName ? `<span class="customer-nick">(${esc(c.nickName)})</span>` : ""}
               </div>
 
@@ -1937,6 +1976,7 @@
             </div>
 
             <div class="contact-row">
+              ${scoreChip}
               ${phoneChip}
               ${waChip}
             </div>
@@ -1955,7 +1995,7 @@
 
           <div class="customer-collapsible collapsed" id="customer-details-wrap">
             <div class="customer-badges-row">
-              <span class="tag ${scoreInfo.badgeCls}">SCORE ${scoreInfo.score} &bull; ${scoreInfo.rank}</span>
+              <span class="tag ${scoreInfo.badgeCls}">SCORE ${scoreInfo.score} &bull; RANK ${esc(scoreInfo.rank)}</span>
               <span class="tag tag-active">ACTIVE: ${activeCount}</span>
               <span class="tag tag-closed">CLOSED: ${closedCount}</span>
               ${totalPendingFine > 0 ? `<span class="tag tag-amber">PENDING FINE: ₹${fmtNum(totalPendingFine)}</span>` : ""}
@@ -2049,6 +2089,21 @@
           ? (loan.isSearchedLoan ? "SEARCHED" : "OTHER")
           : "LOAN";
 
+        let dueHeadlineHtml = "";
+        let calloutBarCls = "";
+        if (loanPending > 0 && loanPendingFine > 0) {
+          calloutBarCls = "callout-danger";
+          dueHeadlineHtml = `<span class="err">Pending: ₹${fmtNum(loanPending)} + Penalty: ₹${fmtNum(loanPendingFine)} = Total Due: ₹${fmtNum(totalDueNow)}</span>`;
+        } else if (loanPending > 0) {
+          dueHeadlineHtml = `<span class="warn">Pending: ₹${fmtNum(loanPending)} (No Penalty)</span>`;
+        } else if (loanPendingFine > 0) {
+          calloutBarCls = "callout-danger";
+          dueHeadlineHtml = `<span class="err">No Instalment Due • Penalty: ₹${fmtNum(loanPendingFine)}</span>`;
+        } else {
+          calloutBarCls = "callout-neutral";
+          dueHeadlineHtml = `<span class="white-txt">No Instalment Due Yet (Next: ${esc(fmtDate(loan.nextColDate))})</span>`;
+        }
+
         const sixthBoxHtml = isLoanClosed
           ? `
             <div class="kpi-box featured-date">
@@ -2099,17 +2154,9 @@
             </div>
 
             ${!isLoanClosed ? `
-              <div class="due-callout-bar">
+              <div class="due-callout-bar ${calloutBarCls}">
                 <div>
-                  <div class="due-callout-text">
-                    ${loanPending > 0
-                      ? (loanPendingFine > 0
-                          ? `Pending: ₹${fmtNum(loanPending)} + Penalty: ₹${fmtNum(loanPendingFine)} = Total Due: ₹${fmtNum(totalDueNow)}`
-                          : `Pending: ₹${fmtNum(loanPending)} (No Penalty)`)
-                      : (loanPendingFine > 0
-                          ? `No Instalment Due • Penalty: ₹${fmtNum(loanPendingFine)}`
-                          : `No Instalment Due Yet (Next: ${esc(fmtDate(loan.nextColDate))})`)}
-                  </div>
+                  <div class="due-callout-text">${dueHeadlineHtml}</div>
                   <div class="due-callout-sub">Total Loan Balance: ₹${fmtNum(loanTotalBalance)}</div>
                 </div>
                 <button type="button" class="copy-due-btn" onclick="copyDueInfo(this, '${encodeURIComponent(dueCopyLine)}')">Copy Due</button>

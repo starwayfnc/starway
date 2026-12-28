@@ -101,7 +101,6 @@
       white-space: nowrap;
     }
 
-    /* Top Mode Toggle */
     .top-toggle-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -125,19 +124,9 @@
       transition: all 0.15s ease;
     }
 
-    .toggle-pill:hover:not(:disabled) {
-      color: var(--text-main);
-    }
-
-    .toggle-pill.active {
-      background-color: var(--accent);
-      color: #0b1320;
-    }
-
-    .toggle-pill:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .toggle-pill:hover:not(:disabled) { color: var(--text-main); }
+    .toggle-pill.active { background-color: var(--accent); color: #0b1320; }
+    .toggle-pill:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .form-group { margin-bottom: 14px; }
 
@@ -194,9 +183,7 @@
     .customer-score-badge.rank-c { color: #fbbf24; border-color: #6b4f1d; background: rgba(251, 191, 36, 0.12); }
     .customer-score-badge.rank-d { color: #fca5a5; border-color: #7f2727; background: rgba(244, 63, 94, 0.15); }
 
-    select {
-      color-scheme: dark;
-    }
+    select { color-scheme: dark; }
 
     select, input {
       width: 100%;
@@ -209,9 +196,7 @@
       transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    input::placeholder {
-      color: #64748b;
-    }
+    input::placeholder { color: #64748b; }
 
     select:focus, input:focus {
       border-color: var(--accent);
@@ -229,7 +214,12 @@
       cursor: pointer;
     }
 
-    /* Muted grey styling for auto-filled default amounts until operator edits */
+    #instalmentAmount,
+    #instalmentAmount.auto-filled-muted {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
     input.auto-filled-muted {
       color: #8b9bb0;
       font-weight: 600;
@@ -254,11 +244,8 @@
       margin-bottom: 8px;
     }
 
-    .combo-wrap input {
-      flex: 1;
-    }
+    .combo-wrap input { flex: 1; }
 
-    /* Collapsible Customer Details (4 rows x 2 columns) */
     .helper-details {
       margin-bottom: 14px;
       background-color: var(--bg-page);
@@ -282,16 +269,8 @@
     }
 
     .helper-summary::-webkit-details-marker { display: none; }
-
-    .helper-summary:hover {
-      background-color: var(--bg-elevated);
-      color: var(--text-main);
-    }
-
-    .helper-summary-chevron {
-      font-size: 11px;
-      color: var(--accent);
-    }
+    .helper-summary:hover { background-color: var(--bg-elevated); color: var(--text-main); }
+    .helper-summary-chevron { font-size: 11px; color: var(--accent); }
 
     .helper-body {
       padding: 10px 12px 12px;
@@ -308,17 +287,8 @@
       gap: 8px;
     }
 
-    .mini-field label {
-      font-size: 11px;
-      margin-bottom: 3px;
-      color: var(--text-muted);
-    }
-
-    .mini-field input {
-      padding: 7px 8px;
-      font-size: 12.5px;
-      border-radius: 8px;
-    }
+    .mini-field label { font-size: 11px; margin-bottom: 3px; color: var(--text-muted); }
+    .mini-field input { padding: 7px 8px; font-size: 12.5px; border-radius: 8px; }
 
     .two-col-row {
       display: grid;
@@ -329,7 +299,8 @@
 
     .two-col-row .form-group { margin-bottom: 0; }
 
-    .input-with-actions { display: flex; gap: 6px; }
+    .input-with-actions { display: flex; gap: 6px; align-items: stretch; }
+    .instalment-narrow-input { flex: 1 1 auto; min-width: 90px; }
 
     .action-sub-btn {
       padding: 0 11px;
@@ -350,6 +321,12 @@
       color: var(--accent-hover);
     }
 
+    .action-sub-btn.has-pending-highlight {
+      color: var(--warn);
+      border-color: rgba(251, 191, 36, 0.55);
+      background-color: rgba(251, 191, 36, 0.1);
+    }
+
     .action-sub-btn:disabled, .quick-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
@@ -357,7 +334,6 @@
 
     .quick-amounts { display: flex; gap: 6px; margin-top: 7px; }
 
-    /* Low-contrast quick amount buttons matching body tone, non-focusable */
     .quick-btn {
       flex: 1;
       padding: 7px 0;
@@ -373,20 +349,9 @@
       transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .quick-btn:hover:not(:disabled) {
-      background-color: #1a2027;
-      color: #cbd5e1;
-    }
-
-    .quick-btn:active:not(:disabled) {
-      background-color: var(--bg-elevated);
-      color: var(--text-main);
-    }
-
-    .quick-btn:focus {
-      outline: none;
-      box-shadow: none;
-    }
+    .quick-btn:hover:not(:disabled) { background-color: #1a2027; color: #cbd5e1; }
+    .quick-btn:active:not(:disabled) { background-color: var(--bg-elevated); color: var(--text-main); }
+    .quick-btn:focus { outline: none; box-shadow: none; }
 
     .button-group { display: flex; gap: 10px; margin-top: 16px; }
 
@@ -490,18 +455,8 @@
     }
 
     .wa-send-btn:hover { background-color: var(--wa-green-hover); }
-
-    .wa-send-btn.sent {
-      background-color: #1e3a29;
-      color: #86efac;
-      border: 1px solid #22c55e;
-    }
-
-    .wa-send-btn.disabled {
-      background-color: #2b323b;
-      color: var(--text-muted);
-      pointer-events: none;
-    }
+    .wa-send-btn.sent { background-color: #1e3a29; color: #86efac; border: 1px solid #22c55e; }
+    .wa-send-btn.disabled { background-color: #2b323b; color: var(--text-muted); pointer-events: none; }
 
     .today-receipts {
       margin-top: 16px;
@@ -513,6 +468,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 8px;
     }
 
@@ -537,12 +493,42 @@
 
     .refresh-receipts-btn:hover { border-color: var(--accent); background: var(--bg-elevated); }
 
+    .receipts-group-details {
+      margin-bottom: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .receipts-group-summary {
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .receipts-group-summary::-webkit-details-marker { display: none; }
+    .receipts-group-summary.today-head { color: #4ade80; border-left: 3px solid #22c55e; }
+    .receipts-group-summary.yesterday-head { color: #fbbf24; border-left: 3px solid #f59e0b; }
+    .receipts-group-summary:hover { background: var(--bg-elevated); }
+
+    .receipts-group-body {
+      padding: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
     .empty-receipts-msg {
       font-size: 12px;
       color: var(--text-muted);
       text-align: center;
       padding: 8px;
-      background: var(--bg-page);
+      background: rgba(21, 25, 30, 0.6);
       border: 1px dashed var(--border-subtle);
       border-radius: 8px;
     }
@@ -553,7 +539,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: var(--bg-page);
+      background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 10px;
       padding: 8px 10px;
@@ -615,7 +601,7 @@
           <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
           <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
           <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
         </svg>
       </button>
     </div>
@@ -633,7 +619,6 @@
     </div>
   </div>
 
-  <!-- Top Mode Toggle -->
   <input type="hidden" id="collectionKind" value="standard">
   <div class="top-toggle-bar" role="group" aria-label="Collection Mode">
     <button type="button" id="kindBtnStandard" class="toggle-pill write-ctrl active" onclick="setCollectionKind('standard')">Payment &amp; Fine</button>
@@ -641,7 +626,6 @@
   </div>
 
   <form id="collectionForm">
-    <!-- Customer Search Box + Dropdown List (auto-selects when 1 match remains) -->
     <div class="form-group">
       <div class="label-with-meta">
         <label for="personLoanSelect">Select Customer</label>
@@ -661,14 +645,12 @@
       </select>
     </div>
 
-    <!-- Collapsible Details: Due date on left, toggle arrow on right -->
     <details class="helper-details" id="loanHelperDetails" ontoggle="updateDetailsArrow()">
       <summary class="helper-summary">
         <span id="topDueDateDisplay" style="color:var(--accent); font-size:13px;">-</span>
         <span class="helper-summary-chevron" id="detailsArrow">&#9656;</span>
       </summary>
       <div class="helper-body">
-        <!-- Row 1: Customer Name | Nickname -->
         <div class="grid-2-col">
           <div class="mini-field">
             <label for="customerName">Customer Name</label>
@@ -680,7 +662,6 @@
           </div>
         </div>
 
-        <!-- Row 2: Loan ID | Loan Date -->
         <div class="grid-2-col">
           <div class="mini-field">
             <label for="loanIdDisplay">Loan ID</label>
@@ -692,7 +673,17 @@
           </div>
         </div>
 
-        <!-- Row 3: Introduced By | Guarantor -->
+        <div class="grid-2-col">
+          <div class="mini-field">
+            <label for="loanAmountDisplay">Loan Amount</label>
+            <input type="text" id="loanAmountDisplay" readonly placeholder="-">
+          </div>
+          <div class="mini-field">
+            <label for="instalmentDisplay">Instalment Amount</label>
+            <input type="text" id="instalmentDisplay" readonly placeholder="-">
+          </div>
+        </div>
+
         <div class="grid-2-col">
           <div class="mini-field">
             <label for="introducedByDisplay">Introduced By</label>
@@ -704,7 +695,6 @@
           </div>
         </div>
 
-        <!-- Row 4: Total Balance | Pending Amt -->
         <div class="grid-2-col">
           <div class="mini-field">
             <label for="totalBalanceDisplay">Total Balance</label>
@@ -718,11 +708,11 @@
       </div>
     </details>
 
-    <!-- Instalment Amount (Hidden in Fine Only mode) -->
     <div class="form-group" id="instalmentSection">
       <label for="instalmentAmount">Instalment Amount</label>
       <div class="input-with-actions">
-        <input type="number" step="100" id="instalmentAmount" placeholder="Auto-filled weekly instalment">
+        <input type="number" step="100" id="instalmentAmount" class="instalment-narrow-input" placeholder="0">
+        <button type="button" class="action-sub-btn write-ctrl" id="quickPendingOrInstBtn" onclick="applyQuickPendingOrInst()" title="Fill pending or default instalment">Pending</button>
         <button type="button" class="action-sub-btn write-ctrl" onclick="resetInstalment()" title="Reset to initial instalment">Reset</button>
         <button type="button" class="action-sub-btn write-ctrl" onclick="clearInstalment()" title="Set instalment to 0">Clear</button>
       </div>
@@ -734,7 +724,6 @@
       </div>
     </div>
 
-    <!-- Fine Collected (Shown when customer has pending fine OR Fine Only mode is active) -->
     <div class="form-group" id="fineCollectionSection" style="display:none;">
       <div class="label-with-meta">
         <label for="fineAmount">Fine Collected (Optional)</label>
@@ -752,7 +741,6 @@
       </div>
     </div>
 
-    <!-- Date Received & Payment Mode -->
     <div class="two-col-row">
       <div class="form-group">
         <label for="collectionDate">Date Received</label>
@@ -765,6 +753,7 @@
           <option value="">-- Select Mode --</option>
           <option value="Cash">Cash</option>
           <option value="UPI">UPI</option>
+          <option value="Bank">Bank</option>
         </select>
       </div>
     </div>
@@ -788,12 +777,33 @@
 
   <div id="todayReceiptsSection" class="today-receipts">
     <div class="today-receipts-header">
-      <span class="today-receipts-title">Today's Saved Receipts (Sheet Synced)</span>
+      <span class="today-receipts-title">Saved Receipts (Sheet Synced)</span>
       <button type="button" id="syncReceiptsBtn" class="refresh-receipts-btn" onclick="manualSyncReceipts()">Sync</button>
     </div>
-    <div id="miniReceiptList" class="mini-receipt-list">
-      <div class="empty-receipts-msg">Loading saved receipts from sheet...</div>
-    </div>
+
+    <details class="receipts-group-details" id="todayReceiptsDetails" open>
+      <summary class="receipts-group-summary today-head">
+        <span id="todayGroupTitle">Today (0)</span>
+        <span>&#9662;</span>
+      </summary>
+      <div class="receipts-group-body">
+        <div id="todayReceiptList" class="mini-receipt-list">
+          <div class="empty-receipts-msg">Loading today's receipts...</div>
+        </div>
+      </div>
+    </details>
+
+    <details class="receipts-group-details" id="yesterdayReceiptsDetails">
+      <summary class="receipts-group-summary yesterday-head">
+        <span id="yesterdayGroupTitle">Yesterday (0)</span>
+        <span>&#9656;</span>
+      </summary>
+      <div class="receipts-group-body">
+        <div id="yesterdayReceiptList" class="mini-receipt-list">
+          <div class="empty-receipts-msg">Loading yesterday's receipts...</div>
+        </div>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -805,6 +815,26 @@
   let peopleIntroByName = {};
   let peopleScoreByCustId = {};
   let peopleScoreByName = {};
+
+  let baseInstalment = 0;
+  let defaultInstalmentAmt = 0;
+  let currentPendingAmt = 0;
+  let currentPendingFine = 0;
+  let selectedLoanId = "";
+  let todayReceipts = [];
+  let yesterdayReceipts = [];
+  let isPartnerReadOnly = false;
+  let isSubmitting = false;
+
+  function getLocalIsoByOffset(offsetDays) {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    const shifted = new Date(now.getTime() - offset + (offsetDays * 86400000));
+    return shifted.toISOString().split('T')[0];
+  }
+
+  function getTodayLocalIso() { return getLocalIsoByOffset(0); }
+  function getYesterdayLocalIso() { return getLocalIsoByOffset(-1); }
 
   function updateCustomerScoreBadge(loan) {
     const badge = document.getElementById("customerScoreBadge");
@@ -841,13 +871,6 @@
     if (det && arr) arr.innerHTML = det.open ? "&#9662;" : "&#9656;";
   }
 
-  let baseInstalment = 0;
-  let currentPendingFine = 0;
-  let selectedLoanId = "";
-  let liveSheetReceipts = [];
-  let isPartnerReadOnly = false;
-  let isSubmitting = false;
-
   function setInputAutoMuted(inputEl, isMuted) {
     if (!inputEl) return;
     inputEl.classList.toggle("auto-filled-muted", Boolean(isMuted));
@@ -870,6 +893,43 @@
     const fineVal = parseFloat(document.getElementById("fineAmount")?.value) || 0;
     const shouldShow = isFineOnly || currentPendingFine > 0 || fineVal > 0;
     sec.style.display = shouldShow ? "block" : "none";
+  }
+
+  function updateQuickPendingOrInstButton() {
+    const btn = document.getElementById("quickPendingOrInstBtn");
+    if (!btn) return;
+    btn.classList.remove("has-pending-highlight");
+
+    if (!selectedLoanId) {
+      btn.textContent = "Pending";
+      btn.disabled = true;
+      return;
+    }
+
+    if (currentPendingAmt > defaultInstalmentAmt && currentPendingAmt > 0) {
+      btn.textContent = `₹${formatCleanNumber(currentPendingAmt)}`;
+      btn.title = `Fill full pending amount (₹${formatCleanNumber(currentPendingAmt)})`;
+      btn.classList.add("has-pending-highlight");
+      btn.disabled = isPartnerReadOnly;
+    } else if (defaultInstalmentAmt > 0) {
+      btn.textContent = `₹${formatCleanNumber(defaultInstalmentAmt)}`;
+      btn.title = `Fill default instalment (₹${formatCleanNumber(defaultInstalmentAmt)})`;
+      btn.disabled = isPartnerReadOnly;
+    } else {
+      btn.textContent = "Pending";
+      btn.disabled = true;
+    }
+  }
+
+  function applyQuickPendingOrInst() {
+    if (isPartnerReadOnly || !selectedLoanId) return;
+    const input = document.getElementById("instalmentAmount");
+    const targetAmt = (currentPendingAmt > defaultInstalmentAmt && currentPendingAmt > 0)
+      ? currentPendingAmt
+      : defaultInstalmentAmt;
+    input.value = targetAmt;
+    clampInstalmentToBalance(input);
+    updateSubmitButtonLabel();
   }
 
   function getAuthSessionObj() {
@@ -900,10 +960,7 @@
   function getAuthCredentials() {
     const session = getAuthSessionObj();
     if (session && (session.username || session.user)) {
-      return {
-        user: session.username || session.user || "",
-        pin: session.pin || ""
-      };
+      return { user: session.username || session.user || "", pin: session.pin || "" };
     }
     return { user: "", pin: "" };
   }
@@ -942,7 +999,6 @@
       if (instSection) instSection.style.display = "none";
       instInput.value = 0;
       instInput.readOnly = true;
-      setInputAutoMuted(instInput, true);
       if (currentPendingFine > 0 && !(parseFloat(fineInput.value) > 0)) {
         fineInput.value = currentPendingFine;
         setInputAutoMuted(fineInput, true);
@@ -955,7 +1011,6 @@
       instInput.readOnly = false;
       if ((parseFloat(instInput.value) || 0) === 0 && baseInstalment > 0) {
         instInput.value = baseInstalment;
-        setInputAutoMuted(instInput, true);
       }
       if (currentPendingFine <= 0 && fineInput && fineInput.classList.contains("auto-filled-muted")) {
         fineInput.value = "";
@@ -968,15 +1023,14 @@
 
   function applyPartnerReadOnlyState() {
     isPartnerReadOnly = isPartnerSession();
-    document.querySelectorAll(".write-ctrl").forEach(btn => {
-      btn.disabled = isPartnerReadOnly;
-    });
+    document.querySelectorAll(".write-ctrl").forEach(btn => { btn.disabled = isPartnerReadOnly; });
     const instInput = document.getElementById("instalmentAmount");
     const fineInput = document.getElementById("fineAmount");
     const colDateInput = document.getElementById("collectionDate");
     if (instInput) instInput.readOnly = isPartnerReadOnly;
     if (fineInput) fineInput.readOnly = isPartnerReadOnly;
     if (colDateInput) colDateInput.readOnly = isPartnerReadOnly;
+    updateQuickPendingOrInstButton();
   }
 
   function renderLoggedInUser() {
@@ -1019,15 +1073,10 @@
     if (!str) return null;
     if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
       const dtIso = new Date(str);
-      if (!isNaN(dtIso.getTime())) {
-        return new Date(dtIso.getFullYear(), dtIso.getMonth(), dtIso.getDate());
-      }
+      if (!isNaN(dtIso.getTime())) return new Date(dtIso.getFullYear(), dtIso.getMonth(), dtIso.getDate());
     }
     const cleaned = str.replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "").trim();
-    const months = {
-      jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-      jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
-    };
+    const months = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
     const mName = cleaned.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
     if (mName) {
       const mIdx = months[mName[2].slice(0, 3).toLowerCase()];
@@ -1046,26 +1095,21 @@
     if (!date) return "";
     const day = String(date.getDate()).padStart(2, '0');
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const month = months[date.getMonth()];
-    const year = date.getFullYear();
     const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return `${daysOfWeek[date.getDay()]}, ${day} ${month} ${year}`;
+    return `${daysOfWeek[date.getDay()]}, ${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
   }
 
   function resolveLoanNextDueDisplay(loan) {
     const directNext = parseDateValue(loan.nextColDate || loan.nextDueDate || loan.nextDue);
     if (directNext) return formatDateDisplay(directNext);
-
     const anchor = parseDateValue(loan.firstColDate || loan.firstDueDate)
       || (() => {
         const ld = parseDateValue(loan.loanDate);
         return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
       })();
     if (!anchor) return "-";
-
     const weeksPaid = Math.max(0, Math.floor(Number(loan.weeksPaid) || 0));
-    const computedNext = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weeksPaid * 7);
-    return formatDateDisplay(computedNext);
+    return formatDateDisplay(new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weeksPaid * 7));
   }
 
   function resolveUpdatedNextDueDisplay(loanMeta, totalCollected, instAmt) {
@@ -1074,17 +1118,13 @@
         const ld = parseDateValue(loanMeta.loanDate);
         return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
       })();
-
     const completedWeeks = instAmt > 0
       ? Math.max(0, Math.floor((totalCollected + 0.01) / instAmt))
       : Math.max(0, Math.floor(Number(loanMeta.weeksPaid) || 0));
-
     const computedNext = anchor
       ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + completedWeeks * 7)
       : null;
-
     const directNext = parseDateValue(loanMeta.nextColDate || loanMeta.nextDueDate || loanMeta.nextDue);
-
     if (computedNext && directNext) {
       return formatDateDisplay(computedNext.getTime() >= directNext.getTime() ? computedNext : directNext);
     }
@@ -1101,29 +1141,42 @@
     return Math.max(0, parseFloat(loan.pendingAmt) || 0);
   }
 
-  function isLoanDueOrOverdue(loan) {
-    const dueDate = parseDateValue(loan.nextColDate || loan.nextDueDate || loan.nextDue);
-    if (!dueDate) return true;
-    const now = new Date();
-    const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return dueDate.getTime() <= todayD.getTime();
+  function resolveLoanDefaultInstalment(loan) {
+    const inst = parseFloat(loan.instalmentAmt) || 0;
+    if (inst > 0) return inst;
+    const loanAmt = parseFloat(loan.loanAmt || loan.loanAmount || 0) || 0;
+    return loanAmt > 0 ? Math.round((loanAmt / 10) * 100) / 100 : 0;
   }
 
   function resolveLoanPendingAmt(loan) {
     if (String(loan.status || "").trim().toUpperCase() === "CLOSED") return 0;
     const totalBal = resolveLoanTotalBalance(loan);
     if (totalBal <= 0) return 0;
-    const rawPending = parseFloat(loan.pendingAmt);
-    const hasExplicitOverdueFlag = Boolean(loan.isOverdue || loan.dueNow || (parseFloat(loan.overdueAmt) > 0));
-    if (!isLoanDueOrOverdue(loan) && !hasExplicitOverdueFlag) return 0;
-    if (rawPending > 0) return Math.min(rawPending, totalBal);
-    return 0;
-  }
 
-  function getTodayLocalIso() {
-    const now = new Date();
-    const offset = now.getTimezoneOffset() * 60000;
-    return new Date(now - offset).toISOString().split('T')[0];
+    const loanAmt = parseFloat(loan.loanAmt || loan.loanAmount || 0) || 0;
+    const received = parseFloat(loan.totalCollected ?? loan.totalReceived ?? 0) || 0;
+    const instAmt = resolveLoanDefaultInstalment(loan);
+
+    const anchor = parseDateValue(loan.firstColDate || loan.firstDueDate)
+      || (() => {
+        const ld = parseDateValue(loan.loanDate);
+        return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
+      })();
+
+    if (anchor && instAmt > 0) {
+      const now = new Date();
+      const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); // matches TODAY()+1
+      let elapsedCycles = 0;
+      for (let w = 0; w < 10; w++) {
+        const dueW = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + w * 7);
+        if (dueW.getTime() <= cutoff.getTime()) elapsedCycles++;
+      }
+      if (elapsedCycles <= 0) return 0;
+      const expectedByNow = Math.min(loanAmt || elapsedCycles * instAmt, elapsedCycles * instAmt);
+      return Math.max(0, Math.min(totalBal, Math.round((expectedByNow - received) * 100) / 100));
+    }
+
+    return 0;
   }
 
   document.getElementById('collectionDate').value = getTodayLocalIso();
@@ -1155,7 +1208,6 @@
     const input = document.getElementById('instalmentAmount');
     input.value = (parseFloat(input.value) || 0) + val;
     clampInstalmentToBalance(input);
-    setInputAutoMuted(input, false);
     updateSubmitButtonLabel();
   }
 
@@ -1164,7 +1216,6 @@
     const input = document.getElementById('instalmentAmount');
     input.value = baseInstalment;
     clampInstalmentToBalance(input);
-    setInputAutoMuted(input, baseInstalment > 0);
     updateSubmitButtonLabel();
   }
 
@@ -1172,7 +1223,6 @@
     if (isPartnerReadOnly) return;
     const input = document.getElementById('instalmentAmount');
     input.value = 0;
-    setInputAutoMuted(input, false);
     updateSubmitButtonLabel();
   }
 
@@ -1234,15 +1284,19 @@
       document.getElementById('customerNickname').value = "";
       document.getElementById('loanIdDisplay').value = "";
       document.getElementById('loanDateDisplay').value = "";
+      document.getElementById('loanAmountDisplay').value = "";
+      document.getElementById('instalmentDisplay').value = "";
       document.getElementById('introducedByDisplay').value = "";
       document.getElementById('guarantorName').value = "";
       document.getElementById('totalBalanceDisplay').value = "";
       document.getElementById('pendingAmtDisplay').value = "";
       instInput.value = "";
       fineInput.value = "";
-      setInputAutoMuted(instInput, false);
       setInputAutoMuted(fineInput, false);
       baseInstalment = 0;
+      defaultInstalmentAmt = 0;
+      currentPendingAmt = 0;
+      updateQuickPendingOrInstButton();
       updateCustomerScoreBadge(null);
       updatePendingFineUI(0);
       updateSubmitButtonLabel();
@@ -1250,12 +1304,17 @@
     }
 
     selectedLoanId = loan.loanId;
-    const nextDueFormatted = resolveLoanNextDueDisplay(loan);
-    document.getElementById('topDueDateDisplay').textContent = nextDueFormatted;
+    document.getElementById('topDueDateDisplay').textContent = resolveLoanNextDueDisplay(loan);
     document.getElementById('customerName').value = loan.borrowerName || "";
     document.getElementById('customerNickname').value = loan.nickName || "";
     document.getElementById('loanIdDisplay').value = loan.loanId || "";
     document.getElementById('loanDateDisplay').value = formatDateDisplay(loan.loanDate) || "-";
+
+    const loanAmt = parseFloat(loan.loanAmt || loan.loanAmount || 0) || 0;
+    defaultInstalmentAmt = resolveLoanDefaultInstalment(loan);
+    document.getElementById('loanAmountDisplay').value = loanAmt > 0 ? `₹${formatCleanNumber(loanAmt)}` : "-";
+    document.getElementById('instalmentDisplay').value = defaultInstalmentAmt > 0 ? `₹${formatCleanNumber(defaultInstalmentAmt)}` : "-";
+
     const cidKey = String(loan.custId || "").trim().toLowerCase();
     const bNameKey = String(loan.borrowerName || "").trim().toLowerCase();
     const resolvedIntro = loan.introducedBy || loan.defaultGuarantor || (cidKey && peopleIntroByCustId[cidKey]) || (bNameKey && peopleIntroByName[bNameKey]) || "-";
@@ -1264,15 +1323,17 @@
 
     const totalBal = resolveLoanTotalBalance(loan);
     const pendingAmt = resolveLoanPendingAmt(loan);
+    currentPendingAmt = pendingAmt;
+
     document.getElementById('totalBalanceDisplay').value = `₹${formatCleanNumber(totalBal)}`;
     document.getElementById('pendingAmtDisplay').value = pendingAmt > 0 ? `₹${formatCleanNumber(pendingAmt)}` : "-";
     instInput.max = totalBal > 0 ? String(totalBal) : "0";
 
-    baseInstalment = pendingAmt;
+    baseInstalment = pendingAmt > 0 ? Math.min(defaultInstalmentAmt || pendingAmt, pendingAmt, totalBal) : 0;
     const isFineOnly = document.getElementById('collectionKind').value === 'fine_only';
     instInput.value = isFineOnly ? 0 : baseInstalment;
-    setInputAutoMuted(instInput, !isFineOnly && baseInstalment > 0);
 
+    updateQuickPendingOrInstButton();
     updateCustomerScoreBadge(loan);
     updatePendingFineUI(loan.pendingFine || 0);
     const autoFine = (isFineOnly && (Number(loan.pendingFine) || 0) > 0) ? loan.pendingFine : "";
@@ -1291,9 +1352,7 @@
 
   function getFilteredLoansWithIndex(query) {
     const q = String(query || "").trim().toLowerCase();
-    if (!q) {
-      return loansData.map((loan, idx) => ({ item: loan, origIdx: idx }));
-    }
+    if (!q) return loansData.map((loan, idx) => ({ item: loan, origIdx: idx }));
 
     const startsWith = [];
     const contains = [];
@@ -1303,7 +1362,6 @@
       const nick = String(loan.nickName || "").toLowerCase();
       const lid = String(loan.loanId || "").toLowerCase();
       const cid = String(loan.custId || "").toLowerCase();
-
       if (name.startsWith(q) || nick.startsWith(q) || lid.startsWith(q) || cid.startsWith(q)) {
         startsWith.push({ item: loan, origIdx: idx });
       } else if (name.includes(q) || nick.includes(q) || lid.includes(q) || cid.includes(q)) {
@@ -1315,37 +1373,31 @@
   }
 
   function populateLoanDropdown(loans, searchQuery) {
-    loansData = (loans || []).slice().sort((a, b) =>
-      (a.borrowerName || "").localeCompare(b.borrowerName || "")
-    );
+    loansData = (loans || []).slice().sort((a, b) => (a.borrowerName || "").localeCompare(b.borrowerName || ""));
     const selectEl = document.getElementById('personLoanSelect');
     const q = searchQuery !== undefined ? searchQuery : (document.getElementById('personSearchInput').value || "");
-
     const filtered = getFilteredLoansWithIndex(q);
+
     selectEl.innerHTML = `<option value="">${!q.trim() ? "Select Customer" : (filtered.length ? `Select Customer (${filtered.length} Matched)` : "No matching customer (0)")}</option>`;
 
     filtered.forEach(({ item: loan, origIdx }) => {
       const opt = document.createElement('option');
       opt.value = origIdx;
       opt.textContent = buildOptionLabel(loan);
-      if (selectedLoanId && loan.loanId === selectedLoanId) {
-        opt.selected = true;
-      }
+      if (selectedLoanId && loan.loanId === selectedLoanId) opt.selected = true;
       selectEl.appendChild(opt);
     });
 
-    // Auto-select customer when only 1 match exists (whether typing or in list)
     if (filtered.length === 1) {
       const onlyMatch = filtered[0];
       selectEl.value = String(onlyMatch.origIdx);
-      if (selectedLoanId !== onlyMatch.item.loanId) {
-        applySelectedLoan(onlyMatch.item);
-      }
+      if (selectedLoanId !== onlyMatch.item.loanId) applySelectedLoan(onlyMatch.item);
     } else if (!q.trim() && !selectedLoanId) {
       selectEl.value = "";
     } else if (selectedLoanId) {
-      const stillInFiltered = filtered.some(f => f.item.loanId === selectedLoanId);
-      const refreshed = stillInFiltered ? loansData.find(l => l.loanId === selectedLoanId) : null;
+      const refreshed = filtered.some(f => f.item.loanId === selectedLoanId)
+        ? loansData.find(l => l.loanId === selectedLoanId)
+        : null;
       if (refreshed) {
         selectEl.value = filtered.find(f => f.item.loanId === selectedLoanId).origIdx;
         applySelectedLoan(refreshed);
@@ -1373,7 +1425,6 @@
     if (helperDetails) helperDetails.open = false;
     applySelectedLoan(null);
     populateLoanDropdown(loansData, "");
-
     document.getElementById('collectionDate').value = getTodayLocalIso();
     document.getElementById('status').innerText = "";
     applyPartnerReadOnlyState();
@@ -1389,8 +1440,7 @@
 
   function formatWeeksCount(weeksVal) {
     const w = Math.max(0, Number(weeksVal) || 0);
-    const wStr = formatCleanNumber(w);
-    return `${wStr} ${w === 1 ? "week" : "weeks"}`;
+    return `${formatCleanNumber(w)} ${w === 1 ? "week" : "weeks"}`;
   }
 
   function computeUnifiedLoanBreakdown(params) {
@@ -1398,7 +1448,6 @@
     const totalCollected = parseFloat(params.totalCollected) || 0;
     const instAmt = parseFloat(params.instalmentAmt) || (loanAmt > 0 ? loanAmt / 10 : 0);
     const pendingFine = Math.max(0, parseFloat(params.pendingFine) || 0);
-
     const totalRemaining = Math.max(0, Math.round((loanAmt - totalCollected) * 100) / 100);
     const completedInst = instAmt > 0 ? Math.round((totalCollected / instAmt) * 100) / 100 : 0;
     const remainingInst = Math.max(0, Math.round((10 - completedInst) * 100) / 100);
@@ -1409,86 +1458,25 @@
         const ld = parseDateValue(params.loanDate);
         return ld ? new Date(ld.getFullYear(), ld.getMonth(), ld.getDate() + 7) : null;
       })();
-
-    const expectedCloseDate = firstDue
-      ? new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 9 * 7)
-      : null;
-
+    const expectedCloseDate = firstDue ? new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + 9 * 7) : null;
     const now = new Date();
     const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const MS_PER_DAY = 86400000;
 
-    let currentWeekNumber = 1;
     let weeksToClose = remainingInst;
-    let isClosingDatePassed = false;
-
-    if (firstDue) {
-      const diffFromFirstWeeks = Math.floor((todayD.getTime() - firstDue.getTime()) / (7 * MS_PER_DAY)) + 1;
-      currentWeekNumber = Math.max(1, diffFromFirstWeeks);
-    }
-
     if (expectedCloseDate) {
       const diffDaysToClose = Math.round((expectedCloseDate.getTime() - todayD.getTime()) / MS_PER_DAY);
-      isClosingDatePassed = diffDaysToClose < 0;
       weeksToClose = diffDaysToClose > 0 ? Math.ceil(diffDaysToClose / 7) : 0;
     }
-
-    const showClosingDate = currentWeekNumber >= 7 || isClosingDatePassed;
-
-    const remainderInCycle = instAmt > 0 ? Math.round((totalCollected % instAmt) * 100) / 100 : 0;
-    const currentInstShortfall = (!isClosed && remainderInCycle > 0.01)
-      ? Math.round((instAmt - remainderInCycle) * 100) / 100
-      : 0;
-
-    let overdueShortfallAmt = 0;
-    let overdueInstCount = 0;
-
-    if (!isClosed && firstDue && instAmt > 0) {
-      let elapsedCycles = 0;
-      for (let w = 0; w < 10; w++) {
-        const dueW = new Date(firstDue.getFullYear(), firstDue.getMonth(), firstDue.getDate() + w * 7);
-        if (dueW.getTime() <= todayD.getTime()) elapsedCycles++;
-      }
-      const expectedDueByNow = Math.min(loanAmt || elapsedCycles * instAmt, elapsedCycles * instAmt);
-      overdueShortfallAmt = Math.max(0, Math.round((expectedDueByNow - totalCollected) * 100) / 100);
-      overdueInstCount = Math.round((overdueShortfallAmt / instAmt) * 100) / 100;
-    }
-
-    const statusLines = [];
-    if (!isClosed) {
-      if (overdueShortfallAmt > currentInstShortfall && overdueInstCount >= 1) {
-        const instCntTxt = overdueInstCount % 1 === 0 ? String(overdueInstCount) : overdueInstCount.toFixed(2);
-        statusLines.push(`• ഇപ്പോൾ pending: *${instCntTxt} ഗഡു* (*₹${formatCleanNumber(overdueShortfallAmt)}*)`);
-      } else if (currentInstShortfall > 0) {
-        statusLines.push(`• ഈ ഗഡുവിൽ ബാക്കി: *₹${formatCleanNumber(currentInstShortfall)}*`);
-      }
-    }
-    if (pendingFine > 0) {
-      statusLines.push(`• Pending fine: *₹${formatCleanNumber(pendingFine)}*`);
-    }
-
-    const instDisplay = completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2);
-    const remPaymentsDisplay = formatCleanNumber(remainingInst);
-    const paymentWord = remainingInst === 1 ? "payment" : "payments";
-    const remainingWeeksStr = formatWeeksCount(weeksToClose);
-    const expectedCloseDisplay = expectedCloseDate ? formatDateDisplay(expectedCloseDate) : "";
 
     return {
       isClosed,
       totalRemaining,
-      currentInstShortfall,
-      overdueShortfallAmt,
-      overdueInstCount,
       pendingFine,
-      instDisplay,
-      remPaymentsDisplay,
-      paymentWord,
-      remainingWeeksStr,
-      currentWeekNumber,
-      showClosingDate,
-      isClosingDatePassed,
-      expectedCloseDisplay,
-      statusLines
+      instDisplay: completedInst % 1 === 0 ? String(completedInst) : completedInst.toFixed(2),
+      remPaymentsDisplay: formatCleanNumber(remainingInst),
+      paymentWord: remainingInst === 1 ? "payment" : "payments",
+      remainingWeeksStr: formatWeeksCount(weeksToClose)
     };
   }
 
@@ -1497,7 +1485,6 @@
     const paidNow = parseFloat(item.paidNow) || 0;
     const finePaid = parseFloat(item.finePaid) || 0;
     const mode = item.mode || "";
-
     const loanMeta = loansData.find(l => l.loanId === item.loanId) || {};
     const bd = computeUnifiedLoanBreakdown({
       loanAmt: item.loanAmt || loanMeta.loanAmt,
@@ -1511,27 +1498,16 @@
     const paidStr = formatCleanNumber(paidNow);
     const remStr = formatCleanNumber(bd.totalRemaining);
     const finePaidStr = formatCleanNumber(finePaid);
-    const pendingFineStr = formatCleanNumber(bd.pendingFine);
-
     const effectiveInstAmt = parseFloat(item.instalmentAmt || loanMeta.instalmentAmt)
       || (parseFloat(item.loanAmt || loanMeta.loanAmt) > 0 ? parseFloat(item.loanAmt || loanMeta.loanAmt) / 10 : 0);
     const nextDueDisplay = resolveUpdatedNextDueDisplay(loanMeta, parseFloat(item.totalCollected) || 0, effectiveInstAmt);
     const nextDueLine = (nextDueDisplay && nextDueDisplay !== "-") ? `Next due date: *${nextDueDisplay}*` : "";
 
-    const isFineOnlyReceipt = paidNow <= 0 && finePaid > 0;
     let message = "";
-    if (isFineOnlyReceipt) {
-      message = [
-        `Dear ${name},`,
-        `Fine received: *₹${finePaidStr}* via *${mode}*`,
-        nextDueLine
-      ].filter(Boolean).join("\n");
+    if (paidNow <= 0 && finePaid > 0) {
+      message = [`Dear ${name},`, `Fine received: *₹${finePaidStr}* via *${mode}*`, nextDueLine].filter(Boolean).join("\n");
     } else if (bd.isClosed) {
-      message =
-        `Dear ${name},\n` +
-        `Payment received: *₹${paidStr}* via *${mode}*\n` +
-        `*Loan Closed*\n` +
-        `Thank you for choosing Starway!`;
+      message = `Dear ${name},\nPayment received: *₹${paidStr}* via *${mode}*\n*Loan Closed*\nThank you for choosing Starway!`;
     } else {
       message = [
         `Dear ${name},`,
@@ -1542,53 +1518,53 @@
       ].filter(Boolean).join("\n");
     }
 
-    return {
-      message,
-      isClosed: bd.isClosed,
-      paidStr,
-      finePaidStr,
-      pendingFineStr,
-      instDisplay: bd.instDisplay,
-      remPaymentsDisplay: bd.remPaymentsDisplay,
-      paymentWord: bd.paymentWord,
-      remainingWeeksStr: bd.remainingWeeksStr
-    };
+    return { message, isClosed: bd.isClosed, paidStr, finePaidStr, remainingWeeksStr: bd.remainingWeeksStr };
   }
 
-  function getSentReceiptIds() {
-    const key = "npe_sent_ids_" + getTodayLocalIso();
+  function getSentReceiptIds(dateIso) {
+    const key = "npe_sent_ids_" + dateIso;
     try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
   }
 
-  function getDismissedReceiptIds() {
-    const key = "npe_dismissed_ids_" + getTodayLocalIso();
+  function getDismissedReceiptIds(dateIso) {
+    const key = "npe_dismissed_ids_" + dateIso;
     try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
   }
 
-  function markReceiptSent(receiptId) {
-    const key = "npe_sent_ids_" + getTodayLocalIso();
-    const sentSet = getSentReceiptIds();
+  function markReceiptSent(receiptId, dateIso) {
+    const targetIso = dateIso || getTodayLocalIso();
+    const key = "npe_sent_ids_" + targetIso;
+    const sentSet = getSentReceiptIds(targetIso);
     sentSet.add(receiptId);
     localStorage.setItem(key, JSON.stringify(Array.from(sentSet)));
-    renderTodayReceipts();
+    renderReceiptsGroups();
   }
 
-  function dismissReceiptItem(receiptId) {
-    const key = "npe_dismissed_ids_" + getTodayLocalIso();
-    const dismissedSet = getDismissedReceiptIds();
+  function dismissReceiptItem(receiptId, dateIso) {
+    const targetIso = dateIso || getTodayLocalIso();
+    const key = "npe_dismissed_ids_" + targetIso;
+    const dismissedSet = getDismissedReceiptIds(targetIso);
     dismissedSet.add(receiptId);
     localStorage.setItem(key, JSON.stringify(Array.from(dismissedSet)));
-    renderTodayReceipts();
+    renderReceiptsGroups();
   }
 
-  function renderTodayReceipts(statusMsg) {
-    const container = document.getElementById('miniReceiptList');
-    const sentSet = getSentReceiptIds();
-    const dismissedSet = getDismissedReceiptIds();
-    const visibleItems = liveSheetReceipts.filter(item => !dismissedSet.has(item.id));
+  function renderSingleReceiptGroup(containerId, titleId, baseLabel, items, dateIso, emptyMsg) {
+    const container = document.getElementById(containerId);
+    const titleEl = document.getElementById(titleId);
+    const sentSet = getSentReceiptIds(dateIso);
+    const dismissedSet = getDismissedReceiptIds(dateIso);
+    const visibleItems = (items || []).filter(item => !dismissedSet.has(item.id));
+
+    if (titleEl) {
+      const sumAmt = visibleItems.reduce((acc, it) => acc + (parseFloat(it.paidNow) || 0), 0);
+      titleEl.textContent = visibleItems.length
+        ? `${baseLabel} (${visibleItems.length}) • ₹${formatCleanNumber(sumAmt)}`
+        : `${baseLabel} (0)`;
+    }
 
     if (!visibleItems.length) {
-      container.innerHTML = `<div class="empty-receipts-msg">${statusMsg || "No saved receipts in Google Sheet for today yet."}</div>`;
+      container.innerHTML = `<div class="empty-receipts-msg">${emptyMsg}</div>`;
       return;
     }
 
@@ -1608,14 +1584,35 @@
           </div>
           <div class="mini-receipt-actions">
             ${hasPhone
-              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
+              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}', '${dateIso}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
               : `<span class="mini-receipt-meta">No Phone</span>`
             }
-            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${item.id}')">&times;</button>
+            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${item.id}', '${dateIso}')">&times;</button>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  function renderReceiptsGroups(statusMsg) {
+    const todayIso = getTodayLocalIso();
+    const yesterdayIso = getYesterdayLocalIso();
+    renderSingleReceiptGroup(
+      "todayReceiptList",
+      "todayGroupTitle",
+      "Today",
+      todayReceipts,
+      todayIso,
+      statusMsg || "No saved receipts in Google Sheet for today yet."
+    );
+    renderSingleReceiptGroup(
+      "yesterdayReceiptList",
+      "yesterdayGroupTitle",
+      "Yesterday",
+      yesterdayReceipts,
+      yesterdayIso,
+      statusMsg || "No saved receipts in Google Sheet for yesterday."
+    );
   }
 
   function showInstantReceiptCard(receiptObj) {
@@ -1636,7 +1633,7 @@
       btn.onclick = function() {
         btn.classList.add('sent');
         btn.textContent = `Sent to ${receiptObj.name} ✓`;
-        if (receiptObj.id) markReceiptSent(receiptObj.id);
+        if (receiptObj.id) markReceiptSent(receiptObj.id, getTodayLocalIso());
       };
     } else {
       btn.href = "#";
@@ -1644,31 +1641,39 @@
       btn.textContent = "No Mobile Number Found";
       btn.onclick = null;
     }
-
     card.classList.add('visible');
   }
 
-  function syncTodayReceiptsFromSheet(highlightTxnId, highlightLoanId) {
-    const todayStr = getTodayLocalIso();
-    return fetch(buildApiUrl(`?action=today_receipts&date=${encodeURIComponent(todayStr)}`))
+  function fetchReceiptsForDate(dateIso) {
+    return fetch(buildApiUrl(`?action=today_receipts&date=${encodeURIComponent(dateIso)}`))
       .then(res => res.json())
-      .then(data => {
-        if (data && data.ok && Array.isArray(data.items)) {
-          liveSheetReceipts = data.items;
-          renderTodayReceipts();
-          const matched = (highlightTxnId && liveSheetReceipts.find(r => r.txnId === highlightTxnId))
-            || (highlightLoanId && liveSheetReceipts.find(r => r.loanId === highlightLoanId));
-          if (matched) showInstantReceiptCard(matched);
-          return true;
-        }
-        renderTodayReceipts("Deploy new Apps Script version to enable live sheet sync.");
+      .then(data => (data && data.ok && Array.isArray(data.items)) ? data.items : null)
+      .catch(() => null);
+  }
+
+  function syncTodayReceiptsFromSheet(highlightTxnId, highlightLoanId) {
+    const todayIso = getTodayLocalIso();
+    const yesterdayIso = getYesterdayLocalIso();
+
+    return Promise.all([
+      fetchReceiptsForDate(todayIso),
+      fetchReceiptsForDate(yesterdayIso)
+    ]).then(([todayItems, yesterdayItems]) => {
+      if (todayItems !== null) todayReceipts = todayItems;
+      if (yesterdayItems !== null) yesterdayReceipts = yesterdayItems;
+
+      if (todayItems === null && yesterdayItems === null) {
+        renderReceiptsGroups("Could not reach sheet — tap Sync to retry.");
         return false;
-      })
-      .catch(err => {
-        console.warn("Could not sync today's receipts from sheet:", err);
-        renderTodayReceipts("Could not reach sheet — tap Sync to retry.");
-        return false;
-      });
+      }
+
+      renderReceiptsGroups();
+
+      const matched = (highlightTxnId && todayReceipts.find(r => r.txnId === highlightTxnId))
+        || (highlightLoanId && todayReceipts.find(r => r.loanId === highlightLoanId));
+      if (matched) showInstantReceiptCard(matched);
+      return true;
+    });
   }
 
   function manualSyncReceipts() {
@@ -1690,7 +1695,6 @@
     const fineInput = document.getElementById('fineAmount');
     instInput.addEventListener('input', () => {
       clampInstalmentToBalance(instInput);
-      setInputAutoMuted(instInput, false);
       updateSubmitButtonLabel();
     });
     fineInput.addEventListener('input', () => {
@@ -1711,20 +1715,13 @@
 
     selectEl.addEventListener('change', function () {
       const idx = this.value;
-      if (idx !== "" && loansData[idx]) {
-        applySelectedLoan(loansData[idx]);
-      } else {
-        applySelectedLoan(null);
-      }
+      if (idx !== "" && loansData[idx]) applySelectedLoan(loansData[idx]);
+      else applySelectedLoan(null);
     });
 
     const cachedLoans = localStorage.getItem('npe_cached_loans');
     if (cachedLoans) {
-      try {
-        populateLoanDropdown(JSON.parse(cachedLoans), "");
-      } catch (e) {
-        console.warn("Cache parse error", e);
-      }
+      try { populateLoanDropdown(JSON.parse(cachedLoans), ""); } catch (e) { console.warn("Cache parse error", e); }
     }
 
     function hydratePeopleIntroMap(peopleArr) {
@@ -1783,9 +1780,7 @@
       })
       .catch(err => {
         console.error(err);
-        if (!cachedLoans) {
-          selectEl.innerHTML = '<option value="">Connection error</option>';
-        }
+        if (!cachedLoans) selectEl.innerHTML = '<option value="">Connection error</option>';
       });
 
     syncTodayReceiptsFromSheet();
@@ -1822,7 +1817,7 @@
 
     if (!chosenMode) {
       status.className = "error";
-      status.innerText = "Please select Cash or UPI before submitting.";
+      status.innerText = "Please select Cash, UPI, or Bank before submitting.";
       return;
     }
 
@@ -1859,7 +1854,7 @@
     status.innerText = `Verifying transaction ${txnId} with Google Sheet...`;
 
     const payload = {
-      txnId: txnId,
+      txnId,
       cltnDate: colDateVal,
       amtRcvd: rawInstalmentVal,
       finePaid: rawFineVal,
@@ -1893,14 +1888,16 @@
         ? Number(serverResp.remainingFine) || 0
         : Math.max(0, Math.round((prevPendingFine - rawFineVal) * 100) / 100);
 
-      const instAmtForCalc = parseFloat(selectedLoan.instalmentAmt)
-        || (parseFloat(selectedLoan.loanAmt) > 0 ? parseFloat(selectedLoan.loanAmt) / 10 : 0);
+      const instAmtForCalc = resolveLoanDefaultInstalment(selectedLoan);
       const newWeeksPaid = instAmtForCalc > 0
         ? Math.floor((updatedTotal + 0.01) / instAmtForCalc)
         : (Number(selectedLoan.weeksPaid) || 0);
+
       loansData[loanIdx].totalCollected = updatedTotal;
+      loansData[loanIdx].outstanding = Math.max(0, (parseFloat(selectedLoan.loanAmt) || 0) - updatedTotal);
       loansData[loanIdx].pendingFine = updatedPendingFine;
       loansData[loanIdx].weeksPaid = newWeeksPaid;
+
       const anchorDue = parseDateValue(selectedLoan.firstColDate || selectedLoan.firstDueDate)
         || (() => {
           const ld = parseDateValue(selectedLoan.loanDate);
@@ -1913,6 +1910,7 @@
         const d = String(nextDt.getDate()).padStart(2, '0');
         loansData[loanIdx].nextColDate = `${y}-${m}-${d}`;
       }
+
       localStorage.setItem('npe_cached_loans', JSON.stringify(loansData));
       populateLoanDropdown(loansData);
 

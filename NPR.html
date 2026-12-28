@@ -136,16 +136,16 @@
 
     .careof-wrap {
       display: flex;
-      gap: 8px;
-      align-items: center;
+      gap: 10px;
+      align-items: flex-start;
     }
 
-    .careof-prefix {
-      width: 92px;
+    .careof-col-prefix {
+      width: 96px;
       flex-shrink: 0;
     }
 
-    .careof-wrap input {
+    .careof-col-name {
       flex: 1;
       min-width: 0;
     }
@@ -241,7 +241,7 @@
           <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
           <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
           <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+          <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
         </svg>
       </button>
     </div>
@@ -314,15 +314,20 @@
     <div class="section-title">Address Details</div>
 
     <div class="form-group">
-      <label for="careOf">Care Of (C/O, W/O, S/O, D/O) · Guardian / Parent</label>
       <div class="careof-wrap">
-        <select id="careOfPrefix" class="careof-prefix" aria-label="Care Of Prefix">
-          <option value="C/O" selected>C/O</option>
-          <option value="W/O">W/O</option>
-          <option value="S/O">S/O</option>
-          <option value="D/O">D/O</option>
-        </select>
-        <input type="text" id="careOf" placeholder="Guardian / Parent name (e.g., Madhu)">
+        <div class="careof-col-prefix">
+          <label for="careOfPrefix">Care of</label>
+          <select id="careOfPrefix" aria-label="Care of">
+            <option value="C/O" selected>C/O</option>
+            <option value="W/O">W/O</option>
+            <option value="S/O">S/O</option>
+            <option value="D/O">D/O</option>
+          </select>
+        </div>
+        <div class="careof-col-name">
+          <label for="careOf">Guardian / Parent</label>
+          <input type="text" id="careOf" placeholder="Guardian / Parent name (e.g., Madhu)">
+        </div>
       </div>
     </div>
 
@@ -572,12 +577,10 @@
     const trimmed = String(rawVal || "").replace(/\s+/g, " ").trim();
     if (!trimmed) return "";
 
-    // Keep already all-uppercase names as-is
     if (trimmed === trimmed.toUpperCase() && /[A-Z\p{L}]/u.test(trimmed)) {
       return trimmed;
     }
 
-    // Only apply when lowercase — no realtime correction
     if (trimmed !== trimmed.toLowerCase()) {
       return trimmed;
     }
@@ -597,12 +600,10 @@
     const trimmed = String(rawVal || "").replace(/\s+/g, " ").trim();
     if (!trimmed) return "";
 
-    // Keep already all-uppercase addresses as-is
     if (trimmed === trimmed.toUpperCase() && /[A-Z\p{L}]/u.test(trimmed)) {
       return trimmed;
     }
 
-    // Only apply when lowercase — no realtime correction
     if (trimmed !== trimmed.toLowerCase()) {
       return trimmed;
     }
