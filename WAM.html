@@ -15,7 +15,7 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
      + Loan closing date (Week 7+)
    - Overdue: "നിങ്ങളുടെ ലോൺ അടവ് (<part>) തീയതി (*<dueDate>*) കഴിഞ്ഞിട്ടും തുക ലഭിച്ചിട്ടില്ല (*<days> ദിവസം കുടിശ്ശികയാണ്*).", "🔴 Pending balance:", "🔴 Pending fine:", "ആകെ അടയ്ക്കേണ്ടത്:", Loan closing date (Week 7+)
    - Fine Alert: "⚠️ ദയവായി *ഇന്ന്*... അല്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടക്കണം."
-   - Overdue Past Closing Date: "നിങ്ങളുടെ ലോൺ കാലാവധി (*...*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.", "🔴 Pending balance:", "🔴 Pending fine:", "ആകെ അടയ്ക്കേണ്ടത്:"
+   - Overdue Past Closing Date: "🔴 നിങ്ങളുടെ ലോൺ കാലാവധി (*...*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.", "*•* Pending balance: *<bal> + fine <priorFine>*", "*•* Post-closing fine: *<closureFine>*", "ആകെ അടയ്ക്കേണ്ടത്: *<total>*", "ദയവായി ഉടൻ തന്നെ മുഴുവൻ തുകയും അടയ്ക്കുക." (or Fine Alert closing line when isPastClosingFineAlert is active)
    - Due Penalty: "Loan ID: <loanId>", "Pending due now:", "Pending fine:", "Total"
    - All messages include unbolded "Loan ID: <loanId>" on line 2.
 2. Formatting rules:
@@ -788,18 +788,25 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
   function isFineTomorrowItem(item) {
     if (!item || item.category === "ACTIVE") return false;
     if (penaltyConfig.day4WarningEnabled === false) return false;
-    if (item.isDay4Warning) return true;
 
-    const triggerDay = Math.max(1, Number(penaltyConfig.penaltyGraceDays) || 5);
-    const warningDay = Math.max(1, triggerDay - 1);
-    if (getEffectiveDaysOverdue(item) === warningDay) return true;
+    const todayD = getTodayIstDate();
+    const tomorrowD = new Date(todayD.getTime() + MS_PER_DAY);
+    const startCutoff = penaltyConfig.penaltyStartDate ? parseWamDate(penaltyConfig.penaltyStartDate) : null;
+    if (startCutoff && tomorrowD.getTime() < startCutoff.getTime()) return false;
 
-    // Also include past-closing loans whose next weekly post-10W 10% fine triggers tomorrow
+    const triggerDay = Math.max(0, Number(penaltyConfig.penaltyGraceDays) || 5);
+    if (triggerDay > 1) {
+      const warningDay = triggerDay - 1;
+      if (item.isDay4Warning || getEffectiveDaysOverdue(item) === warningDay) {
+        return true;
+      }
+    }
+
+    // Also include past-closing loans whose next weekly post-10W fine triggers tomorrow
     if (isPastClosingDateItem(item)) {
       const lid = String(item.loanId || "").trim().toUpperCase();
       const cd = getLoanClosingDetails(item, activeLoansById[lid] || {});
       if (cd.closingDate) {
-        const tomorrowD = new Date(getTodayIstDate().getTime() + MS_PER_DAY);
         const daysAfterCloseTomorrow = Math.round((tomorrowD.getTime() - cd.closingDate.getTime()) / MS_PER_DAY);
         if (daysAfterCloseTomorrow >= 7 && daysAfterCloseTomorrow % 7 === 0) {
           return true;
@@ -1002,16 +1009,27 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       const balanceAmt = bd.totalRemaining > 0
         ? bd.totalRemaining
         : (parseFloat(meta.pendingAmt || item.baseDueAmt) || 0);
+      const hasExplicitPostClosing = item.postClosingFine !== undefined && item.postClosingFine !== null && Number(item.postClosingFine) > 0;
+      const hasExplicitPrior = item.priorFine !== undefined && item.priorFine !== null;
+      const ratePct = (Number(penaltyConfig.penaltyRatePercent) || 10) / 100;
+      const closureFine = hasExplicitPostClosing
+        ? Math.max(0, parseFloat(item.postClosingFine) || 0)
+        : (pendingFine > 0 ? Math.min(pendingFine, Math.round((balanceAmt + pendingFine) * ratePct)) : 0);
+      const priorFine = (hasExplicitPostClosing || hasExplicitPrior)
+        ? Math.max(0, Math.min(pendingFine, parseFloat(item.priorFine) || 0))
+        : Math.max(0, pendingFine - closureFine);
       const totalPastClose = balanceAmt + pendingFine;
-      const overdueSuffix = effOverdue > 0 ? ` (*${effOverdue} ദിവസം കുടിശ്ശികയാണ്*)` : "";
+      const firstLineVal = priorFine > 0
+        ? `${formatAmountInt(balanceAmt)} + fine ${formatAmountInt(priorFine)}`
+        : formatAmountInt(balanceAmt);
       const lines = [
         `Dear ${name},`,
         `Loan ID: ${item.loanId || ""}`,
-        `നിങ്ങളുടെ ലോൺ കാലാവധി (*${cd.closingDateStr}*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല${overdueSuffix}.`,
-        `🔴 Pending balance: *${formatAmountInt(balanceAmt)}*`
+        `🔴 നിങ്ങളുടെ ലോൺ കാലാവധി (*${cd.closingDateStr}*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.`,
+        `*•* Pending balance: *${firstLineVal}*`
       ];
-      if (pendingFine > 0) {
-        lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
+      if (closureFine > 0) {
+        lines.push(`*•* Post-closing fine: *${formatAmountInt(closureFine)}*`);
       }
       lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalPastClose)}*`);
       if (item.isPastClosingFineAlert) {
@@ -1612,6 +1630,10 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
     if (forceRefresh || (!allItems.length && !penaltyItems.length)) {
       allItems = [];
       penaltyItems = [];
+      try {
+        localStorage.removeItem("wam_cached_items");
+        localStorage.removeItem("wam_cached_penalties");
+      } catch (_) {}
       const loaderHtml = '<div class="loading-card"><div class="loading-spinner"></div><span>Loading fresh data from server...</span></div>';
       penaltyContainer.innerHTML = loaderHtml;
       dueContainer.innerHTML = loaderHtml;
