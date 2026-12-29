@@ -222,6 +222,10 @@
       try {
         const loginUrl = `${AUTH_SCRIPT_URL}?action=login&user=${encodeURIComponent(user)}&pin=${encodeURIComponent(pin)}`;
         const res = await originalFetch(loginUrl);
+        if (!res.ok) {
+          err.textContent = `Server error (HTTP ${res.status}).`;
+          return;
+        }
         const rawText = await res.text();
         let data = null;
         try {
@@ -256,10 +260,7 @@
           if (target) {
             const targetFile = target.split("?")[0].split("/").pop();
             if (canAccessPage(targetFile, newSession)) {
-              const sep = target.includes("?") ? "&" : "?";
-              window.location.href = newSession.role === "partner" && !target.includes("readonly=1")
-                ? `${target}${sep}readonly=1`
-                : target;
+              window.location.href = target;
               return;
             }
           }
@@ -315,16 +316,23 @@
     const session = getSession();
 
     if (session && urlStr.includes("script.google.com/macros/s/")) {
-      const urlObj = new URL(urlStr);
-      urlObj.searchParams.set("user", session.user);
-      urlObj.searchParams.set("pin", session.pin);
-      resource = urlObj.toString();
+      try {
+        const urlObj = new URL(urlStr, window.location.href);
+        const isExplicitLogin = urlObj.searchParams.get("action") === "login";
+        if (!isExplicitLogin) {
+          if (!urlObj.searchParams.has("user")) urlObj.searchParams.set("user", session.user);
+          if (!urlObj.searchParams.has("pin")) urlObj.searchParams.set("pin", session.pin);
+        }
+        resource = (typeof resource === "object" && resource && "url" in resource)
+          ? new Request(urlObj.toString(), resource)
+          : urlObj.toString();
+      } catch (e) {}
 
       if (init.method && init.method.toUpperCase() === "POST" && typeof init.body === "string") {
         try {
           const bodyObj = JSON.parse(init.body);
-          bodyObj.authUser = session.user;
-          bodyObj.authPin = session.pin;
+          if (!bodyObj.authUser) bodyObj.authUser = session.user;
+          if (!bodyObj.authPin) bodyObj.authPin = session.pin;
           init.body = JSON.stringify(bodyObj);
         } catch (e) {}
       }

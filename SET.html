@@ -290,7 +290,7 @@
 
     .ex-meta { min-width: 0; }
     .ex-id { font-weight: 800; color: var(--warn); }
-    .ex-note { color: var(--text-muted); font-size: 11.5px; }
+    .ex-note { color: var(--text-muted); font-size: 11.5px; word-break: break-word; }
 
     .ex-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
@@ -529,6 +529,15 @@
   let verifiedLoginPin = "";
   let excludedLoansState = [];
 
+  function escHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function switchSettingsTab(tabKey, btnEl) {
     document.querySelectorAll(".settings-tab-btn").forEach(b => b.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
@@ -539,9 +548,12 @@
 
   function getSession() {
     try {
-      const raw = sessionStorage.getItem("starway_auth_session")
-        || localStorage.getItem("starway_auth_session")
-        || localStorage.getItem("starway_user");
+      if (typeof window.getStarwayUser === "function") {
+        const u = window.getStarwayUser();
+        if (u) return u;
+      }
+      const raw = localStorage.getItem("starway_auth_session")
+        || sessionStorage.getItem("starway_auth_session");
       const parsed = raw ? JSON.parse(raw) : null;
       if (!parsed) return null;
       if (parsed.expiresAt && Date.now() > Number(parsed.expiresAt)) return null;
@@ -558,11 +570,16 @@
   }
 
   function handleLogout() {
-    try { if (typeof window.starwayLogout === "function") window.starwayLogout(); } catch (_) {}
-    sessionStorage.clear();
-    localStorage.removeItem("starway_auth_session");
-    localStorage.removeItem("starway_user");
-    window.location.href = "index.html";
+    verifiedLoginPin = "";
+    try {
+      if (typeof window.starwayLogout === "function") {
+        window.starwayLogout();
+        return;
+      }
+    } catch (_) {}
+    try { sessionStorage.removeItem("starway_auth_session"); } catch (_) {}
+    try { localStorage.removeItem("starway_auth_session"); } catch (_) {}
+    window.location.replace("index.html");
   }
 
   function renderExcludedLoans() {
@@ -574,8 +591,8 @@
     box.innerHTML = excludedLoansState.map((item, idx) => `
       <div class="ex-item">
         <div class="ex-meta">
-          <div class="ex-id">${item.loanId}</div>
-          <div class="ex-note">${item.note || "Exempt loan"}</div>
+          <div class="ex-id">${escHtml(item.loanId)}</div>
+          <div class="ex-note">${escHtml(item.note || "Exempt loan")}</div>
         </div>
         <div class="ex-actions">
           <label style="display:flex;align-items:center;gap:4px;margin:0;font-size:11.5px;color:var(--text-main);">
@@ -597,8 +614,9 @@
       return;
     }
     const note = (noteInp.value || "").trim();
-    const existingIdx = excludedLoansState.findIndex(x => x.loanId === lid);
+    const existingIdx = excludedLoansState.findIndex(x => String(x.loanId || "").toUpperCase() === lid);
     if (existingIdx !== -1) {
+      excludedLoansState[existingIdx].loanId = lid;
       excludedLoansState[existingIdx].note = note || excludedLoansState[existingIdx].note;
       excludedLoansState[existingIdx].active = true;
     } else {
@@ -674,6 +692,18 @@
     box.textContent = `Loans before ${effDisp} unlock on Week ${legW}; loans from ${effDisp} unlock on Week ${curW} (${pct}% on-time, ${ppGrace}d part-pay grace, ${cdDays}d post-close wait).`;
   }
 
+  async function parseJsonResponseSafe(res) {
+    if (!res.ok) {
+      throw new Error(`Server error (HTTP ${res.status})`);
+    }
+    const rawText = await res.text();
+    try {
+      return JSON.parse(rawText);
+    } catch (_) {
+      throw new Error("Invalid server response. Check Apps Script deployment.");
+    }
+  }
+
   async function unlockSettings() {
     const session = getSession();
     if (!session) {
@@ -702,21 +732,24 @@
       const u = encodeURIComponent(username);
       const p = encodeURIComponent(loginPin);
 
-      // Step A: Verify Login PIN against Users sheet
-      const loginRes = await fetch(`${SCRIPT_URL}?action=login&user=${u}&pin=${p}`);
-      const loginData = await loginRes.json();
-      if (!loginData || !loginData.ok || !loginData.user || String(loginData.user.role || "").toLowerCase() !== "admin") {
-        setStatus((loginData && loginData.error) || "Invalid Login PIN.", "err");
+      // Single call: get_settings verifies admin credentials directly in Customer.gs
+      const res = await fetch(`${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}`);
+      const data = await parseJsonResponseSafe(res);
+
+      if (!data || data.ok !== true || !data.settings || typeof data.settings !== "object") {
+        verifiedLoginPin = "";
+        document.getElementById("settingsPanel").classList.remove("unlocked");
+        document.getElementById("unlockBox").style.display = "block";
+        setStatus((data && data.error) || "Invalid Login PIN.", "err");
         return;
       }
 
-      // Step B: Load settings using verified Login PIN (no Security PIN sent on read)
-      const url = `${SCRIPT_URL}?action=get_settings&user=${u}&pin=${p}`;
-      const res = await fetch(url);
-      const data = await res.json();
-
-      if (!data || !data.ok || !data.settings) {
-        setStatus((data && data.error) || "Could not load settings.", "err");
+      const sessionPin = String(session.pin || "").trim();
+      if (!sessionPin || loginPin !== sessionPin) {
+        verifiedLoginPin = "";
+        document.getElementById("settingsPanel").classList.remove("unlocked");
+        document.getElementById("unlockBox").style.display = "block";
+        setStatus("Login PIN does not match your signed-in session.", "err");
         return;
       }
 
@@ -733,7 +766,6 @@
       document.getElementById("suspiciousDupMinutes").value = s.suspiciousDupMinutes ?? 15;
       document.getElementById("newDeletePin").value = "";
 
-      // Loan & Reissue Settings (fall back to local cache or defaults if backend hasn't stored them yet)
       let cachedReissue = {};
       try { cachedReissue = JSON.parse(localStorage.getItem("starway_reissue_config") || "{}") || {}; } catch (_) {}
       document.getElementById("reissueMinWeek").value = s.reissueMinWeek ?? cachedReissue.reissueMinWeek ?? 8;
@@ -743,11 +775,17 @@
       document.getElementById("reissueMinOnTimePercent").value = s.reissueMinOnTimePercent ?? cachedReissue.reissueMinOnTimePercent ?? 40;
       document.getElementById("reissuePartPayGraceDays").value = s.reissuePartPayGraceDays ?? cachedReissue.reissuePartPayGraceDays ?? 2;
 
-      excludedLoansState = Array.isArray(s.excludedDetails) ? s.excludedDetails.slice() : [];
+      excludedLoansState = Array.isArray(s.excludedDetails)
+        ? s.excludedDetails.map(item => ({
+            loanId: String(item.loanId || "").trim().toUpperCase(),
+            note: String(item.note || "").trim(),
+            active: item.active !== false
+          })).filter(item => item.loanId !== "")
+        : [];
       renderExcludedLoans();
       updateGracePreview();
       updateReissuePreview();
-      syncSettingsCache({
+      syncSettingsCache(Object.assign({}, s, {
         penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
         day4WarningEnabled: document.getElementById("day4WarningEnabled").checked,
         penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value),
@@ -758,13 +796,14 @@
         reissueCooldownDays: Number(document.getElementById("reissueCooldownDays").value),
         reissueMinOnTimePercent: Number(document.getElementById("reissueMinOnTimePercent").value),
         reissuePartPayGraceDays: Number(document.getElementById("reissuePartPayGraceDays").value)
-      });
+      }));
 
       document.getElementById("unlockBox").style.display = "none";
       document.getElementById("settingsPanel").classList.add("unlocked");
       setStatus("Settings unlocked.", "ok");
     } catch (err) {
-      setStatus("Network error while unlocking settings.", "err");
+      verifiedLoginPin = "";
+      setStatus(err.message || "Network error while unlocking settings.", "err");
     } finally {
       btn.disabled = false;
       btn.textContent = "Unlock";
@@ -789,6 +828,36 @@
       return;
     }
 
+    const sessionHoursVal = Number(document.getElementById("sessionHours").value);
+    if (!Number.isFinite(sessionHoursVal) || sessionHoursVal < 1 || sessionHoursVal > 72) {
+      setStatus("Session duration must be between 1 and 72 hours.", "err");
+      switchSettingsTab("general", document.querySelector('.settings-tab-btn[data-tab="general"]'));
+      document.getElementById("sessionHours").focus();
+      return;
+    }
+    const penaltyRateVal = Number(document.getElementById("penaltyRatePercent").value);
+    if (!Number.isFinite(penaltyRateVal) || penaltyRateVal < 0 || penaltyRateVal > 100) {
+      setStatus("Fine percentage must be between 0 and 100.", "err");
+      switchSettingsTab("penalty", document.querySelector('.settings-tab-btn[data-tab="penalty"]'));
+      document.getElementById("penaltyRatePercent").focus();
+      return;
+    }
+    const newDeletePinVal = (document.getElementById("newDeletePin").value || "").trim();
+    if (newDeletePinVal && newDeletePinVal.length < 4) {
+      setStatus("New Security PIN must be at least 4 digits (or leave blank).", "err");
+      switchSettingsTab("general", document.querySelector('.settings-tab-btn[data-tab="general"]'));
+      document.getElementById("newDeletePin").focus();
+      return;
+    }
+
+    const normalizedExcluded = excludedLoansState
+      .map(item => ({
+        loanId: String(item.loanId || "").trim().toUpperCase(),
+        note: String(item.note || "").trim(),
+        active: item.active !== false
+      }))
+      .filter(item => item.loanId !== "");
+
     const btn = document.getElementById("saveSettingsBtn");
     btn.disabled = true;
     btn.textContent = "Saving...";
@@ -799,7 +868,7 @@
       authUser: session.username || session.user || "",
       authPin: verifiedLoginPin,
       deletePin: securityPin,
-      newDeletePin: (document.getElementById("newDeletePin").value || "").trim(),
+      newDeletePin: newDeletePinVal,
       settings: {
         penaltyGraceDays: Number(document.getElementById("penaltyGraceDays").value),
         penaltyRatePercent: Number(document.getElementById("penaltyRatePercent").value),
@@ -817,7 +886,7 @@
         reissueMinOnTimePercent: Number(document.getElementById("reissueMinOnTimePercent").value),
         reissuePartPayGraceDays: Number(document.getElementById("reissuePartPayGraceDays").value)
       },
-      excludedLoans: excludedLoansState
+      excludedLoans: normalizedExcluded
     };
 
     try {
@@ -826,19 +895,39 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
-      const out = await res.json();
+      const out = await parseJsonResponseSafe(res);
       if (!out || out.result !== "success") {
-        setStatus((out && out.message) || "Failed to save settings.", "err");
+        const msg = (out && out.message) || "Failed to save settings.";
+        if (/unauthorized|invalid login|session/i.test(msg)) {
+          verifiedLoginPin = "";
+          document.getElementById("settingsPanel").classList.remove("unlocked");
+          document.getElementById("unlockBox").style.display = "block";
+        }
+        setStatus(msg, "err");
         return;
       }
-      if (payload.newDeletePin && payload.newDeletePin.length >= 4) {
+
+      const mergedSettings = Object.assign({}, payload.settings, out.settings || {});
+      if (Array.isArray(mergedSettings.excludedDetails)) {
+        excludedLoansState = mergedSettings.excludedDetails.map(item => ({
+          loanId: String(item.loanId || "").trim().toUpperCase(),
+          note: String(item.note || "").trim(),
+          active: item.active !== false
+        })).filter(item => item.loanId !== "");
+        renderExcludedLoans();
+      } else {
+        excludedLoansState = normalizedExcluded;
+        renderExcludedLoans();
+      }
+
+      if (newDeletePinVal) {
         document.getElementById("newDeletePin").value = "";
       }
       document.getElementById("saveSecurityPin").value = "";
-      syncSettingsCache(payload.settings);
+      syncSettingsCache(mergedSettings);
       setStatus("Settings saved and applied immediately!", "ok");
     } catch (err) {
-      setStatus("Error saving settings. Please retry.", "err");
+      setStatus(err.message || "Error saving settings. Please retry.", "err");
     } finally {
       btn.disabled = false;
       btn.textContent = "Save Settings";

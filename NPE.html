@@ -826,11 +826,31 @@
   let isPartnerReadOnly = false;
   let isSubmitting = false;
 
+  function escHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function getLocalIsoByOffset(offsetDays) {
-    const now = new Date();
+    const now = new Date(Date.now() + (offsetDays * 86400000));
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(now);
+      const y = parts.find(p => p.type === "year")?.value;
+      const m = parts.find(p => p.type === "month")?.value;
+      const d = parts.find(p => p.type === "day")?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+    } catch (_) {}
     const offset = now.getTimezoneOffset() * 60000;
-    const shifted = new Date(now.getTime() - offset + (offsetDays * 86400000));
-    return shifted.toISOString().split('T')[0];
+    return new Date(now.getTime() - offset).toISOString().split('T')[0];
   }
 
   function getTodayLocalIso() { return getLocalIsoByOffset(0); }
@@ -949,12 +969,7 @@
 
   function isPartnerSession() {
     const session = getAuthSessionObj();
-    if (session && String(session.role || "").trim().toLowerCase() === "partner") return true;
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("readonly") === "1") return true;
-    } catch (_) {}
-    return false;
+    return Boolean(session && String(session.role || "").trim().toLowerCase() === "partner");
   }
 
   function getAuthCredentials() {
@@ -1027,9 +1042,11 @@
     const instInput = document.getElementById("instalmentAmount");
     const fineInput = document.getElementById("fineAmount");
     const colDateInput = document.getElementById("collectionDate");
+    const modeSelect = document.getElementById("paymentMode");
     if (instInput) instInput.readOnly = isPartnerReadOnly;
     if (fineInput) fineInput.readOnly = isPartnerReadOnly;
     if (colDateInput) colDateInput.readOnly = isPartnerReadOnly;
+    if (modeSelect) modeSelect.disabled = isPartnerReadOnly;
     updateQuickPendingOrInstButton();
   }
 
@@ -1044,17 +1061,22 @@
 
   function handleLogout() {
     try {
-      if (typeof logoutUser === "function") { logoutUser(); return; }
-      if (typeof clearAuth === "function") { clearAuth(); }
+      localStorage.removeItem("npe_cached_loans");
+      localStorage.removeItem("npe_cached_people_intro");
     } catch (_) {}
-    try { sessionStorage.clear(); } catch (_) {}
+    try {
+      if (typeof window.starwayLogout === "function") {
+        window.starwayLogout();
+        return;
+      }
+    } catch (_) {}
+    try { sessionStorage.removeItem("starway_auth_session"); } catch (_) {}
     try {
       localStorage.removeItem("starway_user");
       localStorage.removeItem("sw_auth_user");
       localStorage.removeItem("starway_auth_session");
-      localStorage.removeItem("npe_cached_loans");
     } catch (_) {}
-    window.location.href = "index.html";
+    window.location.replace("index.html");
   }
 
   function formatCleanNumber(num) {
@@ -1433,7 +1455,7 @@
 
   function buildWaUrl(mobile, message) {
     const digits = String(mobile || "").replace(/\D/g, "");
-    if (!digits) return "#";
+    if (digits.length < 10) return "#";
     const phone = digits.length === 10 ? "91" + digits : digits;
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
@@ -1576,18 +1598,26 @@
       const fineTag = (parseFloat(item.finePaid) || 0) > 0 ? ` • Fine ₹${msgData.finePaidStr}` : "";
       const byTag = item.collectedBy ? ` • ${item.collectedBy}` : "";
 
+      const safeId = escHtml(item.id);
+      const safeDateIso = escHtml(dateIso);
+      const safeName = escHtml(item.name);
+      const safeLoanId = escHtml(item.loanId);
+      const safeRow = escHtml(item.sheetRow);
+      const safeMode = escHtml(item.mode);
+      const safeBy = escHtml(byTag);
+
       return `
         <div class="mini-receipt-item">
           <div class="mini-receipt-info">
-            <div class="mini-receipt-name">${item.name} (${item.loanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${item.sheetRow}</span></div>
-            <div class="mini-receipt-meta">₹${msgData.paidStr}${fineTag} • ${item.mode}${byTag} • ${msgData.isClosed ? 'Closed' : 'Remaining: ' + msgData.remainingWeeksStr}</div>
+            <div class="mini-receipt-name">${safeName} (${safeLoanId}) <span style="color:var(--text-muted);font-weight:500;">• Row ${safeRow}</span></div>
+            <div class="mini-receipt-meta">₹${escHtml(msgData.paidStr)}${escHtml(fineTag)} • ${safeMode}${safeBy} • ${msgData.isClosed ? 'Closed' : 'Remaining: ' + escHtml(msgData.remainingWeeksStr)}</div>
           </div>
           <div class="mini-receipt-actions">
-            ${hasPhone
-              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${waUrl}" target="_blank" rel="noopener" onclick="markReceiptSent('${item.id}', '${dateIso}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
+            ${hasPhone && waUrl !== "#"
+              ? `<a class="mini-wa-btn ${isSent ? 'sent' : ''}" href="${escHtml(waUrl)}" target="_blank" rel="noopener" onclick="markReceiptSent('${safeId}', '${safeDateIso}')">${isSent ? 'Sent ✓' : 'Send WA'}</a>`
               : `<span class="mini-receipt-meta">No Phone</span>`
             }
-            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${item.id}', '${dateIso}')">&times;</button>
+            <button type="button" class="mini-dismiss-btn" title="Hide from list" onclick="dismissReceiptItem('${safeId}', '${safeDateIso}')">&times;</button>
           </div>
         </div>
       `;
