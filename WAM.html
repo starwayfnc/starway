@@ -1067,7 +1067,7 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
 
     // 3A. Due Tomorrow WITH Overdue Days (Loan ID on line 2 + breakdown + closing date)
     if (item.category === "TOMORROW" && effOverdue > 0) {
-      const priorPendingAmt = Math.max(0, bd.overdueShortfallAmt - instAmt);
+      const priorPendingAmt = Math.max(0, bd.overdueShortfallAmt);
       const pendingInstCount = instAmt > 0 && priorPendingAmt > 0
         ? (Math.round((priorPendingAmt / instAmt) * 100) / 100)
         : 0;
@@ -1328,15 +1328,21 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       loanDate: meta.loanDate
     });
 
-    const dueNowAmt = bd.overdueShortfallAmt > 0
-      ? bd.overdueShortfallAmt
-      : (bd.currentInstShortfall > 0 ? bd.currentInstShortfall : Math.max(0, Number(p.baseDueAmt) || 0));
-    const totalAmt = dueNowAmt + pendingFine;
+    const fallbackDueAmt = Math.max(0, Number(p.baseDueAmt) || 0);
+    const serverTotalPending = Number(p.totalPendingAmt) || 0;
+    const dueNowAmt = serverTotalPending > pendingFine
+      ? Math.max(fallbackDueAmt, Math.round((serverTotalPending - pendingFine) * 100) / 100)
+      : (fallbackDueAmt > 0
+          ? fallbackDueAmt
+          : (bd.overdueShortfallAmt > 0 ? bd.overdueShortfallAmt : bd.currentInstShortfall));
+    const totalAmt = serverTotalPending > 0 ? serverTotalPending : (dueNowAmt + pendingFine);
 
     const lines = [`Dear ${name},`, `Loan ID: ${loanId}`];
-    if (bd.overdueShortfallAmt > bd.currentInstShortfall && bd.overdueInstCount >= 1) {
-      const instCntTxt = bd.overdueInstCount % 1 === 0 ? String(bd.overdueInstCount) : bd.overdueInstCount.toFixed(2);
-      const unitW = bd.overdueInstCount === 1 ? "instalment" : "instalments";
+    const derivedCount = instAmt > 0 ? Math.round((dueNowAmt / instAmt) * 100) / 100 : 0;
+    const matchesOverdueCount = derivedCount >= 1 && bd.overdueInstCount > 0 && Math.abs(derivedCount - bd.overdueInstCount) < 0.01;
+    if (matchesOverdueCount) {
+      const instCntTxt = derivedCount % 1 === 0 ? String(derivedCount) : derivedCount.toFixed(2);
+      const unitW = derivedCount === 1 ? "instalment" : "instalments";
       lines.push(`Pending due now: *${instCntTxt} ${unitW} (${formatAmountInt(dueNowAmt)})*`);
     } else {
       lines.push(`Pending due now: *${formatAmountInt(dueNowAmt)}*`);

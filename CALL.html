@@ -48,11 +48,28 @@
       padding: 20px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
       border: 1px solid var(--border-subtle);
-      display: none;
+      display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .container.ready { display: flex; }
+    .loading-inline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 0;
+    }
+    .loading-dot-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--border-subtle);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: swSpin 0.75s linear infinite;
+    }
 
     .sw-refresh-btn {
       display: inline-flex;
@@ -399,7 +416,7 @@
 
     <div class="kpi-card">
       <div class="due-badge" id="dueBadge">★ DUE YESTERDAY • 0 PENDING</div>
-      <div class="borrower-name" id="borrowerName">Loading...</div>
+      <div class="borrower-name" id="borrowerName"><span class="loading-inline"><span class="loading-dot-spinner"></span>Loading queue...</span></div>
       <div class="meta-line" id="loanMeta">Loan ID: — • Due Date: —</div>
       <div class="phone-line" id="phoneText">—</div>
       <a class="call-btn" id="callLink" href="tel:">Call Now</a>
@@ -633,6 +650,10 @@
     async function fetchQueueFromBackend() {
       const refreshBtn = document.getElementById("refreshBtn");
       if (refreshBtn) refreshBtn.classList.add("spinning");
+      if (!state.allItems.length) {
+        document.getElementById("borrowerName").innerHTML =
+          '<span class="loading-inline"><span class="loading-dot-spinner"></span>Loading queue...</span>';
+      }
       const params = new URLSearchParams(window.location.search);
       const focusLoanId = String(params.get("loanId") || "").trim().toUpperCase();
       setToast("Loading queue...");
@@ -874,10 +895,12 @@
     });
 
     window.addEventListener("DOMContentLoaded", () => {
-      renderWelcomeUser();
+      revealAndRender();
       loadSession();
-      if (!state.allItems.length) fetchQueueFromBackend();
-      else revealAndRender();
+      if (state.allItems.length) {
+        render();
+      }
+      fetchQueueFromBackend();
     });
   </script>
 </body>

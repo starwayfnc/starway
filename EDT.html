@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Manager - Starway</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="auth.js"></script>
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --gold: #c8a94b;
+      --gold-light: #e4cb7a;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --wa-green: #25d366;
+      --wa-green-hover: #4ade80;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+      --page-max-width: 520px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 18px 12px 44px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      padding: 20px 16px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      max-width: var(--page-max-width);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .welcome-banner {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-height: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .page-header-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sw-home-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      text-decoration: none;
+      transition: transform 0.15s ease;
+    }
+
+    .sw-home-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .sw-refresh-btn {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      text-decoration: none;
+      color: var(--accent);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sw-refresh-btn:hover {
+      transform: scale(1.05);
+      border-color: var(--accent);
+    }
+
+    .sw-home-btn:hover, .sw-refresh-btn:hover {
+      transform: scale(1.05);
+      border-color: var(--accent);
+    }
+
+    .sw-refresh-btn.spinning svg {
+      animation: swSpin 0.8s linear infinite;
+    }
+
+    @keyframes swSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--accent);
+      text-align: center;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .sub-nav-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .sub-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sub-nav-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+      background-color: var(--bg-elevated);
+    }
+
+    .sub-nav-btn.active {
+      background-color: rgba(0, 188, 212, 0.15);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .sub-nav-btn[data-tab="fines"].active {
+      background-color: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: var(--warn);
+    }
+
+    .ro-banner {
+      display: none;
+      background-color: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--warn);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+    }
+
+    .flex-1 { flex: 1; min-width: 160px; }
+
+    .btn-sm {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sm:hover:not(:disabled) { border-color: var(--accent); }
+    .btn-sm:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi-box {
+      background: linear-gradient(155deg, rgba(200, 169, 75, 0.12), var(--bg-page));
+      border: 1px solid rgba(200, 169, 75, 0.4);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .kpi-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--gold-light); }
+    .kpi-val { font-size: 18px; font-weight: 800; color: var(--warn); margin-top: 3px; }
+
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row-card {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row-card.fine-card {
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .row-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+    .sl-no {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent-hover);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .row-title { font-size: 13.5px; font-weight: 800; }
+    .row-sub { font-size: 11.5px; color: var(--text-muted); }
+    .row-amt { font-size: 14px; font-weight: 800; color: var(--warn); white-space: nowrap; }
+
+    .row-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .day-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
+    .day-badge.today {
+      background: rgba(0, 188, 212, 0.16);
+      border: 1px solid rgba(0, 188, 212, 0.45);
+      color: var(--accent-hover);
+    }
+
+    .day-badge.yesterday {
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--warn);
+    }
+
+    .btn-edit {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 188, 212, 0.45);
+      background: rgba(0, 188, 212, 0.14);
+      color: var(--accent-hover);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-del, .btn-waive {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-collect {
+      flex: 1;
+      min-width: 100px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: none;
+      background: var(--warn);
+      color: #18181b;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-wa {
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(37, 211, 102, 0.45);
+      background: rgba(37, 211, 102, 0.14);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .btn-wa.disabled { opacity: 0.45; pointer-events: none; }
+
+    .editor-panel {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .editor-panel.open { display: flex; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--bg-card);
+      border: 1px solid rgba(200, 169, 75, 0.55);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-title { font-size: 15.5px; font-weight: 800; color: var(--gold-light); }
+
+    .modal-actions { display: flex; gap: 8px; margin-top: 6px; }
+
+    .btn-cancel {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      color: var(--text-muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-confirm {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #0b1320;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-confirm.warn {
+      background: var(--warn);
+      color: #18181b;
+    }
+
+    .state-msg { text-align: center; padding: 20px 10px; color: var(--text-muted); font-size: 13px; }
+    .toast { font-size: 12.5px; color: var(--warn); text-align: center; min-height: 18px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="welcome-banner" id="welcomeBanner"></div>
+
+    <div class="page-header-row">
+      <div class="header-left">
+        <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+          <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+            <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+            <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+          </svg>
+        </button>
+      </div>
+      <h2>Edit</h2>
+      <div class="header-right">
+        <button type="button" class="sw-refresh-btn" id="refreshBtn" onclick="refreshActiveTab()" title="Refresh" aria-label="Refresh">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sub-nav-bar" role="tablist">
+      <button type="button" class="sub-nav-btn active" data-tab="collections" onclick="switchTab('collections')">Collections</button>
+      <button type="button" class="sub-nav-btn" data-tab="fines" onclick="switchTab('fines')">Fines</button>
+      <button type="button" class="sub-nav-btn" data-tab="customers" onclick="switchTab('customers')">Customers</button>
+    </div>
+
+    <div class="ro-banner" id="roBanner">Read-only for Partner. Edits and fine adjustments require Admin.</div>
+
+    <!-- TAB 1: COLLECTIONS -->
+    <section id="tab-collections">
+      <div class="toolbar">
+        <input type="text" id="colSearch" class="input flex-1" placeholder="Filter by name, Loan ID (e.g. 24 or SW_L0024), or date..." oninput="renderCollections()">
+        <select id="colScope" class="select" style="width:135px" onchange="loadCollections(true)">
+          <option value="10rows" selected>Last 10 Entries</option>
+          <option value="2days">Last 2 Days</option>
+        </select>
+      </div>
+      <div id="colList" class="list-box">
+        <div class="state-msg">Loading recent collections...</div>
+      </div>
+      <div id="colInlineEditor" class="editor-panel">
+        <div class="row-top">
+          <div class="modal-title" id="colInlineTitle">Editing Row</div>
+          <div class="row-sub" id="colInlineFine">Pending Fine: ₹0</div>
+        </div>
+        <div class="two-col">
+          <div><label class="lbl" for="inColDate">Date</label><input type="date" id="inColDate" class="input"></div>
+          <div>
+            <label class="lbl" for="inColMode">Mode</label>
+            <select id="inColMode" class="select">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank">Bank</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div><label class="lbl" for="inColLoan">Loan ID</label><input type="text" id="inColLoan" class="input"></div>
+          <div><label class="lbl" for="inColAmt">Amount (₹)</label><input type="number" id="inColAmt" class="input" step="1" min="0"></div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn-sm" onclick="adjustInlineColAmt(-500)">-500</button>
+          <button type="button" class="btn-sm" onclick="adjustInlineColAmt(500)">+500</button>
+          <button type="button" class="btn-sm" onclick="adjustInlineColAmt(1000)">+1000</button>
+          <button type="button" class="btn-sm" onclick="resetInlineColAmt()">Reset</button>
+        </div>
+        <div><label class="lbl" for="inColNote">Note (Col N)</label><input type="text" id="inColNote" class="input"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" onclick="closeInlineColEditor()">Cancel</button>
+          <button type="button" class="btn-confirm admin-only-ctrl" id="saveInlineColBtn" onclick="saveInlineColEditor()">Save Changes</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FINES (PNM) -->
+    <section id="tab-fines" style="display:none;">
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="kpi-lbl">Pending Fines Total</div><div class="kpi-val" id="fineTotalVal">0</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Loans With Fine</div><div class="kpi-val" id="fineCountVal">0</div></div>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="fineSearch" class="input flex-1" placeholder="Search Loan ID or Name..." oninput="renderFines()">
+        <button type="button" class="btn-sm admin-only-ctrl" id="syncFineBtn" onclick="syncFinesNow()">Sync Late Fees</button>
+      </div>
+      <div id="fineList" class="list-box">
+        <div class="state-msg">Loading pending fines...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CUSTOMERS -->
+    <section id="tab-customers" style="display:none;">
+      <div class="toolbar">
+        <input type="text" id="custSearch" class="input flex-1" placeholder="Search Name, Nickname, or ID..." oninput="renderCustomers()">
+      </div>
+      <div id="custList" class="list-box">
+        <div class="state-msg">Loading people...</div>
+      </div>
+      <div id="custEditor" class="editor-panel">
+        <div class="modal-title" id="custEditorTitle">Edit Person</div>
+        <div class="two-col">
+          <div><label class="lbl" for="edName">Name</label><input id="edName" class="input"></div>
+          <div><label class="lbl" for="edNick">Nickname</label><input id="edNick" class="input"></div>
+        </div>
+        <div class="two-col">
+          <div><label class="lbl" for="edPhone">Phone</label><input id="edPhone" class="input"></div>
+          <div><label class="lbl" for="edWa">WhatsApp</label><input id="edWa" class="input"></div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label class="lbl" for="edRole">Role</label>
+            <select id="edRole" class="select">
+              <option value="Both">Both</option>
+              <option value="Customer">Customer</option>
+              <option value="Guarantor">Guarantor</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl" for="edStatus">Status</label>
+            <select id="edStatus" class="select">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Blacklisted">Blacklisted</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div><label class="lbl" for="edGuarantor">Default Guarantor</label><input id="edGuarantor" class="input"></div>
+          <div><label class="lbl" for="edDob">DOB</label><input id="edDob" class="input" placeholder="dd MMM yyyy"></div>
+        </div>
+        <div><label class="lbl" for="edHouse">House Name</label><input id="edHouse" class="input"></div>
+        <div class="two-col">
+          <div><label class="lbl" for="edStreet">Street</label><input id="edStreet" class="input"></div>
+          <div><label class="lbl" for="edPost">Post Office</label><input id="edPost" class="input"></div>
+        </div>
+        <div class="two-col">
+          <div><label class="lbl" for="edPin">PIN Code</label><input id="edPin" class="input"></div>
+          <div><label class="lbl" for="edCareOf">Care Of</label><input id="edCareOf" class="input"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" onclick="closeCustomerEditor()">Cancel</button>
+          <button type="button" class="btn-confirm admin-only-ctrl" id="saveCustBtn" onclick="saveCustomerEdit()">Save Customer</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- COLLECTION EDIT / DELETE MODAL -->
+  <div class="modal-backdrop" id="colModal">
+    <div class="modal-card">
+      <div class="modal-title" id="colModalTitle">Edit Collection</div>
+      <label class="lbl" for="colDateInp">Date</label>
+      <input type="date" id="colDateInp" class="input">
+      <label class="lbl" for="colAmtInp">Amount</label>
+      <input type="number" id="colAmtInp" class="input" step="0.01" min="0">
+      <label class="lbl" for="colModeInp">Mode</label>
+      <select id="colModeInp" class="select">
+        <option value="UPI">UPI</option>
+        <option value="Cash">Cash</option>
+        <option value="Bank">Bank</option>
+      </select>
+      <label class="lbl" for="colLoanInp">Loan ID</label>
+      <input type="text" id="colLoanInp" class="input">
+      <label class="lbl" for="colNoteInp">Note (Col N)</label>
+      <input type="text" id="colNoteInp" class="input">
+      <div id="colDeletePinWrap" style="display:none;">
+        <label class="lbl" for="colDeletePin">Security / Delete PIN</label>
+        <input type="password" id="colDeletePin" class="input" placeholder="Required to delete row">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeColModal()">Cancel</button>
+        <button type="button" class="btn-confirm" id="colConfirmBtn" onclick="submitColModal()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINE COLLECT / WAIVE MODAL -->
+  <div class="modal-backdrop" id="fineModal">
+    <div class="modal-card">
+      <div class="modal-title" id="fineModalTitle">Collect Fine</div>
+      <div class="row-sub" id="fineModalMeta"></div>
+      <div id="fineWaiveFields" style="display:none;">
+        <label class="lbl" for="fineRemarkSel">Remark</label>
+        <select id="fineRemarkSel" class="select">
+          <option value="WAIVED">WAIVED</option>
+          <option value="MISTAKE">MISTAKE</option>
+        </select>
+      </div>
+      <label class="lbl" for="fineAmtInp">Amount</label>
+      <input type="number" id="fineAmtInp" class="input" min="1" step="1">
+      <div id="fineCollectFields">
+        <label class="lbl" for="fineModeSel">Mode</label>
+        <select id="fineModeSel" class="select"><option value="UPI">UPI</option><option value="Cash">Cash</option></select>
+        <label class="lbl" for="fineDateInp">Date</label>
+        <input type="date" id="fineDateInp" class="input">
+      </div>
+      <div id="finePinWrap" style="display:none;">
+        <label class="lbl" for="finePinInp">Security PIN</label>
+        <input type="password" id="finePinInp" class="input" placeholder="Required for Waive / Mistake">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeFineModal()">Cancel</button>
+        <button type="button" class="btn-confirm warn" id="fineConfirmBtn" onclick="submitFineModal()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = window.STARWAY_SCRIPT_URL
+      || "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+
+    let activeTab = "collections";
+    let isAdmin = false;
+    let collections = [];
+    let customers = [];
+    let fines = [];
+    let loadedTabs = { collections: false, customers: false, fines: false };
+
+    let activeColRow = null;
+    let colModalMode = "edit"; // "edit" | "delete"
+    let activeCustId = "";
+    let activeFineItem = null;
+    let fineModalMode = "collect"; // "collect" | "waive"
+    let busy = false;
+
+    function getSession() {
+      try {
+        if (typeof window.getStarwayUser === "function") {
+          const u = window.getStarwayUser();
+          if (u) return u;
+        }
+        const raw = sessionStorage.getItem("starway_auth_session")
+          || localStorage.getItem("starway_auth_session")
+          || localStorage.getItem("starway_user");
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return null;
+    }
+
+    function creds() {
+      const s = getSession() || {};
+      return {
+        user: (s.username || s.user || "").trim(),
+        pin: (s.pin || s.authPin || "").trim()
+      };
+    }
+
+    function apiUrl(q) {
+      const c = creds();
+      const sep = q.includes("?") ? "&" : "?";
+      return `${SCRIPT_URL}${q}${c.user ? `${sep}user=${encodeURIComponent(c.user)}&pin=${encodeURIComponent(c.pin)}` : ""}`;
+    }
+
+    function fmtInt(n) {
+      const v = Number(String(n ?? 0).replace(/,/g, "").trim());
+      return isFinite(v) ? Math.round(v).toLocaleString("en-IN") : "0";
+    }
+
+    function setToast(msg) {
+      document.getElementById("toast").textContent = msg || "";
+    }
+
+    function initAuthBanner() {
+      const s = getSession();
+      const role = String((s && s.role) || "").trim().toLowerCase();
+      isAdmin = role === "admin" || role === "administrator";
+      const name = s ? (s.name || s.user || s.username || "").trim() : "";
+      document.getElementById("welcomeBanner").textContent = name
+        ? `Welcome ${name}${role === "partner" ? " (Partner)" : ""}`
+        : "";
+      document.getElementById("roBanner").style.display = isAdmin ? "none" : "block";
+      document.querySelectorAll(".admin-only-ctrl").forEach(el => {
+        el.style.display = isAdmin ? "" : "none";
+      });
+    }
+
+    function switchTab(tab, forceFetch) {
+      activeTab = tab;
+      document.querySelectorAll(".sub-nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      ["collections", "customers", "fines"].forEach(t => {
+        document.getElementById("tab-" + t).style.display = t === tab ? "flex" : "none";
+        document.getElementById("tab-" + t).style.flexDirection = "column";
+        document.getElementById("tab-" + t).style.gap = "10px";
+      });
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", tab);
+      history.replaceState(null, "", url.toString());
+
+      if (tab === "collections" && (!loadedTabs.collections || forceFetch)) loadCollections();
+      if (tab === "customers" && (!loadedTabs.customers || forceFetch)) loadCustomers();
+      if (tab === "fines" && (!loadedTabs.fines || forceFetch)) loadFines();
+    }
+
+    function refreshActiveTab() {
+      switchTab(activeTab, true);
+    }
+
+    // ---- COLLECTIONS ----
+    let selectedInlineCol = null;
+
+    function getColCacheKey(scope) {
+      const c = creds();
+      return `starway_edt_col_${c.user || "anon"}_${scope}`;
+    }
+
+    function readColCache(scope) {
+      try {
+        const raw = sessionStorage.getItem(getColCacheKey(scope));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Date.now() - parsed.ts < 120000 && Array.isArray(parsed.items)) return parsed.items;
+      } catch (_) {}
+      return null;
+    }
+
+    function writeColCache(scope, items) {
+      try {
+        sessionStorage.setItem(getColCacheKey(scope), JSON.stringify({ ts: Date.now(), items: items }));
+      } catch (_) {}
+    }
+
+    function clearColCache() {
+      try {
+        ["2days", "10rows", "recent"].forEach(s => sessionStorage.removeItem(getColCacheKey(s)));
+      } catch (_) {}
+    }
+
+    async function loadCollections(force) {
+      const scope = document.getElementById("colScope").value || "10rows";
+      if (!force && !loadedTabs.collections) {
+        const cached = readColCache(scope);
+        if (cached) {
+          collections = cached;
+          loadedTabs.collections = true;
+          renderCollections();
+        }
+      }
+      const btn = document.getElementById("refreshBtn");
+      btn.classList.add("spinning");
+      setToast("Loading collections...");
+      try {
+        const res = await fetch(apiUrl(`?action=recent_collections&scope=${encodeURIComponent(scope)}&_ts=${Date.now()}`));
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setToast((data && data.error) || "Could not load collections.");
+          return;
+        }
+        collections = Array.isArray(data.items) ? data.items : [];
+        writeColCache(scope, collections);
+        loadedTabs.collections = true;
+        setToast("");
+        renderCollections();
+      } catch (_) {
+        setToast("Connection error loading collections.");
+      } finally {
+        btn.classList.remove("spinning");
+      }
+    }
+
+    function getCollectionDayLabel(r) {
+      const iso = String((r && r.isoDate) || "").trim();
+      if (!iso) return "";
+      const now = new Date();
+      const todayIso = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(now);
+      const yestIso = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(new Date(now.getTime() - 86400000));
+      if (iso === todayIso) return `<span class="day-badge today">Today's collection</span>`;
+      if (iso === yestIso) return `<span class="day-badge yesterday">Yesterday's collection</span>`;
+      return "";
+    }
+
+    function renderCollections() {
+      const q = (document.getElementById("colSearch").value || "").trim().toLowerCase();
+      const normalizedNum = /^\d+$/.test(q) ? "sw_l" + String(parseInt(q, 10)).padStart(4, "0") : "";
+      const box = document.getElementById("colList");
+      const list = collections.filter(r => {
+        if (!q) return true;
+        const hay = `${r.sheetRow || ""} ${r.dateStr || ""} ${r.isoDate || ""} ${r.loanId || ""} ${r.borrowerName || ""} ${r.mode || ""}`.toLowerCase();
+        return hay.includes(q) || (normalizedNum && hay.includes(normalizedNum));
+      });
+      if (!list.length) {
+        box.innerHTML = `<div class="state-msg">No collection entries found.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((r, i) => {
+        const isSel = selectedInlineCol && selectedInlineCol.sheetRow === r.sheetRow;
+        return `
+        <div class="row-card" style="${isSel ? "border-color:var(--warn);background:#252218;" : ""}">
+          <div class="row-top">
+            <div class="row-left">
+              <span class="sl-no">${i + 1}</span>
+              <div>
+                <div class="row-title">${r.borrowerName || r.loanId} <span class="row-sub">(${r.loanId})</span></div>
+                <div class="row-sub">Row #${r.sheetRow} • ${r.dateStr || r.isoDate || ""} • ${r.mode || "UPI"}${r.collectedBy ? ` • ${r.collectedBy}` : ""}</div>
+              </div>
+            </div>
+            <div class="row-amt">₹${fmtInt(r.amtRcvd)}</div>
+          </div>
+          <div class="row-footer">
+            ${isAdmin ? `
+              <div class="row-actions">
+                <button type="button" class="btn-edit" onclick="openInlineColEditor(${i})">Edit</button>
+                <button type="button" class="btn-del" onclick="openColModal(${i}, 'delete')">Delete</button>
+              </div>
+            ` : ""}
+            ${getCollectionDayLabel(r)}
+          </div>
+        </div>
+      `;
+      }).join("");
+    }
+
+    function openInlineColEditor(idx) {
+      const q = (document.getElementById("colSearch").value || "").trim().toLowerCase();
+      const normalizedNum = /^\d+$/.test(q) ? "sw_l" + String(parseInt(q, 10)).padStart(4, "0") : "";
+      const list = collections.filter(r => {
+        if (!q) return true;
+        const hay = `${r.sheetRow || ""} ${r.dateStr || ""} ${r.isoDate || ""} ${r.loanId || ""} ${r.borrowerName || ""} ${r.mode || ""}`.toLowerCase();
+        return hay.includes(q) || (normalizedNum && hay.includes(normalizedNum));
+      });
+      const r = list[idx];
+      if (!r) return;
+      selectedInlineCol = Object.assign({}, r);
+      document.getElementById("colInlineTitle").textContent = `Editing Row #${r.sheetRow} • ${r.loanId}`;
+      document.getElementById("colInlineFine").textContent = `Pending Fine: ₹${fmtInt(r.pendingFine || 0)}`;
+      document.getElementById("inColDate").value = r.isoDate || "";
+      document.getElementById("inColMode").value = r.mode || "UPI";
+      document.getElementById("inColLoan").value = r.loanId || "";
+      document.getElementById("inColAmt").value = Number(r.amtRcvd || 0);
+      document.getElementById("inColNote").value = r.fineNote || "";
+      document.getElementById("colInlineEditor").classList.add("open");
+      renderCollections();
+    }
+
+    function closeInlineColEditor() {
+      selectedInlineCol = null;
+      document.getElementById("colInlineEditor").classList.remove("open");
+      renderCollections();
+    }
+
+    function adjustInlineColAmt(delta) {
+      const el = document.getElementById("inColAmt");
+      el.value = Math.max(0, (parseFloat(el.value) || 0) + delta);
+    }
+
+    function resetInlineColAmt() {
+      if (!selectedInlineCol) return;
+      document.getElementById("inColAmt").value = Number(selectedInlineCol.amtRcvd || 0);
+    }
+
+    async function saveInlineColEditor() {
+      if (!selectedInlineCol || !isAdmin || busy) return;
+      const c = creds();
+      busy = true;
+      document.getElementById("saveInlineColBtn").disabled = true;
+      try {
+        const payload = {
+          type: "edit_collection",
+          authUser: c.user,
+          authPin: c.pin,
+          sheetRow: selectedInlineCol.sheetRow,
+          origLoanId: selectedInlineCol.loanId,
+          cltnDate: document.getElementById("inColDate").value,
+          amtRcvd: Number(document.getElementById("inColAmt").value),
+          paymentMode: document.getElementById("inColMode").value,
+          loanId: document.getElementById("inColLoan").value.trim().toUpperCase(),
+          fineNote: document.getElementById("inColNote").value.trim()
+        };
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data || data.result !== "success") {
+          setToast((data && data.message) || "Update failed.");
+          return;
+        }
+        clearColCache();
+        closeInlineColEditor();
+        await loadCollections(true);
+        setToast(`Row #${payload.sheetRow} updated.`);
+      } catch (_) {
+        setToast("Network error saving collection.");
+      } finally {
+        busy = false;
+        document.getElementById("saveInlineColBtn").disabled = false;
+      }
+    }
+
+    function openColModal(idx, mode) {
+      const q = (document.getElementById("colSearch").value || "").trim().toLowerCase();
+      const list = collections.filter(r => !q || `${r.loanId} ${r.borrowerName} ${r.mode}`.toLowerCase().includes(q));
+      activeColRow = list[idx] || null;
+      if (!activeColRow) return;
+      colModalMode = mode;
+      document.getElementById("colModalTitle").textContent = mode === "delete"
+        ? `Delete Row #${activeColRow.sheetRow}`
+        : `Edit Row #${activeColRow.sheetRow} (${activeColRow.loanId})`;
+      document.getElementById("colDateInp").value = activeColRow.isoDate || "";
+      document.getElementById("colAmtInp").value = activeColRow.amtRcvd || 0;
+      document.getElementById("colModeInp").value = activeColRow.mode || "UPI";
+      document.getElementById("colLoanInp").value = activeColRow.loanId || "";
+      document.getElementById("colNoteInp").value = activeColRow.fineNote || "";
+      document.getElementById("colDeletePin").value = "";
+      document.getElementById("colDeletePinWrap").style.display = mode === "delete" ? "block" : "none";
+      const confirmBtn = document.getElementById("colConfirmBtn");
+      confirmBtn.textContent = mode === "delete" ? "Delete Row" : "Save Changes";
+      confirmBtn.className = mode === "delete" ? "btn-confirm warn" : "btn-confirm";
+      document.getElementById("colModal").classList.add("open");
+    }
+
+    function closeColModal() {
+      activeColRow = null;
+      document.getElementById("colModal").classList.remove("open");
+    }
+
+    async function submitColModal() {
+      if (!activeColRow || busy) return;
+      const c = creds();
+      busy = true;
+      document.getElementById("colConfirmBtn").disabled = true;
+      try {
+        const payload = colModalMode === "delete"
+          ? {
+              type: "delete_collection_row",
+              authUser: c.user,
+              authPin: c.pin,
+              deletePin: document.getElementById("colDeletePin").value.trim(),
+              sheetRow: activeColRow.sheetRow,
+              origLoanId: activeColRow.loanId
+            }
+          : {
+              type: "edit_collection",
+              authUser: c.user,
+              authPin: c.pin,
+              sheetRow: activeColRow.sheetRow,
+              origLoanId: activeColRow.loanId,
+              cltnDate: document.getElementById("colDateInp").value,
+              amtRcvd: Number(document.getElementById("colAmtInp").value),
+              paymentMode: document.getElementById("colModeInp").value,
+              loanId: document.getElementById("colLoanInp").value.trim().toUpperCase(),
+              fineNote: document.getElementById("colNoteInp").value.trim()
+            };
+
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data || data.result !== "success") {
+          setToast((data && data.message) || "Update failed.");
+          return;
+        }
+        clearColCache();
+        closeColModal();
+        await loadCollections(true);
+        setToast(colModalMode === "delete" ? "Collection row deleted." : "Collection row updated.");
+      } catch (_) {
+        setToast("Network error saving collection.");
+      } finally {
+        busy = false;
+        document.getElementById("colConfirmBtn").disabled = false;
+      }
+    }
+
+    // ---- CUSTOMERS ----
+    async function loadCustomers() {
+      const btn = document.getElementById("refreshBtn");
+      btn.classList.add("spinning");
+      setToast("Loading people...");
+      try {
+        const res = await fetch(apiUrl(`?action=people_list&_ts=${Date.now()}`));
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setToast((data && data.error) || "Could not load people.");
+          return;
+        }
+        customers = Array.isArray(data.people) ? data.people : [];
+        loadedTabs.customers = true;
+        setToast("");
+        renderCustomers();
+      } catch (_) {
+        setToast("Connection error loading people.");
+      } finally {
+        btn.classList.remove("spinning");
+      }
+    }
+
+    function renderCustomers() {
+      const q = (document.getElementById("custSearch").value || "").trim().toLowerCase();
+      const box = document.getElementById("custList");
+      const list = customers.filter(p => !q || `${p.personId} ${p.name} ${p.nickName} ${p.phoneNum}`.toLowerCase().includes(q));
+      if (!list.length) {
+        box.innerHTML = `<div class="state-msg">No matching people.</div>`;
+        return;
+      }
+      box.innerHTML = list.slice(0, 40).map((p, i) => `
+        <div class="row-card">
+          <div class="row-top">
+            <div class="row-left">
+              <span class="sl-no">${i + 1}</span>
+              <div>
+                <div class="row-title">${p.name} <span class="row-sub">(${p.personId})</span></div>
+                <div class="row-sub">${p.role || "Both"} • ${p.status || "Active"}${p.phoneNum ? ` • ${p.phoneNum}` : ""}</div>
+              </div>
+            </div>
+            ${isAdmin ? `<button type="button" class="btn-edit" onclick="openCustomerEditor('${p.personId}')">Edit</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function openCustomerEditor(personId) {
+      activeCustId = personId;
+      setToast("Loading person details...");
+      try {
+        const res = await fetch(apiUrl(`?action=person_detail&personId=${encodeURIComponent(personId)}&_ts=${Date.now()}`));
+        const data = await res.json();
+        const p = (data && data.person) || customers.find(x => x.personId === personId) || {};
+        document.getElementById("custEditorTitle").textContent = `Edit ${p.name || personId} (${personId})`;
+        document.getElementById("edName").value = p.name || "";
+        document.getElementById("edNick").value = p.nickName || "";
+        document.getElementById("edPhone").value = p.phoneNum || "";
+        document.getElementById("edWa").value = p.waNumber || "";
+        document.getElementById("edRole").value = p.role || "Both";
+        document.getElementById("edStatus").value = p.status || "Active";
+        document.getElementById("edGuarantor").value = p.defaultGuarantor || "";
+        document.getElementById("edDob").value = p.dob || "";
+        document.getElementById("edHouse").value = p.houseName || "";
+        document.getElementById("edStreet").value = p.streetName || "";
+        document.getElementById("edPost").value = p.postOffice || "";
+        document.getElementById("edPin").value = p.pinCode || "";
+        document.getElementById("edCareOf").value = p.careOf || "";
+        document.getElementById("custEditor").classList.add("open");
+        setToast("");
+      } catch (_) {
+        setToast("Could not load person detail.");
+      }
+    }
+
+    function closeCustomerEditor() {
+      activeCustId = "";
+      document.getElementById("custEditor").classList.remove("open");
+    }
+
+    async function saveCustomerEdit() {
+      if (!activeCustId || !isAdmin || busy) return;
+      const c = creds();
+      busy = true;
+      document.getElementById("saveCustBtn").disabled = true;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            type: "update_person",
+            authUser: c.user,
+            authPin: c.pin,
+            personId: activeCustId,
+            name: document.getElementById("edName").value.trim(),
+            nickName: document.getElementById("edNick").value.trim(),
+            phoneNum: document.getElementById("edPhone").value.trim(),
+            waNumber: document.getElementById("edWa").value.trim(),
+            role: document.getElementById("edRole").value,
+            status: document.getElementById("edStatus").value,
+            defaultGuarantor: document.getElementById("edGuarantor").value.trim(),
+            dob: document.getElementById("edDob").value.trim(),
+            houseName: document.getElementById("edHouse").value.trim(),
+            streetName: document.getElementById("edStreet").value.trim(),
+            postOffice: document.getElementById("edPost").value.trim(),
+            pinCode: document.getElementById("edPin").value.trim(),
+            careOf: document.getElementById("edCareOf").value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!data || data.result !== "success") {
+          setToast((data && data.message) || "Save failed.");
+          return;
+        }
+        closeCustomerEditor();
+        await loadCustomers();
+        setToast(`Updated ${activeCustId}.`);
+      } catch (_) {
+        setToast("Connection error saving person.");
+      } finally {
+        busy = false;
+        document.getElementById("saveCustBtn").disabled = false;
+      }
+    }
+
+    // ---- FINES (PNM) ----
+    async function loadFines() {
+      const btn = document.getElementById("refreshBtn");
+      btn.classList.add("spinning");
+      setToast("Loading pending fines...");
+      try {
+        const res = await fetch(apiUrl(`?action=pending_fines&_ts=${Date.now()}`));
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setToast((data && data.error) || "Could not load fines.");
+          return;
+        }
+        fines = Array.isArray(data.items) ? data.items : [];
+        loadedTabs.fines = true;
+        setToast("");
+        renderFines();
+      } catch (_) {
+        setToast("Connection error loading fines.");
+      } finally {
+        btn.classList.remove("spinning");
+      }
+    }
+
+    function renderFines() {
+      const q = (document.getElementById("fineSearch").value || "").trim().toLowerCase();
+      const box = document.getElementById("fineList");
+      const list = fines
+        .filter(it => !q || `${it.loanId} ${it.customerName}`.toLowerCase().includes(q))
+        .sort((a, b) => (Number(b.pendingFine) || 0) - (Number(a.pendingFine) || 0));
+
+      const total = fines.reduce((s, it) => s + (Number(it.pendingFine) || 0), 0);
+      document.getElementById("fineTotalVal").textContent = fmtInt(total);
+      document.getElementById("fineCountVal").textContent = String(fines.length);
+
+      if (!list.length) {
+        box.innerHTML = `<div class="state-msg">No pending fines.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((it, idx) => {
+        const digits = String(it.mobile || "").replace(/\D/g, "");
+        const phone = digits.length === 10 ? "91" + digits : digits;
+        const waMsg = `Dear ${it.customerName || "Customer"},\nLoan ID: ${it.loanId}\nPending fine: *${fmtInt(it.pendingFine)}*\nദയവായി പിഴ തുക എത്രയും വേഗം അടയ്ക്കുക.`;
+        const waUrl = digits ? `https://wa.me/${phone}?text=${encodeURIComponent(waMsg)}` : "#";
+        return `
+          <div class="row-card fine-card">
+            <div class="row-top">
+              <div class="row-left">
+                <span class="sl-no">${idx + 1}</span>
+                <div>
+                  <div class="row-title">${it.customerName || "Customer"}</div>
+                  <div class="row-sub">${it.loanId}${digits ? ` • ${digits}` : ""}</div>
+                </div>
+              </div>
+              <div class="row-amt">Fine: ${fmtInt(it.pendingFine)}</div>
+            </div>
+            ${isAdmin ? `
+              <div class="row-actions">
+                <button type="button" class="btn-collect" onclick="openFineModal(${idx}, 'collect')">Collect Fine</button>
+                <button type="button" class="btn-waive" onclick="openFineModal(${idx}, 'waive')">Waive / Mistake</button>
+                <a class="btn-wa ${digits ? "" : "disabled"}" href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function syncFinesNow() {
+      const btn = document.getElementById("syncFineBtn");
+      btn.disabled = true;
+      setToast("Syncing late fees...");
+      try {
+        const sample = fines[0] ? fines[0].loanId : "SW_L0001";
+        await fetch(apiUrl(`?action=lookup&loanId=${encodeURIComponent(sample)}&_ts=${Date.now()}`));
+        await loadFines();
+        setToast("Late fees synced.");
+      } catch (_) {
+        setToast("Sync failed.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openFineModal(idx, mode) {
+      const q = (document.getElementById("fineSearch").value || "").trim().toLowerCase();
+      const list = fines
+        .filter(it => !q || `${it.loanId} ${it.customerName}`.toLowerCase().includes(q))
+        .sort((a, b) => (Number(b.pendingFine) || 0) - (Number(a.pendingFine) || 0));
+      activeFineItem = list[idx] || null;
+      if (!activeFineItem) return;
+      fineModalMode = mode;
+      const todayIst = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(new Date());
+
+      document.getElementById("fineModalTitle").textContent = mode === "waive"
+        ? `Waive / Mistake — ${activeFineItem.loanId}`
+        : `Collect Fine — ${activeFineItem.loanId}`;
+      document.getElementById("fineModalMeta").textContent = `${activeFineItem.customerName || ""} • Pending: ${fmtInt(activeFineItem.pendingFine)}`;
+      document.getElementById("fineAmtInp").value = String(Math.round(Number(activeFineItem.pendingFine) || 0));
+      document.getElementById("fineModeSel").value = "UPI";
+      document.getElementById("fineDateInp").value = todayIst;
+      document.getElementById("fineRemarkSel").value = "WAIVED";
+      document.getElementById("finePinInp").value = "";
+      document.getElementById("fineWaiveFields").style.display = mode === "waive" ? "block" : "none";
+      document.getElementById("fineCollectFields").style.display = mode === "collect" ? "block" : "none";
+      document.getElementById("finePinWrap").style.display = mode === "waive" ? "block" : "none";
+      document.getElementById("fineConfirmBtn").textContent = mode === "waive" ? "Confirm" : "Save Fine";
+      document.getElementById("fineModal").classList.add("open");
+    }
+
+    function closeFineModal() {
+      activeFineItem = null;
+      document.getElementById("fineModal").classList.remove("open");
+    }
+
+    async function submitFineModal() {
+      if (!activeFineItem || busy) return;
+      const amt = Number(document.getElementById("fineAmtInp").value);
+      if (!isFinite(amt) || amt <= 0) { setToast("Enter a valid amount."); return; }
+
+      const c = creds();
+      const payload = fineModalMode === "waive"
+        ? {
+            type: "update_penalty_status",
+            authUser: c.user,
+            authPin: c.pin,
+            deletePin: document.getElementById("finePinInp").value.trim(),
+            loanId: activeFineItem.loanId,
+            remark: document.getElementById("fineRemarkSel").value,
+            amount: amt
+          }
+        : {
+            type: "collect_fine",
+            authUser: c.user,
+            authPin: c.pin,
+            loanId: activeFineItem.loanId,
+            amtRcvd: amt,
+            mode: document.getElementById("fineModeSel").value,
+            cltnDate: document.getElementById("fineDateInp").value
+          };
+
+      if (fineModalMode === "waive" && !payload.deletePin) {
+        setToast("Enter the Security PIN.");
+        return;
+      }
+
+      busy = true;
+      document.getElementById("fineConfirmBtn").disabled = true;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data || data.result !== "success") {
+          setToast((data && data.message) || "Action failed.");
+          return;
+        }
+        closeFineModal();
+        await loadFines();
+        setToast(fineModalMode === "waive"
+          ? `Adjusted ${payload.remark} for ${payload.loanId}.`
+          : `Fine recorded. Remaining: ${fmtInt(data.remainingFine)}`);
+      } catch (_) {
+        setToast("Network error saving fine.");
+      } finally {
+        busy = false;
+        document.getElementById("fineConfirmBtn").disabled = false;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initAuthBanner();
+      const params = new URLSearchParams(window.location.search);
+      const initialTab = (params.get("tab") || "collections").toLowerCase();
+      switchTab(["collections", "customers", "fines"].includes(initialTab) ? initialTab : "collections");
+    });
+  </script>
+</body>
+</html>
