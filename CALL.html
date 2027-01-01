@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collection Calling - Starway</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="auth.js"></script>
+  <link rel="stylesheet" href="header.css">
+  <style>
+    :root {
+      --bg-page: #15191e;
+      --bg-card: #1e232a;
+      --bg-elevated: #242b33;
+      --border-subtle: #2b323b;
+      --accent: #00bcd4;
+      --accent-hover: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --page-max-width: 480px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      scrollbar-color: var(--border-subtle) var(--bg-page);
+      scrollbar-width: thin;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 20px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--page-max-width);
+      background-color: var(--bg-card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-subtle);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .container.ready { display: flex; }
+
+    .sw-refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .sw-refresh-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+    .sw-refresh-btn.spinning svg {
+      animation: swSpin 0.8s linear infinite;
+    }
+    .sw-refresh-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    @keyframes swSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .filter-pill {
+      background-color: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 8px 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+    .filter-pill:hover {
+      color: var(--text-main);
+      background-color: var(--bg-elevated);
+    }
+    .filter-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .filter-pill.active[data-bucket="YESTERDAY"] {
+      background: rgba(251, 146, 60, 0.18);
+      border-color: rgba(251, 146, 60, 0.6);
+      color: #ffedd5;
+    }
+    .filter-pill.active[data-bucket="TODAY"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1320;
+    }
+    .filter-pill.active[data-bucket="OVERDUE"] {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--danger);
+      color: #fecdd3;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .bar-wrap {
+      flex: 1;
+      height: 6px;
+      background: var(--bg-page);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(0, 188, 212, 0.14), var(--bg-page));
+      border: 1px solid rgba(0, 188, 212, 0.32);
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .due-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(234, 179, 8, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.32);
+    }
+    .borrower-name {
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.18;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      margin-top: 2px;
+    }
+    .meta-line { font-size: 12px; color: var(--text-muted); }
+    .phone-line { font-size: 17px; font-weight: 700; color: var(--accent); }
+    .call-btn {
+      width: 100%;
+      margin-top: 6px;
+      background: var(--accent);
+      color: #0b1320;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .history-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .history-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .history-toggle { font-size: 11px; color: var(--text-muted); }
+    .history-body { display: none; flex-direction: column; gap: 5px; }
+    .history-body.open { display: flex; }
+    .history-item { font-size: 12px; line-height: 1.35; }
+    .history-meta { font-size: 11px; color: #7dd3fc; }
+
+    .section-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .field-input {
+      width: 100%;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      color-scheme: dark;
+    }
+    #noteInput {
+      min-height: 54px;
+      padding: 15px 14px;
+      font-size: 14px;
+    }
+    .field-input:focus { border-color: var(--accent); }
+
+    .grid-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .outcome-btn {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .outcome-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+      background: rgba(0, 188, 212, 0.14);
+    }
+    .outcome-top {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .outcome-top .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+    .outcome-sub { font-size: 12px; color: var(--text-muted); text-align: center; }
+
+    .custom-row { display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .custom-row.show { display: grid; }
+
+    .secondary-row { display: flex; justify-content: center; }
+    .small-issue-btn {
+      background: transparent;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fb7185;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .small-issue-btn.active { background: rgba(244, 63, 94, 0.18); border-color: var(--danger); }
+
+    .save-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0b1320;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .save-note { font-size: 11px; color: #86efac; text-align: center; line-height: 1.4; }
+    .skip-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px;
+      cursor: pointer;
+      align-self: center;
+    }
+    .status-toast { font-size: 12px; color: #fde047; text-align: center; min-height: 16px; }
+
+    @media (max-width: 460px) {
+      body { padding: 12px 10px; }
+      .container { padding: 16px 14px; }
+      .filter-pill { font-size: 10.5px; padding: 7px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="appRoot">
+    <div class="welcome-banner" id="welcomeBanner"></div>
+
+    <div class="page-header-row">
+      <div class="header-left">
+        <button type="button" class="sw-home-btn" onclick="window.location.href='index.html'" title="Home" aria-label="Home">
+          <svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="50" cy="50" r="48" fill="#00bcd4"/>
+            <rect x="33" y="30" width="7" height="12" rx="1" fill="#15191e"/>
+            <path d="M22 49 L50 26 L78 49" fill="none" stroke="#15191e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path fill="#15191e" fill-rule="evenodd" d="M30 48 L50 32 L70 48 V72 A2 2 0 0 1 68 74 H32 A2 2 0 0 1 30 72 Z M44 54 H56 V74 H44 Z"/>
+          </svg>
+        </button>
+      </div>
+
+      <h2>Collection Calling</h2>
+
+      <div class="header-right">
+        <button type="button" class="sw-refresh-btn" id="refreshBtn" title="Refresh" aria-label="Refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-row" id="filterRow">
+      <button class="filter-pill active" type="button" data-bucket="YESTERDAY"><i class="dot" style="background:#fb923c;"></i>Yesterday (0)</button>
+      <button class="filter-pill" type="button" data-bucket="TODAY"><i class="dot" style="background:#00bcd4;"></i>Today (0)</button>
+      <button class="filter-pill" type="button" data-bucket="OVERDUE"><i class="dot" style="background:#f43f5e;"></i>Overdue (0)</button>
+    </div>
+
+    <div class="progress-row">
+      <span id="progressText">0 / 0</span>
+      <div class="bar-wrap"><div class="bar-fill" id="progressBar"></div></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="due-badge" id="dueBadge">★ DUE YESTERDAY • 0 PENDING</div>
+      <div class="borrower-name" id="borrowerName">Loading...</div>
+      <div class="meta-line" id="loanMeta">Loan ID: — • Due Date: —</div>
+      <div class="phone-line" id="phoneText">—</div>
+      <a class="call-btn" id="callLink" href="tel:">Call Now</a>
+    </div>
+
+    <div class="history-box" id="historyBox" style="display:none;">
+      <div class="history-header" id="historyToggleHeader">
+        <span class="history-title" id="historyTitle">Active Due Call History (0)</span>
+        <span class="history-toggle" id="historyToggleIcon">Show ▾</span>
+      </div>
+      <div class="history-body" id="historyBody">
+        <div id="historyList"></div>
+        <div class="history-meta" id="historyMeta"></div>
+      </div>
+    </div>
+
+    <div class="section-lbl">Add Remark</div>
+    <input class="field-input" type="text" id="noteInput" maxlength="160" placeholder="One-line note (optional) e.g., Will GPay 1,500 by 6 PM" />
+
+    <div class="section-lbl">Call Done? Tap the Result</div>
+    <div class="grid-6" id="outcomesGrid">
+      <button class="outcome-btn" type="button" data-outcome="Promise Today">
+        <div class="outcome-top"><span class="dot" style="background:#22c55e;"></span>Promise Today</div>
+        <div class="outcome-sub">Will pay by evening</div>
+      </button>
+      <button class="outcome-btn" type="button" data-outcome="Promise Tomorrow">
+        <div class="outcome-top"><span class="dot" style="background:#10b981;"></span>Promise Tomorrow</div>
+        <div class="outcome-sub">Will pay tomorrow</div>
+      </button>
+      <button class="outcome-btn" type="button" data-outcome="Call Later Today">
+        <div class="outcome-top"><span class="dot" style="background:#eab308;"></span>Call Later Today</div>
+        <div class="outcome-sub">Busy / Call after 5 PM</div>
+      </button>
+      <button class="outcome-btn" type="button" data-outcome="No Answer / Busy">
+        <div class="outcome-top"><span class="dot" style="background:#94a3b8;"></span>No Answer / Busy</div>
+        <div class="outcome-sub">Try again later</div>
+      </button>
+      <button class="outcome-btn" type="button" data-outcome="Custom Date">
+        <div class="outcome-top"><span class="dot" style="background:#a855f7;"></span>Custom Date</div>
+        <div class="outcome-sub">Set extension date</div>
+      </button>
+      <button class="outcome-btn" type="button" data-outcome="Home Visit Needed">
+        <div class="outcome-top"><span class="dot" style="background:#3b82f6;"></span>Home Visit Needed</div>
+        <div class="outcome-sub">Field follow-up required</div>
+      </button>
+    </div>
+
+    <div class="custom-row" id="customDateRow">
+      <input class="field-input" type="date" id="customDateInput" />
+      <input class="field-input" type="time" id="customTimeInput" />
+    </div>
+
+    <div class="secondary-row">
+      <button class="small-issue-btn" type="button" id="wrongNumBtn">⚠ Wrong Number / Update Contact</button>
+    </div>
+
+    <button class="save-btn" type="button" id="saveBtn">Save Response &amp; Next</button>
+    <div class="save-note">⚡ Saves instantly to Call_Logs in Google Sheet • Automatically marks CLEARED upon payment receipt</div>
+    <button class="skip-btn" type="button" id="skipBtn">Skip Customer →</button>
+    <div class="status-toast" id="toast"></div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = window.STARWAY_SCRIPT_URL
+      || "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
+    const STORAGE_KEY = "starway_call_session_v5";
+
+    let state = {
+      allItems: [],
+      activeBuckets: ["YESTERDAY"],
+      index: 0,
+      selectedOutcome: "",
+      customDate: "",
+      customTime: "",
+      note: "",
+      historyExpanded: false,
+      saving: false
+    };
+
+    function getAuthSession() {
+      try {
+        if (typeof window.getStarwayUser === "function") {
+          const u = window.getStarwayUser();
+          if (u) return u;
+        }
+        const raw = sessionStorage.getItem("starway_auth_session")
+          || localStorage.getItem("starway_auth_session")
+          || localStorage.getItem("starway_user");
+        if (raw) return JSON.parse(raw);
+        if (typeof getCurrentUser === "function") return getCurrentUser();
+      } catch (_) {}
+      return null;
+    }
+
+    function isPartnerSession() {
+      const session = getAuthSession();
+      return Boolean(session && String(session.role || "").trim().toLowerCase() === "partner");
+    }
+
+    function getAuthCredentials() {
+      const session = getAuthSession();
+      if (session && (session.username || session.user)) {
+        return {
+          user: session.username || session.user || "",
+          pin: session.pin || ""
+        };
+      }
+      return { user: "", pin: "" };
+    }
+
+    function buildApiUrl(queryString) {
+      const creds = getAuthCredentials();
+      const sep = queryString.includes("?") ? "&" : "?";
+      let url = `${SCRIPT_URL}${queryString}`;
+      if (creds.user) {
+        url += `${sep}user=${encodeURIComponent(creds.user)}&pin=${encodeURIComponent(creds.pin)}`;
+      }
+      return url;
+    }
+
+    function renderWelcomeUser() {
+      const el = document.getElementById("welcomeBanner");
+      if (!el) return;
+      let displayName = "";
+      try {
+        const session = getAuthSession();
+        if (session) displayName = (session.name || session.user || session.username || "").trim();
+      } catch (_) {}
+      const roleTag = isPartnerSession() ? " (Partner)" : "";
+      el.textContent = displayName ? `Welcome ${displayName}${roleTag}` : "";
+    }
+
+    function formatAmountInt(num) {
+      const val = Number(String(num ?? 0).replace(/,/g, "").trim());
+      if (!isFinite(val)) return "0";
+      return Math.round(val).toLocaleString("en-IN");
+    }
+
+    // WAM date style: "Fri, 01 Jan 2027" (weekday first with comma, no hyphens)
+    function formatDateWithDay(val) {
+      if (!val) return "—";
+      const str = String(val).trim();
+      if (/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat),\s+\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$/.test(str)) {
+        return str;
+      }
+      const cleaned = str.replace(/^[A-Za-z]{3,9},\s*/, "").replace(/\s*\([A-Za-z]{3,9}\)\s*$/, "").trim();
+      const months = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+      };
+      let dt = null;
+      const mName = cleaned.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]{3,9})[\s\-\/]+(\d{4})$/);
+      if (mName) {
+        const mIdx = months[mName[2].slice(0, 3).toLowerCase()];
+        if (mIdx !== undefined) dt = new Date(parseInt(mName[3], 10), mIdx, parseInt(mName[1], 10));
+      } else {
+        const mIso = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (mIso) dt = new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+        else {
+          const d = new Date(cleaned);
+          if (!isNaN(d.getTime())) dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        }
+      }
+      if (!dt || isNaN(dt.getTime())) return str;
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const mList = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")} ${mList[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    function normalizePhoneDigits(raw) {
+      const digits = String(raw || "").replace(/\D/g, "");
+      if (!digits) return "";
+      if (digits.length === 10) return "91" + digits;
+      return digits;
+    }
+
+    function formatPhone(raw) {
+      const digits = normalizePhoneDigits(raw);
+      if (!digits) return "—";
+      if (digits.startsWith("91") && digits.length === 12) {
+        return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
+      }
+      return `+${digits}`;
+    }
+
+    function getFilteredQueue() {
+      const seen = new Set();
+      return state.allItems.filter(item => {
+        const b = String(item.bucket || "YESTERDAY").toUpperCase();
+        if (!state.activeBuckets.includes(b)) return false;
+        if (seen.has(item.loanId)) return false;
+        seen.add(item.loanId);
+        return true;
+      });
+    }
+
+    function loadSession() {
+      try {
+        ["starway_call_session_v1", "starway_call_session_v2", "starway_call_session_v3", "starway_call_session_v4"]
+          .forEach(k => sessionStorage.removeItem(k));
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const items = Array.isArray(parsed.allItems) ? parsed.allItems : [];
+          if (items.length) {
+            state = Object.assign(state, parsed);
+            const firstBucket = Array.isArray(state.activeBuckets) && state.activeBuckets.length
+              ? String(state.activeBuckets[0]).toUpperCase()
+              : "YESTERDAY";
+            state.activeBuckets = [firstBucket];
+          }
+        }
+      } catch (_) {}
+    }
+
+    function saveSession() {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+          allItems: state.allItems,
+          activeBuckets: state.activeBuckets,
+          index: state.index,
+          selectedOutcome: state.selectedOutcome,
+          customDate: state.customDate,
+          customTime: state.customTime,
+          note: state.note,
+          historyExpanded: state.historyExpanded
+        }));
+      } catch (_) {}
+    }
+
+    async function fetchQueueFromBackend() {
+      const refreshBtn = document.getElementById("refreshBtn");
+      if (refreshBtn) refreshBtn.classList.add("spinning");
+      const params = new URLSearchParams(window.location.search);
+      const focusLoanId = String(params.get("loanId") || "").trim().toUpperCase();
+      setToast("Loading queue...");
+      try {
+        const q = focusLoanId
+          ? `?action=getcallqueue&scope=yesterday,today,overdue&loanId=${encodeURIComponent(focusLoanId)}&_ts=${Date.now()}`
+          : `?action=getcallqueue&scope=yesterday,today,overdue&_ts=${Date.now()}`;
+        const res = await fetch(buildApiUrl(q));
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.queue)) {
+          state.allItems = data.queue;
+          if (focusLoanId) {
+            const match = data.queue.find(x => String(x.loanId || "").toUpperCase() === focusLoanId);
+            if (match && match.bucket) {
+              state.activeBuckets = [String(match.bucket).toUpperCase()];
+            }
+          }
+          state.index = 0;
+          setToast(data.queue.length ? "" : "No loans in queue.");
+        } else {
+          state.allItems = [];
+          state.index = 0;
+          setToast(data && data.error ? data.error : "Could not load queue from server.");
+        }
+      } catch (_) {
+        state.allItems = [];
+        state.index = 0;
+        setToast("Connection error — check deployment or auth.");
+      } finally {
+        if (refreshBtn) refreshBtn.classList.remove("spinning");
+      }
+      saveSession();
+      revealAndRender();
+    }
+
+    function revealAndRender() {
+      renderWelcomeUser();
+      document.getElementById("appRoot").classList.add("ready");
+      render();
+    }
+
+    function setToast(msg) {
+      document.getElementById("toast").textContent = msg || "";
+    }
+
+    function render() {
+      const counts = { YESTERDAY: 0, TODAY: 0, OVERDUE: 0 };
+      const seenCount = new Set();
+      state.allItems.forEach(it => {
+        if (seenCount.has(it.loanId)) return;
+        seenCount.add(it.loanId);
+        const b = String(it.bucket || "YESTERDAY").toUpperCase();
+        if (counts[b] !== undefined) counts[b]++;
+      });
+
+      const labels = { YESTERDAY: "Yesterday", TODAY: "Today", OVERDUE: "Overdue" };
+      const colors = { YESTERDAY: "#fb923c", TODAY: "#00bcd4", OVERDUE: "#f43f5e" };
+      document.querySelectorAll(".filter-pill").forEach(pill => {
+        const b = pill.dataset.bucket;
+        pill.classList.toggle("active", state.activeBuckets.includes(b));
+        pill.innerHTML = `<i class="dot" style="background:${colors[b]};"></i>${labels[b]} (${counts[b]})`;
+      });
+
+      const queue = getFilteredQueue();
+      const total = queue.length;
+      const idx = Math.max(0, Math.min(state.index, Math.max(0, total - 1)));
+      state.index = idx;
+      const item = queue[idx];
+
+      document.getElementById("progressText").textContent = total ? `${idx + 1} / ${total}` : "0 / 0";
+      document.getElementById("progressBar").style.width = total ? `${((idx + 1) / total) * 100}%` : "0%";
+
+      if (!item) {
+        document.getElementById("dueBadge").textContent = "★ QUEUE CLEAR";
+        document.getElementById("borrowerName").textContent = "No Loans in Selected Filter";
+        document.getElementById("loanMeta").textContent = "Select Yesterday, Today, or Overdue above";
+        document.getElementById("phoneText").textContent = "—";
+        document.getElementById("callLink").href = "tel:";
+        document.getElementById("historyBox").style.display = "none";
+        document.getElementById("saveBtn").disabled = true;
+        document.getElementById("saveBtn").textContent = "Save Response & Next";
+        return;
+      }
+
+      const fineSuffix = (Number(item.pendingFine) || 0) > 0
+        ? ` • FINE ${formatAmountInt(item.pendingFine)}`
+        : "";
+      document.getElementById("dueBadge").textContent =
+        `★ ${item.dueLabel || item.bucket || "DUE YESTERDAY"} • ${formatAmountInt(item.pendingAmt)} PENDING${fineSuffix}`;
+      document.getElementById("borrowerName").textContent = item.name || "Customer";
+      const gPart = item.guarantorName ? ` • By: ${item.guarantorName}` : "";
+      const dueDateDisp = formatDateWithDay(item.dueDate);
+      document.getElementById("loanMeta").textContent = `Loan ID: ${item.loanId || "—"} • Due Date: ${dueDateDisp}${gPart}`;
+      document.getElementById("phoneText").textContent = formatPhone(item.phone);
+      const phoneDigits = normalizePhoneDigits(item.phone);
+      document.getElementById("callLink").href = phoneDigits ? `tel:+${phoneDigits}` : "tel:";
+
+      const openHistory = Array.isArray(item.history)
+        ? item.history.filter(h => String(h.status || "OPEN").toUpperCase() === "OPEN")
+        : [];
+      const histBox = document.getElementById("historyBox");
+      if (!openHistory.length) {
+        histBox.style.display = "none";
+      } else {
+        histBox.style.display = "flex";
+        document.getElementById("historyTitle").textContent = `Active Due Call History (${openHistory.length})`;
+        document.getElementById("historyToggleIcon").textContent = state.historyExpanded ? "Hide ▴" : "Show ▾";
+        document.getElementById("historyBody").classList.toggle("open", state.historyExpanded);
+        document.getElementById("historyList").innerHTML = openHistory.slice(-3).map(h =>
+          `<div class="history-item">• ${h.when || ""} — <b>${h.outcome || ""}</b>${h.note ? `: "${h.note}"` : ""}</div>`
+        ).join("");
+        const last = openHistory[openHistory.length - 1];
+        const nextDateDisp = last.nextDate ? formatDateWithDay(last.nextDate) : "—";
+        document.getElementById("historyMeta").textContent = `Next Follow-up: ${nextDateDisp} ${last.nextTime || ""} • Status: OPEN`;
+      }
+
+      document.querySelectorAll(".outcome-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.outcome === state.selectedOutcome);
+      });
+      document.getElementById("wrongNumBtn").classList.toggle(
+        "active",
+        state.selectedOutcome === "Wrong Number / Update Contact"
+      );
+
+      document.getElementById("customDateRow").classList.toggle("show", state.selectedOutcome === "Custom Date");
+      document.getElementById("customDateInput").value = state.customDate || "";
+      document.getElementById("customTimeInput").value = state.customTime || "";
+      document.getElementById("noteInput").value = state.note || "";
+
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = state.saving;
+      saveBtn.textContent = state.saving
+        ? "Saving..."
+        : `Save Response & Next (${Math.min(idx + 1, total)}/${total})`;
+    }
+
+    document.querySelectorAll(".filter-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        const b = pill.dataset.bucket;
+        state.activeBuckets = [b];
+        state.index = 0;
+        state.selectedOutcome = "";
+        state.note = "";
+        saveSession();
+        render();
+      });
+    });
+
+    document.getElementById("historyToggleHeader").addEventListener("click", () => {
+      state.historyExpanded = !state.historyExpanded;
+      saveSession();
+      render();
+    });
+
+    function selectOutcome(outcome) {
+      state.selectedOutcome = outcome;
+      saveSession();
+      render();
+    }
+
+    document.querySelectorAll(".outcome-btn").forEach(btn => {
+      btn.addEventListener("click", () => selectOutcome(btn.dataset.outcome));
+    });
+    document.getElementById("wrongNumBtn").addEventListener("click", () => {
+      selectOutcome("Wrong Number / Update Contact");
+    });
+
+    document.getElementById("customDateInput").addEventListener("change", e => { state.customDate = e.target.value; saveSession(); });
+    document.getElementById("customTimeInput").addEventListener("change", e => { state.customTime = e.target.value; saveSession(); });
+    document.getElementById("noteInput").addEventListener("input", e => { state.note = e.target.value; saveSession(); });
+
+    document.getElementById("skipBtn").addEventListener("click", () => {
+      const queue = getFilteredQueue();
+      if (!queue.length) return;
+      state.index = (state.index + 1) % queue.length;
+      state.selectedOutcome = "";
+      state.note = "";
+      saveSession();
+      render();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", fetchQueueFromBackend);
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      const queue = getFilteredQueue();
+      const item = queue[state.index];
+      if (!item || state.saving) return;
+      if (!state.selectedOutcome) { setToast("Select a call outcome first."); return; }
+      if (state.selectedOutcome === "Custom Date" && !state.customDate) { setToast("Pick a custom follow-up date."); return; }
+
+      state.saving = true;
+      render();
+      setToast("Saving to Call_Logs...");
+
+      const creds = getAuthCredentials();
+      const payload = {
+        action: "savecalllog",
+        authUser: creds.user,
+        authPin: creds.pin,
+        loanId: item.loanId,
+        borrowerName: item.name,
+        phone: normalizePhoneDigits(item.phone),
+        bucket: item.bucket || "",
+        dueDate: item.dueDate || "",
+        pendingAmt: item.pendingAmt || 0,
+        outcome: state.selectedOutcome,
+        note: state.note.trim(),
+        nextDate: state.selectedOutcome === "Custom Date" ? state.customDate : "",
+        nextTime: state.selectedOutcome === "Custom Date" ? state.customTime : "",
+        status: "OPEN"
+      };
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => null);
+        if (data && (data.result === "error" || data.ok === false)) {
+          setToast(data.message || data.error || "Save rejected by server.");
+          return;
+        }
+        state.allItems = state.allItems.filter(x => x.loanId !== item.loanId);
+        const remaining = getFilteredQueue();
+        if (state.index >= remaining.length) state.index = 0;
+        state.selectedOutcome = "";
+        state.customDate = "";
+        state.customTime = "";
+        state.note = "";
+        setToast("Saved to Call_Logs (OPEN).");
+      } catch (_) {
+        setToast("Save failed — check connection.");
+      } finally {
+        state.saving = false;
+        saveSession();
+        render();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderWelcomeUser();
+      loadSession();
+      if (!state.allItems.length) fetchQueueFromBackend();
+      else revealAndRender();
+    });
+  </script>
+</body>
+</html>

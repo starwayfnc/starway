@@ -4,18 +4,33 @@
 LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
 1. Do NOT alter any WhatsApp message wording, emojis, line breaks, or order:
    - Due Tomorrow: plain "*നാളെയാണ്.*" (NO green dot) + Loan closing date (Week 7+)
-   - Due Today (not overdue): "🔴" at start of line 2 + Loan closing date (Week 7+)
-   - Due Today + Overdue (e.g. 21 days overdue):
-     "നിങ്ങളുടെ ലോൺ അടവ്  *<days> ദിവസം കുടിശ്ശികയാണ്*"
-     "🔴 ഈ ഗഡു: *<inst>*"
-     "🔴 Pending: *<cnt> ഗഡു* (*<pendingAmt>*)"
-     "🔴 Pending fine: *<fine>*"
-     "ആകെ അടയ്ക്കേണ്ടത്: *<total>*"
+   - Due Tomorrow + Overdue:
+     "നിങ്ങളുടെ ലോൺ അടവ് *<days> ദിവസം കുടിശ്ശികയാണ്*"
+     "*•* ഈ ഗഡു: *<inst>*"
+     "*•* Pending: *<cnt> ഗഡു* (*<priorPendingAmt>*)"
+     "*•* Pending fine: *<fine>*"
+     "🔴ആകെ അടയ്ക്കേണ്ടത്: *<total>*"
+     "ദയവായി *നാളെ (<day, DD Mon YYYY>)* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക."
+     + Loan closing date (Week 7+)
+   - Due Today (not overdue): "🔴" at start of line 3 + Loan closing date (Week 7+)
+   - Due Today + Overdue (e.g. 28 days overdue):
+     "നിങ്ങളുടെ ലോൺ അടവ് *<days> ദിവസം കുടിശ്ശികയാണ്*"
+     "*•* ഈ ഗഡു: *<inst>*"
+     "*•* Pending: *<cnt> ഗഡു* (*<priorPendingAmt>*)"
+     "*•* Pending fine: *<fine>*"
+     "🔴ആകെ അടയ്ക്കേണ്ടത്: *<total>*"
      "ദയവായി *ഇന്ന് (<day, DD Mon YYYY>)* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക."
      + Loan closing date (Week 7+)
+     (Note: priorPendingAmt = overdueShortfallAmt - instAmt so current instalment is NOT double-counted)
    - Overdue: "നിങ്ങളുടെ ലോൺ അടവ് (<part>) തീയതി (*<dueDate>*) കഴിഞ്ഞിട്ടും തുക ലഭിച്ചിട്ടില്ല (*<days> ദിവസം കുടിശ്ശികയാണ്*).", "🔴 Pending balance:", "🔴 Pending fine:", "ആകെ അടയ്ക്കേണ്ടത്:", Loan closing date (Week 7+)
    - Fine Alert: "⚠️ ദയവായി *ഇന്ന്*... അല്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടക്കണം."
-   - Overdue Past Closing Date: "🔴 നിങ്ങളുടെ ലോൺ കാലാവധി (*...*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.", "*•* Pending balance: *<bal> + fine <priorFine>*", "*•* Post-closing fine: *<closureFine>*", "ആകെ അടയ്ക്കേണ്ടത്: *<total>*", "ദയവായി ഉടൻ തന്നെ മുഴുവൻ തുകയും അടയ്ക്കുക." (or Fine Alert closing line when isPastClosingFineAlert is active)
+   - Overdue Past Closing Date:
+     "നിങ്ങളുടെ ലോൺ കാലാവധി (*<closingDate>*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല."
+     "*•* Pending balance: *<bal>*"
+     "*•* Pending Fine *<priorFine>*" (only when priorFine > 0)
+     "*•* Post-closing fine: *<closureFine>*" (only when closureFine > 0)
+     "🔴 ആകെ അടയ്ക്കേണ്ടത്: *<total>*"
+     "ദയവായി ഉടൻ തന്നെ മുഴുവൻ തുകയും അടയ്ക്കുക." (or Fine Alert closing line when isPastClosingFineAlert is active)
    - Due Penalty: "Loan ID: <loanId>", "Pending due now:", "Pending fine:", "Total"
    - All messages include unbolded "Loan ID: <loanId>" on line 2.
 2. Formatting rules:
@@ -1019,19 +1034,19 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
         ? Math.max(0, Math.min(pendingFine, parseFloat(item.priorFine) || 0))
         : Math.max(0, pendingFine - closureFine);
       const totalPastClose = balanceAmt + pendingFine;
-      const firstLineVal = priorFine > 0
-        ? `${formatAmountInt(balanceAmt)} + fine ${formatAmountInt(priorFine)}`
-        : formatAmountInt(balanceAmt);
       const lines = [
         `Dear ${name},`,
         `Loan ID: ${item.loanId || ""}`,
-        `🔴 നിങ്ങളുടെ ലോൺ കാലാവധി (*${cd.closingDateStr}*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.`,
-        `*•* Pending balance: *${firstLineVal}*`
+        `നിങ്ങളുടെ ലോൺ കാലാവധി (*${cd.closingDateStr}*) കഴിഞ്ഞിട്ടും ബാക്കി തുക ലഭിച്ചിട്ടില്ല.`,
+        `*•* Pending balance: *${formatAmountInt(balanceAmt)}*`
       ];
+      if (priorFine > 0) {
+        lines.push(`*•* Pending Fine *${formatAmountInt(priorFine)}*`);
+      }
       if (closureFine > 0) {
         lines.push(`*•* Post-closing fine: *${formatAmountInt(closureFine)}*`);
       }
-      lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalPastClose)}*`);
+      lines.push(`🔴 ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalPastClose)}*`);
       if (item.isPastClosingFineAlert) {
         lines.push(`⚠️ ദയവായി *ഇന്ന്* വൈകുന്നേരം 6 മണിക്ക് മുൻപായി തുക അടയ്ക്കുക. അല്ലെങ്കിൽ നാളെ മുതൽ പിഴ കൂടി ചേർത്ത് അടക്കണം.`);
       } else {
@@ -1052,29 +1067,29 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
 
     // 3A. Due Tomorrow WITH Overdue Days (Loan ID on line 2 + breakdown + closing date)
     if (item.category === "TOMORROW" && effOverdue > 0) {
-      const pendingInstAmt = Math.max(0, bd.overdueShortfallAmt);
-      const pendingInstCount = instAmt > 0 && pendingInstAmt > 0
-        ? (Math.round((pendingInstAmt / instAmt) * 100) / 100)
+      const priorPendingAmt = Math.max(0, bd.overdueShortfallAmt - instAmt);
+      const pendingInstCount = instAmt > 0 && priorPendingAmt > 0
+        ? (Math.round((priorPendingAmt / instAmt) * 100) / 100)
         : 0;
       const pendingCntLabel = pendingInstCount > 0
         ? (pendingInstCount % 1 === 0 ? String(pendingInstCount) : pendingInstCount.toFixed(2))
         : "";
-      const totalTomorrowOverdue = instAmt + pendingInstAmt + pendingFine;
+      const totalTomorrowOverdue = instAmt + priorPendingAmt + pendingFine;
 
       const lines = [
         `Dear ${name},`,
         `Loan ID: ${item.loanId || ""}`,
         `നിങ്ങളുടെ ലോൺ അടവ് *${effOverdue} ദിവസം കുടിശ്ശികയാണ്*`,
-        `🔴 ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
+        `*•* ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
       ];
-      if (pendingInstAmt > 0) {
+      if (priorPendingAmt > 0) {
         const cntTxt = pendingCntLabel ? `${pendingCntLabel} ഗഡു` : "Pending";
-        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(pendingInstAmt)}*)`);
+        lines.push(`*•* Pending: *${cntTxt}* (*${formatAmountInt(priorPendingAmt)}*)`);
       }
       if (pendingFine > 0) {
-        lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
+        lines.push(`*•* Pending fine: *${formatAmountInt(pendingFine)}*`);
       }
-      lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalTomorrowOverdue)}*`);
+      lines.push(`🔴ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalTomorrowOverdue)}*`);
       lines.push(`ദയവായി *നാളെ (${formattedNextDate})* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`);
       if (closingLine) {
         lines.push(closingLine);
@@ -1094,31 +1109,31 @@ LOCKED TEMPLATE GUARD — DO NOT MODIFY WITHOUT EXPLICIT USER AUTHORIZATION
       ].filter(Boolean).join("\n");
     }
 
-    // 4A. Due Today WITH Multi-Week Overdue (e.g. 21 days overdue)
+    // 4A. Due Today WITH Multi-Week Overdue (e.g. 28 days overdue)
     if (item.category === "TODAY" && effOverdue > 0) {
-      const pendingInstAmt = Math.max(0, bd.overdueShortfallAmt);
-      const pendingInstCount = instAmt > 0 && pendingInstAmt > 0
-        ? (Math.round((pendingInstAmt / instAmt) * 100) / 100)
+      const priorPendingAmt = Math.max(0, bd.overdueShortfallAmt - instAmt);
+      const pendingInstCount = instAmt > 0 && priorPendingAmt > 0
+        ? (Math.round((priorPendingAmt / instAmt) * 100) / 100)
         : 0;
       const pendingCntLabel = pendingInstCount > 0
         ? (pendingInstCount % 1 === 0 ? String(pendingInstCount) : pendingInstCount.toFixed(2))
         : "";
-      const totalTodayOverdue = instAmt + pendingInstAmt + pendingFine;
+      const totalTodayOverdue = instAmt + priorPendingAmt + pendingFine;
 
       const lines = [
         `Dear ${name},`,
         `Loan ID: ${item.loanId || ""}`,
-        `നിങ്ങളുടെ ലോൺ അടവ്  *${effOverdue} ദിവസം കുടിശ്ശികയാണ്*`,
-        `🔴 ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
+        `നിങ്ങളുടെ ലോൺ അടവ് *${effOverdue} ദിവസം കുടിശ്ശികയാണ്*`,
+        `*•* ഈ ഗഡു: *${formatAmountInt(instAmt)}*`
       ];
-      if (pendingInstAmt > 0) {
+      if (priorPendingAmt > 0) {
         const cntTxt = pendingCntLabel ? `${pendingCntLabel} ഗഡു` : "Pending";
-        lines.push(`🔴 Pending: *${cntTxt}* (*${formatAmountInt(pendingInstAmt)}*)`);
+        lines.push(`*•* Pending: *${cntTxt}* (*${formatAmountInt(priorPendingAmt)}*)`);
       }
       if (pendingFine > 0) {
-        lines.push(`🔴 Pending fine: *${formatAmountInt(pendingFine)}*`);
+        lines.push(`*•* Pending fine: *${formatAmountInt(pendingFine)}*`);
       }
-      lines.push(`ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalTodayOverdue)}*`);
+      lines.push(`🔴ആകെ അടയ്ക്കേണ്ടത്: *${formatAmountInt(totalTodayOverdue)}*`);
       lines.push(`ദയവായി *ഇന്ന് (${formattedNextDate})* വൈകുന്നേരം *6 മണിക്ക്* മുൻപായി തുക അടയ്ക്കുക.`);
       if (closingLine) {
         lines.push(closingLine);

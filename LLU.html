@@ -874,8 +874,11 @@
 
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwOXSqV7odExw90aOMLG2dVq-t6P6JAl6BBDzTlF2Ybxdokr3zXP7Q7D5b_ZIDEz_SZIA/exec";
-    const LLU_CACHE_KEY = "starway_llu_cache_v1";
+    const LLU_CACHE_KEY = "starway_llu_cache_v2";
     const LLU_CACHE_MAX = 40;
+
+    // Clear legacy v1 cache that stored UTC-shifted dates
+    try { localStorage.removeItem("starway_llu_cache_v1"); } catch (_) {}
 
     const STANDARD_WEEKS = 10;
     const STANDARD_DAYS = STANDARD_WEEKS * 7;
@@ -1120,9 +1123,10 @@
       if (mSlash) {
         return new Date(parseInt(mSlash[3], 10), parseInt(mSlash[2], 10) - 1, parseInt(mSlash[1], 10));
       }
-      const mIso = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (mIso) {
-        return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+      // Only treat date-only YYYY-MM-DD as local calendar date; full ISO timestamps (with T/Z) use native Date conversion
+      const mIsoDateOnly = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (mIsoDateOnly) {
+        return new Date(parseInt(mIsoDateOnly[1], 10), parseInt(mIsoDateOnly[2], 10) - 1, parseInt(mIsoDateOnly[3], 10));
       }
       const d = new Date(cleaned);
       return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
